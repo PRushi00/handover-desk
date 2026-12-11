@@ -51,3 +51,14 @@ test("GET /api/test-run: CORS only for the client desk", async () => {
   const missing = await call(handler, { query: { code: "R-07", version: "9" } });
   assert.equal(missing.statusCode, 404);
 });
+
+test("explain_drill_result: plain words and the structured request from short fields only", async () => {
+  const { explainDrillResult } = await import("../sites/incoming-provider/lib/explain.js");
+  const args = { code: "R-07", runbookVersion: 1, versionHashPrefix: v1.hash.slice(0, 12), failedStep: 4, failedOp: "ASSERT_ROW_COUNT", reason: "missing_record", need: "Procedure for transaction-log replay after snapshot restore" };
+  const out = explainDrillResult(args);
+  assert.match(out.explanation, /failed at step 4 \(ASSERT_ROW_COUNT\)/);
+  assert.deepEqual(out.evidenceRequest, { kind: "evidence-request", code: "R-07", runbookVersion: 1, need: args.need });
+  assert.equal(explainDrillResult({ ...args, versionHashPrefix: v1.hash }).field, "versionHashPrefix", "no full hash or document");
+  assert.equal(explainDrillResult({ ...args, failedOp: "RAW_SQL" }).field, "failedOp");
+  assert.equal(explainDrillResult({ ...args, need: "" }).field, "need");
+});

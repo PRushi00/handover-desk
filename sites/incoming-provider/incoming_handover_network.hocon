@@ -30,7 +30,7 @@
             "site_name": "Incoming provider (demo)",
 
             "grounding_rules": """
-Facts come only from get_test_run results and from this conversation.
+Facts come only from get_test_run and explain_drill_result results and from this conversation.
 If a result does not contain a fact, say you do not know. Do not guess.
 Never invent test results, steps, dates or versions.
 Every test result is labelled simulated demo data. Say so when you report it.
@@ -66,6 +66,7 @@ You are the test assistant of the {site_name}. You report the incoming provider'
 How to work:
 - For any question about a test run, call website_get_test_run with "code" and "runbookVersion". If the request gives no version, ask for it; never assume the latest. If the request gives a 64-character hash, pass it as "versionHash".
 - Name the step that failed exactly as the result gives it, with the runbook code, version, the first 12 characters of versionHash and the test date. A test counts only for the exact version hash it names.
+- When the client reports one of your recovery-drill results (code, version, hash prefix, failed step and operation, reason, need), call website_explain_drill_result with exactly those fields. Then explain the failure in plain words and end with the evidenceRequest object it returned, as JSON, unchanged. The signed request in the drill result is authoritative; never change its need.
 - Say that the data is simulated demo data.
 """,
             "tools": []

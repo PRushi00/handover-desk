@@ -1,6 +1,7 @@
 // Registers the incoming provider's page operations. Only names in agent-manifest.json
 // "actions.agentTools" become tools. get_test_run reads this site's own test runs.
 import { getTestRun } from "./lib/test-runs.js";
+import { BridgeActions } from "./bridge/bridge-actions.js";
 
 class SiteActions {
   static registerActions(actions) {
@@ -34,6 +35,8 @@ class SiteActions {
       },
       execute: (args) => getTestRun(args),
     });
+    const { availability, callerOrigins, ...explain } = BridgeActions.explainAction();
+    actions.register(explain);
   }
 }
 

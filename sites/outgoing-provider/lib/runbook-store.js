@@ -184,6 +184,30 @@ export async function publish(reference) {
 }
 
 /**
+ * Remove named requests only (test clean-up of its own synthetic requests). Others stay.
+ *
+ * :param references: REQ-XXXXXX references the caller created.
+ * :return: {removed: [...], missing: [...]}.
+ */
+export async function deleteRequests(references) {
+  const state = await loadState();
+  const removed = [];
+  const missing = [];
+  for (const reference of references) {
+    if (/^REQ-[0-9A-F]{6}$/.test(reference) && state.requests[reference]) {
+      delete state.requests[reference];
+      removed.push(reference);
+    } else {
+      missing.push(reference);
+    }
+  }
+  if (removed.length) {
+    await saveState(state);
+  }
+  return { removed, missing };
+}
+
+/**
  * Demo reset: delete every blob in the provider's store, then write the clean state
  * (no requests). Locally it resets the in-memory state only.
  *

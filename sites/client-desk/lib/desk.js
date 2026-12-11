@@ -6,7 +6,7 @@
 // addException, approve) never include the private block. Provider reads go to the
 // provider's plain endpoints only after a consent answer, and carry no client data: the
 // only query values are item ids, version numbers, runbook codes and a request reference.
-import { ITEMS, ORIGINS, STORAGE_KEY, compileDrillPlan, hashVersion, verifyPayload } from "./handover-contract.js";
+import { ITEMS, ORIGINS, STORAGE_KEY, compileDrillPlan, hashVersion, normaliseText, verifyPayload } from "./handover-contract.js";
 import { INCOMING_PINS } from "./pinned-keys.js";
 import { checkItem, parseIsoDate, readiness } from "./validate.js";
 import { buildReceipt, reviewApproval, reviewException } from "./receipt.js";
@@ -279,7 +279,7 @@ export class Desk {
       steps: compileDrillPlan(served.document),
     };
     const origin = this.state.incoming.origin;
-    if (!(await this.ask(origin, this.state.incoming.name, `Run the incoming provider's recovery drill on R-07 v${served.version}. Sends only the outgoing provider's signed runbook text, no client data.`))) {
+    if (!(await this.ask(origin, this.state.incoming.name, `Run the incoming provider's recovery drill on R-07 v${served.version}, then let its assistant explain the result. Sends only the outgoing provider's signed runbook text, no client data.`))) {
       return refuse("The visitor declined contact with the incoming provider. No drill ran.", "consent");
     }
     let answer;
@@ -302,7 +302,38 @@ export class Desk {
     }
     this.state.drills[`R-07@v${served.version}`] = { ...body, sourceOrigin: origin };
     this.save();
-    return { code: body.code, runbookVersion: body.runbookVersion, versionHash: body.versionHash, result: body.result, failure: body.failure, assertions: body.assertions, evidenceRequest: body.evidenceRequest, signature: { alg: signature.alg, keyId: signature.keyId, verified: true }, label: body.label };
+    // Short, model-safe fields for the incoming assistant to explain (no document, no signature).
+    const forIncomingAssistant = body.failure && body.evidenceRequest
+      ? { code: body.code, runbookVersion: body.runbookVersion, versionHashPrefix: body.versionHash.slice(0, 12), failedStep: body.failure.step, failedOp: body.failure.op, reason: body.failure.reason, need: body.evidenceRequest.need }
+      : null;
+    return { code: body.code, runbookVersion: body.runbookVersion, versionHash: body.versionHash, result: body.result, failure: body.failure, assertions: body.assertions, evidenceRequest: body.evidenceRequest, forIncomingAssistant, signature: { alg: signature.alg, keyId: signature.keyId, verified: true }, label: body.label };
+  }
+
+  /**
+   * Cross-check the incoming assistant's structured request against the SIGNED EvidenceRequest
+   * in the stored drill result (the authoritative copy). A mismatch is a visible refusal and
+   * nothing is routed.
+   *
+   * :param args: {kind, code, runbookVersion, need} as the incoming assistant returned them.
+   * :return: {ok: true, matches: true, evidenceRequest, routeTo} or a Refusal naming the field.
+   */
+  checkIncomingRequest(args = {}) {
+    const drill = this.state.drills?.[`R-07@v${args.runbookVersion}`];
+    const signed = drill?.evidenceRequest;
+    if (!signed) {
+      return refuse(`No signed drill failure is held for R-07 version ${args.runbookVersion}. Run the drill first.`, "runbookVersion");
+    }
+    for (const field of ["kind", "code", "runbookVersion"]) {
+      if (args[field] !== signed[field]) {
+        return refuse(`Mismatch: the incoming assistant's ${field} "${args[field]}" differs from the signed drill result ("${signed[field]}"). Nothing was routed; the signed request stands.`, field);
+      }
+    }
+    if (typeof args.need !== "string" || normaliseText(args.need) !== normaliseText(signed.need)) {
+      return refuse(`Mismatch: the incoming assistant's need differs from the signed drill result ("${signed.need}"). Nothing was routed; the signed request stands.`, "need");
+    }
+    drill.incomingRequestCheckedAt = new Date(this.now()).toISOString();
+    this.save();
+    return { ok: true, matches: true, evidenceRequest: signed, routeTo: "outgoing_handover_network", next: `Ask outgoing_handover_network for: ${signed.need}` };
   }
 
   /**

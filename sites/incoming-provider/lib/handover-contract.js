@@ -596,6 +596,31 @@ export async function verifyPayload(pins, payload, signature) {
  */
 
 /**
+ * Hybrid steps 2-3. The only fields the client agent passes to the incoming peer network
+ * (run_drill returns them as forIncomingAssistant): no document, no signature, no full hash.
+ * @typedef {object} DrillBrief
+ * @property {"R-07"} code
+ * @property {number} runbookVersion
+ * @property {string} versionHashPrefix   first 12 hex characters of versionHash
+ * @property {number} failedStep
+ * @property {DrillOp} failedOp
+ * @property {"missing_record"|"integrity_failed"|"no_backup_selected"|"step_order"} reason
+ * @property {string} need                the signed EvidenceRequest.need
+ */
+
+/**
+ * Incoming action explain_drill_result(DrillBrief) (bridge + page, read). Its evidenceRequest is a
+ * restatement; the client action check_incoming_request compares it with the SIGNED
+ * EvidenceRequest (kind, code, runbookVersion exact; need after normaliseText) and refuses
+ * "Mismatch: ..." naming the field. The signed copy is what gets routed.
+ * @typedef {object} DrillExplanation
+ * @property {string} label
+ * @property {string} explanation       plain words
+ * @property {{kind:"evidence-request", code:"R-07", runbookVersion:number, need:string}} evidenceRequest
+ * @property {string} authoritative     "signed EvidenceRequest in the DrillResult"
+ */
+
+/**
  * GET /api/evidence/search?q=&limit= (outgoing origin), also the outgoing network's read
  * action search_evidence. A ranked search over the provider's own documents, including the
  * separate incident record INC-2026-041 (not merged into the runbook). q 3..200 chars;

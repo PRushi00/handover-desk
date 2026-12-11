@@ -49,6 +49,23 @@ class SiteActions {
       execute: (args) => desk.runDrill(args),
     });
     actions.register({
+      name: "check_incoming_request",
+      description: "Cross-check the evidence request the incoming provider's assistant returned ({kind, code, runbookVersion, need}) against the signed one in the drill result. Code compares them; a mismatch is refused and nothing is routed. On a match, route the need to outgoing_handover_network.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: {
+          kind: { type: "string", enum: ["evidence-request"], description: "Always evidence-request." },
+          code: { type: "string", enum: ["R-07"], description: "The runbook code." },
+          runbookVersion: { type: "integer", minimum: 1, maximum: 99, description: "The version drilled." },
+          need: { type: "string", minLength: 1, maxLength: 200, description: "The need, as the incoming assistant returned it." },
+        },
+        required: ["kind", "code", "runbookVersion", "need"],
+        additionalProperties: false,
+      },
+      execute: (args) => desk.checkIncomingRequest(args),
+    });
+    actions.register({
       name: "check_evidence",
       description: "Check your reading of each document from fetch_evidence. Code (not you) decides each item's status: it checks the quote word for word against the document, the date against the document and the client's private rules, the owner, and for runbooks the incoming provider's own test of that exact version (read after the visitor agrees on a card). Copy source_quote exactly from the document; never paraphrase. Returns each item's status, whether it passes, the failed checks and what blocks approval.",
       effect: "write",

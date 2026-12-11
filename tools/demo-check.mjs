@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { EVIDENCE, canonicalJson, getVersion } from "../sites/outgoing-provider/lib/evidence.js";
 import { RUNS } from "../sites/incoming-provider/lib/test-runs.js";
 import { compileDrillPlan } from "../contract/handover-contract.js";
-import { createRequest, getRunbook, listRequests, publish, resetStore } from "../sites/outgoing-provider/lib/runbook-store.js";
+import { createRequest, deleteRequests, getRunbook, listRequests, publish, resetStore } from "../sites/outgoing-provider/lib/runbook-store.js";
 
 delete process.env.BLOB_STORE_ID;
 delete process.env.BLOB_READ_WRITE_TOKEN;
@@ -56,6 +56,9 @@ assert.deepEqual(compileDrillPlan(v1.document).map((step) => step.op), ["SELECT_
 assert.deepEqual(compileDrillPlan(v2.document).map((step) => step.op), ["SELECT_BACKUP", "VERIFY_INTEGRITY", "RESTORE_SNAPSHOT", "APPLY_TX_LOG", "ASSERT_ROW_COUNT"], "v2 adds the replay");
 assert.equal((await getRunbook(undefined)).version, 1, "another visitor still reads v1");
 assert.equal((await publish(created.reference)).ok, false, "publishing twice is refused");
+const keep = await createRequest({ itemId: "backup-restore", note: "keep" });
+assert.deepEqual(await deleteRequests([created.reference, "REQ-000000"]), { removed: [created.reference], missing: ["REQ-000000"] }, "only named requests are removed");
+assert.deepEqual((await listRequests()).map((request) => request.reference), [keep.reference], "other requests stay");
 const cleared = await resetStore();
 assert.equal(cleared.mode, "memory");
 assert.equal((await listRequests()).length, 0, "reset leaves no requests");

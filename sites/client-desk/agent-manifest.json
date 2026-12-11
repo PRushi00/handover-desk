@@ -75,6 +75,7 @@
       "get_checklist",
       "fetch_evidence",
       "run_drill",
+      "check_incoming_request",
       "check_evidence",
       "accept_exception",
       "approve_handover"

@@ -68,7 +68,8 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
-      "get_test_run"
+      "get_test_run",
+      "explain_drill_result"
     ]
   }
 }

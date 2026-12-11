@@ -1,8 +1,9 @@
-// The one action this incoming provider shares with other agent sites: its own test run.
-// The bridge loads this file in a hidden frame on this origin. Read only.
+// The actions this incoming provider shares with other agent sites: its own test run, and an
+// explanation of its own drill result. The bridge loads this file in a hidden frame on this origin. Read only.
 import { getTestRun } from "../lib/test-runs.js";
+import { explainDrillResult } from "../lib/explain.js";
 
-class BridgeActions {
+export class BridgeActions {
   // Exact origins, with the port, of the sites allowed to call this read.
   static CALLERS = [
     "http://127.0.0.1:8080",
@@ -11,6 +12,7 @@ class BridgeActions {
 
   static registerActions(actions) {
     actions.register(BridgeActions.getTestRunAction());
+    actions.register(BridgeActions.explainAction());
   }
 
   static getTestRunAction() {
@@ -48,5 +50,29 @@ class BridgeActions {
     };
   }
 }
+
+// The same definition is registered on the page (site-actions.js imports it).
+BridgeActions.explainAction = () => ({
+  name: "explain_drill_result",
+  description: "Explain one of this provider's recovery-drill failures in plain words and return the structured evidence request {kind, code, runbookVersion, need}, from the short fields the client passes (code, version, hash prefix, failed step and operation, reason, need). The signed request inside the drill result stays authoritative. Changes nothing.",
+  effect: "read",
+  availability: "bridge",
+  callerOrigins: BridgeActions.CALLERS,
+  inputSchema: {
+    type: "object",
+    properties: {
+      code: { type: "string", enum: ["R-07"], description: "The runbook drilled." },
+      runbookVersion: { type: "integer", minimum: 1, maximum: 99, description: "The version drilled." },
+      versionHashPrefix: { type: "string", minLength: 12, maxLength: 12, description: "First 12 hex characters of the version hash." },
+      failedStep: { type: "integer", minimum: 1, maximum: 12, description: "The drill step that failed." },
+      failedOp: { type: "string", enum: ["SELECT_BACKUP", "VERIFY_INTEGRITY", "RESTORE_SNAPSHOT", "APPLY_TX_LOG", "ASSERT_ROW_COUNT"], description: "The operation that failed." },
+      reason: { type: "string", enum: ["missing_record", "integrity_failed", "no_backup_selected", "step_order"], description: "Why it failed." },
+      need: { type: "string", minLength: 1, maxLength: 200, description: "The need from the signed evidence request, word for word." },
+    },
+    required: ["code", "runbookVersion", "versionHashPrefix", "failedStep", "failedOp", "reason", "need"],
+    additionalProperties: false,
+  },
+  execute: (args) => explainDrillResult(args),
+});
 
 export const registerActions = BridgeActions.registerActions;

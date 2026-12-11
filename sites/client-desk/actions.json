@@ -43,6 +43,22 @@
       "confirmsFirst": "consent card for the incoming origin"
     },
     {
+      "name": "check_incoming_request",
+      "effect": "read",
+      "availability": [
+        "page"
+      ],
+      "callers": "this desk's own assistant only",
+      "inputs": {
+        "kind": "evidence-request",
+        "code": "R-07",
+        "runbookVersion": "integer",
+        "need": "1-200 characters"
+      },
+      "does": "Compares the incoming assistant's structured request with the signed EvidenceRequest in the stored drill result; refuses visibly on any mismatch, so nothing is routed.",
+      "confirmsFirst": false
+    },
+    {
       "name": "check_evidence",
       "effect": "write",
       "availability": [
