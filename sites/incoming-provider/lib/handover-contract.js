@@ -404,7 +404,9 @@ export const DRILL_ENVIRONMENT = "Controlled recovery drill on a disposable test
 /**
  * POST /api/drill body (incoming origin). Authorisation is the signature, not CORS: the plan
  * runs only for a version whose manifest carries a valid signature from the outgoing
- * provider's pinned key, and only when document hashes to manifest.docHash.
+ * provider's pinned key, and only when document hashes to manifest.docHash. The incoming
+ * provider pins the outgoing keyId and public key in its own config; nothing is fetched at drill
+ * time, so a key swapped on the outgoing origin fails with 403.
  * @typedef {object} DrillPlan
  * @property {"drill-plan"} kind
  * @property {1} schemaVersion

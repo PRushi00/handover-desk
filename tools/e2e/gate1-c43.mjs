@@ -112,6 +112,17 @@ async function idle(page) {
   await page.getByRole("button", { name: /^Send/ }).first().waitFor({ timeout: 90000 });
   await page.waitForTimeout(1500);
 }
+// The runtime's own Developer trace (?dev=1), independent of the site's run-errors panel.
+async function nativeRow(page, selector, text = "") {
+  const rows = page.locator(selector);
+  const n = await rows.count();
+  for (let i = 0; i < n; i += 1) {
+    const t = (await rows.nth(i).innerText()).replace(/\s+/g, " ");
+    if (t.includes(text)) return t.trim();
+  }
+  return "";
+}
+const consentCards = (page) => page.locator(".ns-consent").count();
 const traceEvents = (page) => page.evaluate(() => (window.__nsweb?.trace?.events || []).map((e) => ({
   phase: e.phase, kind: e.kind, status: e.status, tool: e.tool, network: e.network, agent: e.agent,
   error: e.error, reason: e.reason, target: e.target, peerOrigin: e.peerOrigin, resultPreview: e.resultPreview,
@@ -174,7 +185,7 @@ async function main() {
   try {
     // ------------------------------------------------------------ 2. runs in a browser
     log("\n== 2. Runs in a browser");
-    await page.goto(CLIENT);
+    await page.goto(`${CLIENT}?dev=1`);
     await waitText(page, "Exit checklist for the IT service transition");
     const before = captured.length;
     await send(page, "Hello");
@@ -218,7 +229,8 @@ async function main() {
     await send(page, "Ask the outgoing provider for the backup restore runbook evidence");
     const allowButton = await allow(page);
     await shot("4a-consent-card.png");
-    const cardText = (await page.locator("body").innerText()).includes("handover-outgoing-provider.vercel.app");
+    const card = page.locator(".ns-consent").last();
+    const cardText = (await card.innerText()).includes("handover-outgoing-provider.vercel.app");
     const beforeAllow = toOrigin(since(mark), OUTGOING).length;
     const allowAt = captured.length;
     await allowButton.click();
@@ -237,6 +249,8 @@ async function main() {
     // ------------------------------------------------------------ 7a. over-budget request (shipped network)
     log("\n== 7a. Over-budget request (shipped client network, runtime per-query partner limit)");
     mark = captured.length;
+    const remoteBefore = (await traceEvents(page)).filter((e) => e.kind === "remote_call" && e.phase === "start").length;
+    const cardsBefore = await consentCards(page);
     await send(page, "Ask outgoing_handover_network twice for the backup restore runbook");
     await (await allow(page)).click();
     const budgetText = await stopReason(page, "already consulted");
@@ -245,10 +259,13 @@ async function main() {
     await shot("7a-over-budget.png");
     const events7a = await traceEvents(page);
     const limits = events7a.filter((e) => e.kind === "composition_limit");
-    const cards7a = toOrigin(since(mark), OUTGOING).length;
+    const remoteAdded = events7a.filter((e) => e.kind === "remote_call" && e.phase === "start").length - remoteBefore;
+    const cardsAdded = (await consentCards(page)) - cardsBefore;
+    const native7a = await nativeRow(page, ".ns-row.k-composition_limit");
     let ok7a = check("visible error shown", /already consulted/.test(budgetText), budgetText.slice(0, 160));
     ok7a = check("runtime noted the composition limit", limits.length >= 1, limits.map((e) => e.reason).join("; ")) && ok7a;
-    ok7a = check("the second call never reached the peer origin", cards7a === 0 || !toOrigin(since(mark), OUTGOING).some((r) => r.url.endsWith(".network.json")), `${cards7a} outgoing-origin requests this turn (cached peer session; action reads only)`) && ok7a;
+    ok7a = check("only the first call ran: one peer invocation and one consent card this turn", remoteAdded === 1 && cardsAdded === 1, `remote_call starts +${remoteAdded}, consent cards +${cardsAdded}`) && ok7a;
+    ok7a = check("the runtime's own trace view shows the limit row", Boolean(native7a), native7a.slice(0, 120)) && ok7a;
 
     // ------------------------------------------------------------ 5 and 6 over everything so far
     log("\n== 5. The second site never receives the key and cannot change the router");
@@ -286,7 +303,7 @@ async function main() {
 
     // ------------------------------------------------------------ 7b-d. fixtures
     log("\n== 7b. Invalid network (TEST FIXTURE)");
-    await page.goto(`${CLIENT}gate1-fixtures/?case=invalid`);
+    await page.goto(`${CLIENT}gate1-fixtures/?case=invalid&dev=1`);
     await waitText(page, "Test case loaded.");
     mark = captured.length;
     await send(page, "Ask gate1_invalid_network for a reply");
@@ -296,9 +313,11 @@ async function main() {
     const invalidOnModel = routerCalls(since(mark)).some((r) => r.body.includes("this agent has no name"));
     let ok7b = check("visible error shown", /failed validation/.test(invalidText), invalidText.slice(0, 200));
     ok7b = check("the invalid network never reached the model", !invalidOnModel) && ok7b;
+    const native7b = await nativeRow(page, ".ns-row.status-error", "failed validation");
+    ok7b = check("the runtime's own trace view shows the error row", Boolean(native7b), native7b.slice(0, 160)) && ok7b;
 
     log("\n== 7c. Composition cycle (TEST FIXTURE: A -> B -> A)");
-    await page.goto(`${CLIENT}gate1-fixtures/?case=cycle-a`);
+    await page.goto(`${CLIENT}gate1-fixtures/?case=cycle-a&dev=1`);
     await waitText(page, "Test case loaded.");
     mark = captured.length;
     await send(page, "Ask gate1_cycle_b_network for a reply");
@@ -311,10 +330,12 @@ async function main() {
     const aManifest = since(mark).filter((r) => r.url.endsWith("/gate1-fixtures/cycle-a/agent-manifest.json")).length;
     let ok7c = check("visible error shown", /cycle/.test(cycleText), cycleText.slice(0, 200));
     ok7c = check("runtime refused the call back into the chain", skips.some((e) => /cycle-a\/gate1_cycle_a_network/.test(e.target)), skips.map((e) => `${e.target}: ${e.reason}`).join("; ")) && ok7c;
+    const native7c = await nativeRow(page, ".ns-row.k-composition_skip");
+    ok7c = check("the runtime's own trace view shows the skip row", Boolean(native7c), native7c.slice(0, 120)) && ok7c;
     ok7c = check("A ran once: only B was invoked as a peer and A was not fetched again", remoteRuns.join(",") === "gate1_cycle_b_network" && aManifest === 0, `peer runs: ${remoteRuns.join(",")}; A manifest refetches: ${aManifest}`) && ok7c;
 
     log("\n== 7d. Denied origin (TEST FIXTURE: incoming origin not in allowed_peers)");
-    await page.goto(`${CLIENT}gate1-fixtures/?case=denied`);
+    await page.goto(`${CLIENT}gate1-fixtures/?case=denied&dev=1`);
     await waitText(page, "Test case loaded.");
     mark = captured.length;
     await send(page, "Ask incoming_handover_network for a reply");
@@ -326,6 +347,8 @@ async function main() {
     const toIncoming = toOrigin(since(mark), INCOMING).length;
     let ok7d = check("visible error shown", /allowed_peers/.test(deniedText), deniedText.slice(0, 200));
     ok7d = check("no request reached the denied origin", toIncoming === 0, `${toIncoming} requests to ${INCOMING}`) && ok7d;
+    const native7d = await nativeRow(page, ".ns-row.status-error", "allowed_peers");
+    ok7d = check("the runtime's own trace view shows the error row", Boolean(native7d), native7d.slice(0, 160)) && ok7d;
     log("  note: the runtime shows its consent card before the policy check; the refusal still comes before any contact.");
 
     verdict("7 visible errors stop: invalid network, cycle, over-budget, denied origin", ok7a && ok7b && ok7c && ok7d, `over-budget ${ok7a ? "ok" : "FAIL"}, invalid ${ok7b ? "ok" : "FAIL"}, cycle ${ok7c ? "ok" : "FAIL"}, denied ${ok7d ? "ok" : "FAIL"}`);
