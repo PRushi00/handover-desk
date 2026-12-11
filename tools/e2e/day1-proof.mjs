@@ -64,6 +64,8 @@ async function main() {
   const context = await chromium.launchPersistentContext(PROFILE, {
     headless: true,
     viewport: { width: 1100, height: 1300 },
+    // Test browser only: lets the public https client reach the local mock router (Chrome Local Network Access).
+    args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn"],
   });
   const page = context.pages()[0] || (await context.newPage());
   page.on("pageerror", (error) => console.log("[client pageerror]", error.message));
