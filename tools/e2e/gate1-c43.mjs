@@ -215,7 +215,8 @@ async function main() {
     let ok3 = check("front agent called the internal agent evidence_reader", Boolean(reader) && reader.status === "ok", reader?.resultPreview?.slice(0, 80));
     ok3 = check("evidence_reader ran on the model with its own instructions", readerOnModel) && ok3;
     // The action's result reaches the model as a tool message: the page's own checklist data.
-    const handoverId = ((await page.locator("#checklist").innerText()).match(/HD-[0-9A-Z-]+/) || [""])[0];
+    // The page's own handover id (from the desk state, not a DOM layout the frontend may change).
+    const handoverId = await page.evaluate(async () => (await import("/lib/desk.js")).desk.state.handoverId);
     const grounded = Boolean(handoverId) && fromBrowser.some((r) => r.body.includes(handoverId));
     // Not in the first request of the turn, so it came from the action, not the prompt.
     const groundedOnly = grounded && !fromBrowser[0].body.includes(handoverId);
