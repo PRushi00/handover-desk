@@ -289,9 +289,18 @@ export function hashVersion(served) {
  * @typedef {object} HandoverException
  * @property {ItemId} id
  * @property {ItemCode} code
+ * @property {ExceptionStatus} status  Why it is an exception (EXCEPTION_STATUSES); default "Unverified".
  * @property {string} reason        The client's words, 1..200 characters.
  * @property {string} confirmedAt   ISO time.
  */
+
+/**
+ * Exception statuses (critic round 2, point 3): what the outgoing provider did about an item.
+ * Missing: not supplied. Refused: the provider declined. Disputed: the provider disputes the
+ * requirement. Unverified: supplied but only as a Claim. The page shows "Refused" in the demo.
+ */
+export const EXCEPTION_STATUSES = Object.freeze(["Missing", "Refused", "Disputed", "Unverified"]);
+/** @typedef {"Missing"|"Refused"|"Disputed"|"Unverified"} ExceptionStatus */
 
 /**
  * localStorage[STORAGE_KEY]. Never sent. `private` never enters a prompt, URL, peer
@@ -328,7 +337,9 @@ export function hashVersion(served) {
  * The Handover Receipt (JSON export; the page prints the same data).
  * @typedef {object} Receipt
  * @property {"handover-receipt"} kind
- * @property {1} schemaVersion
+ * @property {2} schemaVersion        2 from Gate 3 (adds meaning and signatures)
+ * @property {string} meaning         RECEIPT_MEANING
+ * @property {ReceiptSignatures} signatures  three signed claims; see verifyReceipt in handover-kit.js
  * @property {string} label           Demo label.
  * @property {string} handoverId
  * @property {string} service
@@ -370,7 +381,7 @@ export const DEMO_TRUST_LABEL = "Demo trust anchors for the Handover Desk scenar
 export const DRILL_ENVIRONMENT = "Controlled recovery drill on a disposable test database (in-memory SQLite, fresh per request), not a production recovery.";
 
 /** Key ids each site pins (the public keys sit in each site's own lib/pinned-keys.js). */
-export const KEY_IDS = Object.freeze({ outgoing: "outgoing-evidence-2026-12", incoming: "incoming-drill-2026-12" });
+export const KEY_IDS = Object.freeze({ outgoing: "outgoing-evidence-2026-12", incoming: "incoming-drill-2026-12", bank: "bank-approval-2026-12" });
 
 /**
  * Text for span matching: lower case, punctuation as spaces, whitespace collapsed. Used to
@@ -638,19 +649,53 @@ export async function verifyPayload(pins, payload, signature) {
  * (WebCrypto, non-extractable, proves "this browser" only).
  * @typedef {object} ApprovalEvent
  * @property {"approval-event"} kind
- * @property {string} handoverId
- * @property {{code:ItemCode, version:number, hash:string}[]} acceptedVersions
+ * @property {string} handoverId      HD-YYYYMMDD-XXXX
+ * @property {{code:ItemCode, version:number, hash:string}[]} acceptedVersions  all six, ITEMS order
  * @property {"accepted"} decision
- * @property {string} decidedAt       ISO time
+ * @property {string} decidedAt       ISO time; both approval signatures carry signedAt === decidedAt
+ * @property {string} receiptHash     receiptHash(receipt): binds every other byte of the receipt
+ * @property {string} approverKeyId   "approver-" + jwkThumbprint(approver public key): binds the
+ *   browser key to the bank's signature, so a swapped approver key fails
  */
 
 /**
- * Receipt signatures (added to HandoverReceipt at Gate 2): three separate signed claims.
+ * Receipt signatures: three separate signed claims.
  * @typedef {object} ReceiptSignatures
- * @property {SignedManifest[]} outgoing                   A submitted these versions
- * @property {{result: DrillResult}} incoming              B's drill passed on v2 in its test environment
- * @property {{event: ApprovalEvent, signature: Signature}} bankOrganisation
- * @property {{event: ApprovalEvent, signature: Signature, publicKeyJwk: object}} approver
+ * @property {SignedManifest[]} outgoing                   A submitted these versions (one per accepted version)
+ * @property {{result: DrillResult}} incoming              B's drill passed on the accepted R-07 version in its test environment
+ * @property {{event: ApprovalEvent, signature: Signature}} bankOrganisation  the bank's organisational key (server)
+ * @property {{event: ApprovalEvent, signature: Signature, publicKeyJwk: object, label: string}} approver
+ *   the approver's non-extractable browser key; label APPROVER_KEY_LABEL; proves "this browser" only
+ */
+
+// ---------------------------------------------------------------------------------------
+// Gate 3: receipt meaning, approval signing, keyless mode. Kit functions: handover-kit.js.
+// ---------------------------------------------------------------------------------------
+
+export const RECEIPT_MEANING = "Version-specific handover acceptance record with three signed claims: the outgoing provider submitted these versions; the incoming provider's recovery drill passed on the accepted R-07 version in its test environment; the bank accepted them (organisational key plus the approver's browser key). Not a production-safety or compliance certificate.";
+export const APPROVER_KEY_LABEL = "this browser's approver key (demo)";
+export const KEYLESS_LABEL = "Recorded demo, no AI key used: each AI turn is a recorded output. The drill, search, signatures and checks run live.";
+/** POST /api/sign-approval limits (client origin). */
+export const SIGN_APPROVAL_LIMITS = Object.freeze({ maxBodyBytes: 16384, perInstancePerMinute: 20, maxClockSkewMs: 600000 });
+
+/**
+ * POST /api/sign-approval body (client origin, same origin only). The bank's server signs the
+ * event only when the evidence verifies against ITS OWN pins: every accepted version has an
+ * outgoing manifest with that hash, and the R-07 drill result passed on the accepted hash. So the
+ * organisational key never signs an approval of unsigned or failing evidence. No private fields.
+ * 200 {ok:true, signature} | 400 bad event (field named) | 403 cross-origin | 409 evidence does
+ * not support the event (reason names the item) | 413 | 429 | 503 key not configured.
+ * @typedef {object} SignApprovalRequest
+ * @property {ApprovalEvent} event
+ * @property {{outgoing: SignedManifest[], incoming: {result: DrillResult}}} evidence  = receipt.signatures before approval
+ */
+
+/**
+ * verifyReceipt(receipt, pins) result. Every check runs; ok only when all pass. Checks are over
+ * canonical JSON, so whitespace and key order in the file do not count; any value change does.
+ * @typedef {object} ReceiptVerification
+ * @property {boolean} ok
+ * @property {{check:string, ok:boolean, reason:string}[]} checks
  */
 
 /**
