@@ -7,8 +7,10 @@
 // The prose version is the "API contract" section of requirements-and-notes.md; change both
 // in the same commit.
 //
-// Browser-safe and Node-safe: no imports, no process, no DOM.
+// Browser-safe and Node-safe: no process, no DOM. The shared functions (canonical JSON, hashing,
+// drill plans, signatures, receipt verification) live in handover-kit.js and are re-exported here.
 // Synthetic demo data only (organiser rule C23).
+export * from "./handover-kit.js";
 
 // ---------------------------------------------------------------------------------------
 // Origins and callers
@@ -70,57 +72,11 @@ export const STATUS = Object.freeze({ CLAIM: "Claim", EVIDENCE: "Evidence", VERI
 // Fixed wording
 // ---------------------------------------------------------------------------------------
 
-export const LIMITS_LINE = "Evidence check, not an audit; not a compliance statement; quotes checked verbatim; test runs are simulated demo data.";
 export const RECORDED_EXTRACTION_LABEL = "Recorded extraction (no key used)";
 /** Client fields that never enter a prompt, URL, peer request, trace or model-facing result (C30). */
 export const PRIVATE_FIELDS = Object.freeze(["cutoverDate", "acceptanceRules", "exitTerms", "accessLog"]);
 /** localStorage key of the client's handover (never sent anywhere). */
 export const STORAGE_KEY = "handover-desk:v1";
-
-// ---------------------------------------------------------------------------------------
-// Hash rule (Data model): lowercase hex SHA-256 of canonicalJson(versionObject), UTF-8.
-// versionObject = the served EvidenceVersion minus {label, reference, hash}.
-// A hash shows integrity (the text was not changed), not authenticity (who published it).
-// ---------------------------------------------------------------------------------------
-
-/**
- * Canonical JSON: object keys sorted recursively, no whitespace.
- *
- * :param value: A JSON-compatible value.
- * :return: The canonical string.
- */
-export function canonicalJson(value) {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(",")}]`;
-  }
-  return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
-}
-
-/**
- * SHA-256 of a string as lowercase hex (Web Crypto: browsers and Node 22).
- *
- * :param text: The text.
- * :return: The hex digest.
- */
-export async function sha256Hex(text) {
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-/**
- * The hash of a served version: drops label, reference and hash, then hashes the rest.
- *
- * :param served: An EvidenceVersion, or a bare versionObject.
- * :return: The hex digest.
- */
-export function hashVersion(served) {
-  // signedManifest signs this hash, so it is never part of it.
-  const { label, reference, hash, signedManifest, ...versionObject } = served;
-  return sha256Hex(canonicalJson(versionObject));
-}
 
 // ---------------------------------------------------------------------------------------
 // OUTGOING PROVIDER (https://handover-outgoing-provider.vercel.app)
@@ -367,13 +323,6 @@ export const EXCEPTION_STATUSES = Object.freeze(["Missing", "Refused", "Disputed
 // signatures and published keys. Decisions: notes "CRITIC ROUND 3, FINAL".
 // ---------------------------------------------------------------------------------------
 
-/** The only drill operations. No raw SQL is ever accepted. */
-export const DRILL_OPS = Object.freeze(["SELECT_BACKUP", "VERIFY_INTEGRITY", "RESTORE_SNAPSHOT", "APPLY_TX_LOG", "ASSERT_ROW_COUNT"]);
-/** @typedef {"SELECT_BACKUP"|"VERIFY_INTEGRITY"|"RESTORE_SNAPSHOT"|"APPLY_TX_LOG"|"ASSERT_ROW_COUNT"} DrillOp */
-
-/** Limits the drill enforces before it runs anything. */
-export const DRILL_LIMITS = Object.freeze({ maxBodyBytes: 16384, maxSteps: 12, timeoutMs: 10000, perInstancePerMinute: 20 });
-
 /** Ed25519 first; ES256 (ECDSA P-256) only if the built-in browser lacks Ed25519. */
 export const SIGNATURE_ALGS = Object.freeze(["Ed25519", "ES256"]);
 export const KEYS_PATH = "/.well-known/handover-keys.json";
@@ -382,142 +331,6 @@ export const DRILL_ENVIRONMENT = "Controlled recovery drill on a disposable test
 
 /** Key ids each site pins (the public keys sit in each site's own lib/pinned-keys.js). */
 export const KEY_IDS = Object.freeze({ outgoing: "outgoing-evidence-2026-12", incoming: "incoming-drill-2026-12", bank: "bank-approval-2026-12" });
-
-/**
- * Text for span matching: lower case, punctuation as spaces, whitespace collapsed. Used to
- * compare a cited quote with document.slice(start, end); the stored quote is never replaced.
- *
- * :param text: Any text.
- * :return: The normalised text.
- */
-export function normaliseText(text) {
-  return String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-
-// Runbook step phrases -> allow-listed drill operations. First match wins, so the replay
-// rule comes before the restore rule ("replay the log after the snapshot restore").
-const DRILL_RULES = [
-  { op: "APPLY_TX_LOG", test: /\breplay\b.*\btransaction log\b/ },
-  { op: "SELECT_BACKUP", test: /\bselect\b.*\bbackup\b/ },
-  { op: "VERIFY_INTEGRITY", test: /\bverify\b.*\b(checksum|integrity)\b/ },
-  { op: "RESTORE_SNAPSHOT", test: /\brestore\b.*\bsnapshot\b/ },
-  { op: "ASSERT_ROW_COUNT", test: /\bconfirm\b.*?\b(\d{1,4})\b.*\brecords?\b/ },
-];
-
-/**
- * The drill plan a runbook's own numbered steps give, with the exact span each step cites.
- * Deterministic and shared: the client sends this plan, and the incoming drill recompiles it
- * from the signed document and refuses any plan that differs (so a caller cannot attach an
- * operation to a step that does not say it, or drop the record-count check).
- * Steps are read after the first "Steps:" marker as "1. ... 2. ...". A step that names no
- * drill operation (for example "Stop the nightly batch jobs") is not a drill step.
- *
- * :param document: The signed version's document text.
- * :return: DrillStep[] (op, args, source {start, end, quote}).
- */
-export function compileDrillPlan(document) {
-  const text = String(document ?? "");
-  const from = text.indexOf("Steps:");
-  if (from < 0) {
-    return [];
-  }
-  const steps = [];
-  const pattern = /(?:^|\s)(\d{1,2})\. ([^]*?\.)(?=\s+\d{1,2}\. |\s*$)/g;
-  pattern.lastIndex = from + "Steps:".length;
-  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
-    const quote = match[2];
-    const start = match.index + match[0].length - quote.length;
-    const plain = normaliseText(quote);
-    const rule = DRILL_RULES.find((entry) => entry.test.test(plain));
-    if (!rule) {
-      continue;
-    }
-    let args = {};
-    if (rule.op === "SELECT_BACKUP") {
-      const id = /\bBK-[0-9A-Z-]{1,32}\b/.exec(quote);
-      args = id ? { backupId: id[0] } : { backupId: "" };
-    } else if (rule.op === "ASSERT_ROW_COUNT") {
-      args = { expected: Number(rule.test.exec(plain)[1]) };
-    }
-    steps.push({ op: rule.op, args, source: { start, end: start + quote.length, quote } });
-  }
-  return steps;
-}
-
-// ---------------------------------------------------------------------------------------
-// Signatures (Web Crypto; browsers and Node). Ed25519, else ES256 (ECDSA P-256).
-// The signed bytes are UTF-8 canonicalJson(payload). A private JWK is only ever read on a
-// server (Vercel env) or in a test; never in a site's browser JS.
-// ---------------------------------------------------------------------------------------
-
-function base64url(bytes) {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function fromBase64url(text) {
-  const binary = atob(String(text).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
-}
-
-function webCryptoAlg(jwk) {
-  return jwk?.crv === "Ed25519"
-    ? { alg: "Ed25519", importAlg: { name: "Ed25519" }, signAlg: { name: "Ed25519" } }
-    : { alg: "ES256", importAlg: { name: "ECDSA", namedCurve: "P-256" }, signAlg: { name: "ECDSA", hash: "SHA-256" } };
-}
-
-/**
- * Sign a payload (server side or tests only).
- *
- * :param privateJwk: The private key as a JWK (Ed25519 OKP or P-256 EC).
- * :param keyId: The key id published in the signer's handover-keys.json.
- * :param payload: A JSON-compatible object.
- * :param signedAt: ISO time.
- * :return: Signature.
- */
-export async function signPayload(privateJwk, keyId, payload, signedAt) {
-  const { alg, importAlg, signAlg } = webCryptoAlg(privateJwk);
-  const { kty, crv, x, y, d } = privateJwk;
-  const key = await globalThis.crypto.subtle.importKey("jwk", { kty, crv, x, ...(y ? { y } : {}), d }, importAlg, false, ["sign"]);
-  const text = canonicalJson(payload);
-  const value = await globalThis.crypto.subtle.sign(signAlg, key, new TextEncoder().encode(text));
-  return { alg, keyId, signedAt, payloadHash: await sha256Hex(text), value: base64url(new Uint8Array(value)) };
-}
-
-/**
- * Verify a signature against PINNED keys only. A key the verifier did not pin fails, even
- * when the signer's origin lists it.
- *
- * :param pins: [{keyId, alg, publicKeyJwk}] the verifier trusts.
- * :param payload: The signed object (without its signature).
- * :param signature: Signature.
- * :return: {ok: true} or {ok: false, reason}.
- */
-export async function verifyPayload(pins, payload, signature) {
-  const pin = (pins ?? []).find((entry) => entry.keyId === signature?.keyId);
-  if (!pin) {
-    return { ok: false, reason: `Signing key "${signature?.keyId}" is not pinned by this site.` };
-  }
-  if (signature.alg !== pin.alg) {
-    return { ok: false, reason: "Signature algorithm differs from the pinned key." };
-  }
-  const text = canonicalJson(payload);
-  if (signature.payloadHash !== (await sha256Hex(text))) {
-    return { ok: false, reason: "Signed content differs from what was received (payloadHash)." };
-  }
-  try {
-    const { importAlg, signAlg } = webCryptoAlg(pin.publicKeyJwk);
-    const { kty, crv, x, y } = pin.publicKeyJwk;
-    const key = await globalThis.crypto.subtle.importKey("jwk", { kty, crv, x, ...(y ? { y } : {}) }, importAlg, false, ["verify"]);
-    const ok = await globalThis.crypto.subtle.verify(signAlg, key, fromBase64url(signature.value), new TextEncoder().encode(text));
-    return ok ? { ok: true } : { ok: false, reason: "Signature does not verify with the pinned key." };
-  } catch {
-    return { ok: false, reason: "Signature is malformed." };
-  }
-}
 
 /**
  * A signature over canonicalJson(payload). Verifiers recompute payloadHash and check value
@@ -672,8 +485,6 @@ export async function verifyPayload(pins, payload, signature) {
 // Gate 3: receipt meaning, approval signing, keyless mode. Kit functions: handover-kit.js.
 // ---------------------------------------------------------------------------------------
 
-export const RECEIPT_MEANING = "Version-specific handover acceptance record with three signed claims: the outgoing provider submitted these versions; the incoming provider's recovery drill passed on the accepted R-07 version in its test environment; the bank accepted them (organisational key plus the approver's browser key). Not a production-safety or compliance certificate.";
-export const APPROVER_KEY_LABEL = "this browser's approver key (demo)";
 export const KEYLESS_LABEL = "Recorded demo, no AI key used: each AI turn is a recorded output. The drill, search, signatures and checks run live.";
 /** POST /api/sign-approval limits (client origin). */
 export const SIGN_APPROVAL_LIMITS = Object.freeze({ maxBodyBytes: 16384, perInstancePerMinute: 20, maxClockSkewMs: 600000 });
