@@ -6,10 +6,12 @@
 // addException, approve) never include the private block. Provider reads go to the
 // provider's plain endpoints only after a consent answer, and carry no client data: the
 // only query values are item ids, version numbers, runbook codes and a request reference.
-import { ITEMS, ORIGINS, STORAGE_KEY, compileDrillPlan, hashVersion, normaliseText, verifyPayload } from "./handover-contract.js";
-import { INCOMING_PINS } from "./pinned-keys.js";
+import { APPROVER_KEY_LABEL, ITEMS, ORIGINS, STORAGE_KEY, checkEvidenceClaims, compileDrillPlan, hashVersion, normaliseText, receiptHash, verifyPayload, verifyReceipt } from "./handover-contract.js";
+import { INCOMING_PINS, RECEIPT_PINS } from "./pinned-keys.js";
 import { checkItem, parseIsoDate, readiness } from "./validate.js";
 import { buildReceipt, reviewApproval, reviewException } from "./receipt.js";
+import { browserApprover } from "./approver-key.js";
+import { watchConsent } from "./keep-warm.js";
 import { CLIENT_DEMO } from "./demo-handover.js";
 
 const REFERENCE = /^REQ-[0-9A-F]{6}$/;
@@ -41,14 +43,35 @@ export class Desk {
    * :param options.fetch: fetch or a stand-in.
    * :param options.now: Clock in ms (tests pass a fixed one).
    * :param options.consent: async (info) => "allow" | "always" | "decline".
+   * :param options.pins: Incoming drill pins (tests pass their own).
+   * :param options.receiptPins: {outgoing, incoming, bank} pins for receipts (tests pass their own).
+   * :param options.approver: {key(), sign(event, signedAt)}: the approver's own key (default: this browser's).
+   * :param options.signApproval: async (SignApprovalRequest) => {ok, signature} | Refusal (default: POST /api/sign-approval).
    */
-  constructor({ storage, fetch, now, consent, pins } = {}) {
+  constructor({ storage, fetch, now, consent, pins, receiptPins, approver, signApproval } = {}) {
     this.pins = pins ?? INCOMING_PINS;
+    this.receiptPins = receiptPins ?? RECEIPT_PINS;
+    this.approver = approver ?? browserApprover;
+    this.signApproval = signApproval ?? ((body) => this.bankSignature(body));
     this.storage = storage ?? globalThis.localStorage ?? memoryStorage();
     this.fetch = fetch ?? ((...args) => globalThis.fetch(...args));
     this.now = now ?? (() => Date.now());
     this.consent = consent ?? confirmConsent;
     this.state = this.load();
+  }
+
+  /**
+   * site.js sets this to the runtime's consent card after boot. Setting it also hooks the
+   * keep-warm (lib/keep-warm.js) on the runtime's consent answers, so an origin the visitor
+   * allowed stays reachable after a long pause.
+   */
+  set consent(fn) {
+    this.askConsent = fn;
+    watchConsent(globalThis.__nsweb?.engine);
+  }
+
+  get consent() {
+    return this.askConsent;
   }
 
   // ----- state -----
@@ -413,7 +436,7 @@ export class Desk {
   /**
    * Accept a non-critical item at Claim as a named exception. The page confirms first.
    *
-   * :param args: {id, reason}.
+   * :param args: {id, reason, status?} (status in EXCEPTION_STATUSES, default "Unverified").
    * :return: {ok: true, exception} or a Refusal.
    */
   addException(args) {
@@ -421,7 +444,7 @@ export class Desk {
     if (!review.ok) {
       return review;
     }
-    const exception = { id: review.item.id, code: review.item.code, reason: review.item.reason, confirmedAt: new Date(this.now()).toISOString() };
+    const exception = { id: review.item.id, code: review.item.code, status: review.item.exceptionStatus, reason: review.item.reason, confirmedAt: new Date(this.now()).toISOString() };
     this.state.exceptions.push(exception);
     Object.assign(this.state.results[exception.id], { passes: true, needsException: false });
     this.save();
@@ -441,19 +464,86 @@ export class Desk {
 
   /**
    * Approve the versioned handover (irreversible; the page or the runtime confirms first).
+   * Builds the receipt, gets the bank's organisational signature (server) and the approver's
+   * browser-key signature, verifies the whole receipt against this desk's pins, and only then
+   * stores it. Any failure stores nothing and returns a Refusal (field "signature").
    *
    * :param args: ApproveArgs.
-   * :return: {ok: true, handoverId, decidedAt} or a Refusal.
+   * :return: {ok: true, handoverId, decidedAt, verified: true} or a Refusal.
    */
-  approve(args) {
+  async approve(args) {
     const review = reviewApproval(this.state, args);
     if (!review.ok) {
       return review;
     }
-    const decidedAt = new Date(this.now()).toISOString();
-    this.state.receipt = buildReceipt(this.state, review.acceptedVersions, decidedAt);
-    this.save();
-    return { ok: true, handoverId: this.state.handoverId, decidedAt, receipt: "The receipt is on the page, with a JSON download." };
+    if (this.approving) {
+      return refuse("This approval is already being signed.", "acceptedVersions");
+    }
+    this.approving = true;
+    try {
+      const decidedAt = new Date(this.now()).toISOString();
+      const unsigned = buildReceipt(this.state, review.acceptedVersions, decidedAt);
+      const acceptedVersions = unsigned.acceptedVersions.map(({ code, version, hash }) => ({ code, version, hash }));
+      const missing = (await checkEvidenceClaims(acceptedVersions, unsigned.signatures, this.receiptPins)).find((entry) => !entry.ok);
+      if (missing) {
+        return refuse(`Not approved: ${missing.reason}`, "signature");
+      }
+      const approver = await this.approver.key();
+      const event = { kind: "approval-event", handoverId: this.state.handoverId, acceptedVersions, decision: "accepted", decidedAt, receiptHash: await receiptHash(unsigned), approverKeyId: approver.keyId };
+      const bank = await this.signApproval({ event, evidence: unsigned.signatures });
+      if (!bank?.ok) {
+        return refuse(`The bank's signing service refused: ${bank?.reason ?? "no answer"} Nothing was approved.`, "signature");
+      }
+      const signature = await this.approver.sign(event, decidedAt);
+      const receipt = {
+        ...unsigned,
+        signatures: {
+          ...unsigned.signatures,
+          bankOrganisation: { event, signature: bank.signature },
+          approver: { event, signature, publicKeyJwk: approver.publicKeyJwk, label: APPROVER_KEY_LABEL },
+        },
+      };
+      const verified = await verifyReceipt(receipt, this.receiptPins);
+      if (!verified.ok) {
+        return refuse(`The signed receipt did not verify: ${verified.checks.filter((entry) => !entry.ok).map((entry) => entry.reason).join(" ")} Nothing was approved.`, "signature");
+      }
+      this.state.receipt = receipt;
+      this.save();
+      return { ok: true, handoverId: this.state.handoverId, decidedAt, verified: true, receipt: "The signed receipt is on the page, with a JSON download." };
+    } catch {
+      return refuse("Signing the approval failed in this browser. Nothing was approved.", "signature");
+    } finally {
+      this.approving = false;
+    }
+  }
+
+  /** POST /api/sign-approval on this desk's own origin (the bank's organisational key). */
+  async bankSignature(body) {
+    try {
+      const origin = globalThis.location?.origin ?? ORIGINS.client;
+      const { status, body: out } = await this.getJson(new URL("/api/sign-approval", origin), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return status === 200 && out?.ok ? out : { ok: false, reason: out?.reason ?? `HTTP ${status}.` };
+    } catch {
+      return { ok: false, reason: "The bank's signing service could not be reached." };
+    }
+  }
+
+  /**
+   * Verify a receipt (object or JSON text) against this desk's pins, offline.
+   *
+   * :param input: A Receipt or its JSON text.
+   * :return: ReceiptVerification {ok, checks}. Never throws.
+   */
+  async verifyReceipt(input) {
+    let receipt = input;
+    if (typeof input === "string") {
+      try {
+        receipt = JSON.parse(input);
+      } catch {
+        return { ok: false, checks: [{ check: "shape", ok: false, reason: "The file is not valid JSON." }] };
+      }
+    }
+    return verifyReceipt(receipt, this.receiptPins);
   }
 
   /** The receipt as pretty JSON for the download, or null before approval. */

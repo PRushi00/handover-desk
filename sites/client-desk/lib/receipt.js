@@ -1,7 +1,7 @@
 // Approval checks and the Handover Receipt. Pure: no fetch, no DOM, no clock.
 // Contract: ApproveArgs, HandoverException, Receipt. The receipt names private fields
 // (privateFieldsNotSent) but never their values.
-import { ITEMS, LIMITS_LINE, PRIVATE_FIELDS, RECORDED_EXTRACTION_LABEL } from "./handover-contract.js";
+import { EXCEPTION_STATUSES, ITEMS, LIMITS_LINE, PRIVATE_FIELDS, RECEIPT_MEANING, RECORDED_EXTRACTION_LABEL } from "./handover-contract.js";
 import { readiness } from "./validate.js";
 
 const RECEIPT_LABEL = "Simulated demo data for the Handover Desk scenario. Fictional bank and providers.";
@@ -14,12 +14,13 @@ function refuse(reason, field) {
  * The read-only check behind accept_exception and the page's exception button.
  *
  * :param handover: The ClientHandover.
- * :param args: {id, reason}.
+ * :param args: {id, reason, status?} (status in EXCEPTION_STATUSES, default "Unverified").
  * :return: {ok: true, item} or a Refusal.
  */
 export function reviewException(handover, args) {
   const item = ITEMS.find((entry) => entry.id === args?.id);
   const reason = typeof args?.reason === "string" ? args.reason.trim() : "";
+  const status = args?.status ?? "Unverified";
   if (handover.receipt) {
     return refuse("This handover is already approved. Nothing can change.", "id");
   }
@@ -39,7 +40,10 @@ export function reviewException(handover, args) {
   if (reason.length < 1 || reason.length > 200) {
     return refuse("Give the exception a reason of 1 to 200 characters.", "reason");
   }
-  return { ok: true, item: { id: item.id, code: item.code, status: result.status, reason } };
+  if (!EXCEPTION_STATUSES.includes(status)) {
+    return refuse(`The exception status is one of ${EXCEPTION_STATUSES.join(", ")}.`, "status");
+  }
+  return { ok: true, item: { id: item.id, code: item.code, status: result.status, exceptionStatus: status, reason } };
 }
 
 /**
@@ -106,7 +110,25 @@ export function buildDiff(handover) {
 }
 
 /**
- * The Handover Receipt. Call only after reviewApproval returned ok.
+ * The providers' signed claims behind the accepted versions: the outgoing manifest of each
+ * accepted version, and the incoming drill result of the accepted R-07 version (as signed).
+ *
+ * :param handover: The ClientHandover.
+ * :param acceptedVersions: From reviewApproval.
+ * :return: {outgoing: SignedManifest[], incoming: {result: DrillResult|null}}.
+ */
+export function evidenceClaims(handover, acceptedVersions) {
+  const outgoing = acceptedVersions.map((entry) => handover.fetched?.[`${entry.code}@v${entry.version}`]?.signedManifest).filter(Boolean);
+  const r07 = acceptedVersions.find((entry) => entry.code === "R-07");
+  const drill = r07 ? handover.drills?.[`R-07@v${r07.version}`] : null;
+  // Only the signed DrillResult fields; the desk's own notes on it are not part of the claim.
+  const { sourceOrigin, incomingRequestCheckedAt, ...result } = drill ?? {};
+  return { outgoing: structuredClone(outgoing), incoming: { result: drill ? structuredClone(result) : null } };
+}
+
+/**
+ * The Handover Receipt before the approval signatures. Call only after reviewApproval returned ok.
+ * desk.approve adds signatures.bankOrganisation and signatures.approver.
  *
  * :param handover: The ClientHandover.
  * :param acceptedVersions: From reviewApproval.
@@ -119,8 +141,9 @@ export function buildReceipt(handover, acceptedVersions, decidedAt) {
   const mode = modes.size > 1 ? "mixed" : [...modes][0];
   return {
     kind: "handover-receipt",
-    schemaVersion: 1,
+    schemaVersion: 2,
     label: RECEIPT_LABEL,
+    meaning: RECEIPT_MEANING,
     handoverId: handover.handoverId,
     service: handover.service,
     organisations: { client: handover.bank, outgoing: { ...handover.outgoing }, incoming: { ...handover.incoming } },
@@ -140,6 +163,7 @@ export function buildReceipt(handover, acceptedVersions, decidedAt) {
         fetchedAt: result.provenance.fetchedAt,
         testRun: result.testRun ? { ...result.testRun, sourceOrigin: handover.incoming.origin } : null,
         exception: exceptionFor(item.id),
+        exceptionStatus: handover.exceptions.find((entry) => entry.id === item.id)?.status ?? null,
       };
     }),
     diff: buildDiff(handover),
@@ -148,5 +172,6 @@ export function buildReceipt(handover, acceptedVersions, decidedAt) {
     extraction: { mode, label: mode === "model" ? null : RECORDED_EXTRACTION_LABEL },
     privateFieldsNotSent: [...PRIVATE_FIELDS],
     limits: LIMITS_LINE,
+    signatures: evidenceClaims(handover, acceptedVersions),
   };
 }

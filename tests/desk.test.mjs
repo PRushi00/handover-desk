@@ -11,9 +11,13 @@ import { findTestRun } from "../sites/incoming-provider/lib/test-runs.js";
 import { runDrill } from "../sites/incoming-provider/lib/drill.js";
 import { attachSignature } from "../sites/outgoing-provider/lib/signing.js";
 import { ITEMS, LIMITS_LINE, ORIGINS, PRIVATE_FIELDS, RECORDED_EXTRACTION_LABEL, STORAGE_KEY } from "../contract/handover-contract.js";
-import { privateValues, testKeys } from "./helpers.mjs";
+import { signApproval } from "../sites/client-desk/api/sign-approval.js";
+import { privateValues, testApprover, testKeys } from "./helpers.mjs";
 
 const KEYS = await testKeys();
+const APPROVER = await testApprover();
+const RECEIPT_PINS = { outgoing: KEYS.outgoing.pins, incoming: KEYS.incoming.pins, bank: KEYS.bank.pins };
+const bankSigns = async (body) => (await signApproval(body, { keyJson: KEYS.bank.keyJson, pins: RECEIPT_PINS, now: NOW })).body;
 
 const REF = "REQ-ABC123";
 const NOW = Date.UTC(2026, 11, 11, 10);
@@ -61,6 +65,9 @@ function newDesk(options = {}) {
     now: () => NOW,
     consent: async (info) => { consents.push(info); return options.decline ? "decline" : "allow"; },
     pins: options.pins ?? KEYS.incoming.pins,
+    receiptPins: RECEIPT_PINS,
+    approver: APPROVER,
+    signApproval: options.signApproval ?? bankSigns,
   });
   return { desk, providers, consents };
 }
@@ -107,28 +114,30 @@ test("steps 5-6: v2 Verified, exception named, approve, receipt", async () => {
   assert.equal(second.results[0].status, "Verified");
   assert.deepEqual(second.readiness.blocking.map((b) => b.code), ["REC-03"]);
 
-  assert.equal(desk.approve(desk.approvalArgs()).ok, false, "not ready while REC-03 is a Claim");
+  assert.equal((await desk.approve(desk.approvalArgs())).ok, false, "not ready while REC-03 is a Claim");
   assert.equal(desk.addException({ id: "backup-restore", reason: "x" }).ok, false, "critical items never take an exception");
   assert.equal(desk.addException({ id: "incident-register", reason: "" }).ok, false, "a reason is required");
-  const exception = keep(desk.addException({ id: "incident-register", reason: "Owner to be named in the cutover meeting (demo)" }));
+  assert.equal(desk.addException({ id: "incident-register", status: "Ignored", reason: "x" }).field, "status", "only the four exception statuses");
+  const exception = keep(desk.addException({ id: "incident-register", status: "Refused", reason: "Owner to be named in the cutover meeting (demo)" }));
   assert.equal(exception.ok, true);
   assert.equal(exception.readiness.ready, true);
 
   const args = desk.approvalArgs();
   const wrong = structuredClone(args);
   wrong.acceptedVersions[0].version = 1;
-  assert.match(desk.approve(wrong).reason, /R-07/, "approving another version is refused");
+  assert.match((await desk.approve(wrong)).reason, /R-07/, "approving another version is refused");
   const short = structuredClone(args);
   short.acceptedVersions[1].hash = short.acceptedVersions[1].hash.slice(0, 8);
-  assert.equal(desk.approve(short).ok, false, "hash prefixes under 12 characters are refused");
-  assert.equal(desk.approve({ acceptedVersions: args.acceptedVersions.slice(1) }).ok, false, "every item must be named");
+  assert.equal((await desk.approve(short)).ok, false, "hash prefixes under 12 characters are refused");
+  assert.equal((await desk.approve({ acceptedVersions: args.acceptedVersions.slice(1) })).ok, false, "every item must be named");
   const prefixed = structuredClone(args);
   prefixed.acceptedVersions.forEach((entry) => { entry.hash = entry.hash.slice(0, 12); });
   assert.equal(desk.reviewApproval(prefixed).ok, true, "a 12-character prefix is enough for the dialog");
 
-  const approved = keep(desk.approve(args));
-  assert.equal(approved.ok, true);
-  assert.equal(desk.approve(args).ok, false, "approve is irreversible and runs once");
+  const approved = keep(await desk.approve(args));
+  assert.equal(approved.ok, true, approved.reason);
+  assert.equal(approved.verified, true);
+  assert.equal((await desk.approve(args)).ok, false, "approve is irreversible and runs once");
   assert.equal(desk.addException({ id: "credential-rotation", reason: "x" }).ok, false, "nothing changes after approval");
   assert.equal((await desk.checkEvidence(recorded([{ code: "R-07", version: 2 }]))).ok, false);
 
@@ -148,6 +157,10 @@ test("steps 5-6: v2 Verified, exception named, approve, receipt", async () => {
   assert.equal(r07.sourceOrigin, ORIGINS.outgoing);
   assert.ok(r07.fetchedAt);
   assert.equal(receipt.items.find((i) => i.code === "REC-03").exception, "Owner to be named in the cutover meeting (demo)");
+  assert.equal(receipt.items.find((i) => i.code === "REC-03").exceptionStatus, "Refused");
+  assert.equal(receipt.exceptions[0].status, "Refused");
+  assert.equal(receipt.schemaVersion, 2);
+  assert.equal((await desk.verifyReceipt(desk.receiptJson())).ok, true, "the stored receipt verifies offline");
   assert.deepEqual(receipt.diff.map((d) => [d.code, d.from.version, d.from.testResult, d.from.failedStep, d.to.version, d.to.testResult]), [["R-07", 1, "fail", "step 4 ASSERT_ROW_COUNT: missing_record", 2, "pass"]]);
   assert.notEqual(receipt.diff[0].from.quote, receipt.diff[0].to.quote);
   assert.deepEqual(receipt.providerResponses.map((p) => [p.kind, p.reference]), [["correction-request", REF], ["published-version", REF]]);
@@ -189,7 +202,7 @@ test("refusals are returned, never thrown", async () => {
   assert.equal((await desk.fetchEvidence({ reference: "REQ-1" })).field, "reference");
   assert.equal((await desk.checkEvidence({ extractions: [] })).ok, false);
   assert.equal((await desk.checkEvidence(recorded([{ code: "R-07", version: 1 }]))).ok, false, "check before fetch is refused");
-  assert.equal(desk.approve({}).ok, false);
+  assert.equal((await desk.approve({})).ok, false);
 });
 
 test("create and reset: private terms stay in storage, summary never shows them", () => {
@@ -246,4 +259,111 @@ test("the incoming assistant's request is cross-checked against the signed one",
   assert.match(wrong.reason, /^Mismatch/);
   assert.equal(desk.checkIncomingRequest({ ...back, runbookVersion: 2 }).ok, false, "v2 passed: no signed failure to match");
   assert.equal(desk.checkIncomingRequest({ ...back, code: "R-03" }).field, "code");
+});
+
+// ---------------------------------------------------------------------------------------
+// The signed receipt (Gate 3): offline verification with the shared kit.
+// ---------------------------------------------------------------------------------------
+
+async function signedReceipt() {
+  const story = await runStory();
+  story.desk.addException({ id: "incident-register", status: "Refused", reason: "Owner to be named in the cutover meeting (demo)" });
+  const approved = await story.desk.approve(story.desk.approvalArgs());
+  assert.equal(approved.ok, true, approved.reason);
+  return { ...story, receipt: JSON.parse(story.desk.receiptJson()) };
+}
+
+function leafPaths(value, path = []) {
+  if (value !== null && typeof value === "object") {
+    return Object.entries(value).flatMap(([key, child]) => leafPaths(child, [...path, key]));
+  }
+  return [path];
+}
+
+function flipLeaf(receipt, path) {
+  const copy = structuredClone(receipt);
+  const parent = path.slice(0, -1).reduce((node, key) => node[key], copy);
+  const key = path.at(-1);
+  const old = parent[key];
+  parent[key] = typeof old === "string" ? (old ? old.slice(0, -1) + (old.at(-1) === "x" ? "y" : "x") : "x")
+    : typeof old === "number" ? old + 1 : typeof old === "boolean" ? !old : "x";
+  return copy;
+}
+
+test("receipt: verifies offline; every changed value fails with a reason; whitespace does not count", async () => {
+  const { receipt } = await signedReceipt();
+  const { verifyReceipt } = await import("../contract/handover-kit.js");
+  const good = await verifyReceipt(receipt, RECEIPT_PINS);
+  assert.equal(good.ok, true, JSON.stringify(good.checks.filter((c) => !c.ok)));
+  assert.deepEqual(good.checks.map((c) => c.check), ["shape", "limits", "meaning", ...ITEMS.map((i) => `outgoing ${i.code} v${i.code === "R-07" ? 2 : 1}`), "incoming drill", "bank signature", "bank event", "receipt body", "approver key", "approver signature"]);
+  assert.equal(receipt.signatures.approver.label, "this browser's approver key (demo)");
+  assert.equal((await verifyReceipt(JSON.parse(JSON.stringify(receipt, null, 7)), RECEIPT_PINS)).ok, true);
+  const paths = leafPaths(receipt);
+  assert.ok(paths.length > 150, `${paths.length} leaves`);
+  for (const path of paths) {
+    const out = await verifyReceipt(flipLeaf(receipt, path), RECEIPT_PINS);
+    assert.equal(out.ok, false, `changing ${path.join(".")} was not detected`);
+    assert.ok(out.checks.filter((c) => !c.ok).every((c) => c.reason.length > 10));
+  }
+});
+
+test("receipt: a swapped or unpinned key and a v1 hash in place of v2 fail with named reasons", async () => {
+  const { receipt, desk } = await signedReceipt();
+  const { verifyReceipt, signPayload, jwkThumbprint, signWithKey, receiptHash } = await import("../contract/handover-kit.js");
+  const failed = async (r) => (await verifyReceipt(r, RECEIPT_PINS)).checks.filter((c) => !c.ok);
+  const attacker = (await testKeys()).bank;
+
+  // The bank's event re-signed by another key under the bank's key id.
+  const swapped = structuredClone(receipt);
+  swapped.signatures.bankOrganisation.signature = await signPayload(JSON.parse(attacker.keyJson), "bank-approval-2026-12", swapped.signatures.bankOrganisation.event, receipt.decision.decidedAt);
+  assert.match((await failed(swapped)).find((c) => c.check === "bank signature").reason, /does not verify with the pinned key/);
+  const unpinned = structuredClone(receipt);
+  unpinned.signatures.bankOrganisation.signature = await signPayload(JSON.parse(attacker.keyJson), "attacker-key", unpinned.signatures.bankOrganisation.event, receipt.decision.decidedAt);
+  assert.match((await failed(unpinned)).find((c) => c.check === "bank signature").reason, /not pinned/);
+
+  // Another browser key, with the approver's event re-signed by it.
+  const other = await testApprover();
+  const { keyId, publicKeyJwk } = await other.key();
+  const approverSwap = structuredClone(receipt);
+  approverSwap.signatures.approver.publicKeyJwk = publicKeyJwk;
+  approverSwap.signatures.approver.signature = await other.sign(approverSwap.signatures.approver.event, receipt.decision.decidedAt);
+  assert.match((await failed(approverSwap)).find((c) => c.check === "approver key").reason, /approverKeyId/);
+  assert.notEqual(keyId, receipt.signatures.bankOrganisation.event.approverKeyId);
+
+  // R-07 v1's hash put in place of v2's on the receipt.
+  const v1hash = desk.state.fetched["R-07@v1"].signedManifest.manifest.hash;
+  const v1 = structuredClone(receipt);
+  v1.acceptedVersions.find((v) => v.code === "R-07").hash = v1hash;
+  v1.items.find((i) => i.code === "R-07").hash = v1hash;
+  const reasons = (await failed(v1)).map((c) => `${c.check}: ${c.reason}`).join("\n");
+  assert.match(reasons, /outgoing R-07 v2: R-07 v2: the accepted hash .* is not the hash the outgoing provider signed/);
+  assert.match(reasons, /incoming drill: R-07: the drill passed on v2 .*, not on the accepted v2/);
+  assert.match(reasons, /bank event: R-07: the receipt accepts v2/);
+  assert.match(reasons, /receipt body: The receipt was changed after signing/);
+  assert.ok(typeof signWithKey === "function" && typeof jwkThumbprint === "function" && typeof receiptHash === "function");
+});
+
+test("sign-approval: refuses an extra (private) field, failing evidence and a stale time; signs only good evidence", async () => {
+  const { desk } = await runStory();
+  const { receiptHash } = await import("../contract/handover-kit.js");
+  const { evidenceClaims } = await import("../sites/client-desk/lib/receipt.js");
+  desk.addException({ id: "incident-register", status: "Refused", reason: "demo" });
+  const args = desk.reviewApproval(desk.approvalArgs());
+  const acceptedVersions = args.acceptedVersions.map(({ code, version, hash }) => ({ code, version, hash }));
+  const event = { kind: "approval-event", handoverId: desk.state.handoverId, acceptedVersions, decision: "accepted", decidedAt: new Date(NOW).toISOString(), receiptHash: "a".repeat(64), approverKeyId: `approver-${"A".repeat(43)}` };
+  const evidence = evidenceClaims(desk.state, args.acceptedVersions);
+  const sign = (body, now = NOW) => signApproval(body, { keyJson: KEYS.bank.keyJson, pins: RECEIPT_PINS, now });
+  assert.equal((await sign({ event, evidence })).status, 200);
+  assert.equal((await sign({ event: { ...event, cutoverDate: "2027-01-31" }, evidence })).status, 400, "no private or extra field");
+  assert.equal((await sign({ event, evidence }, NOW + 3600000)).body.field, "event.decidedAt");
+  const failing = structuredClone(evidence);
+  failing.incoming.result = desk.state.drills["R-07@v1"];
+  const refused = await sign({ event, evidence: failing });
+  assert.equal(refused.status, 409);
+  assert.match(refused.body.reason, /^Not signed: /);
+  const v1 = structuredClone({ event, evidence });
+  v1.event.acceptedVersions[0] = { code: "R-07", version: 1, hash: desk.state.fetched["R-07@v1"].signedManifest.manifest.hash };
+  assert.equal((await sign(v1)).status, 409, "the bank never signs v1");
+  assert.equal((await signApproval({ event, evidence }, { keyJson: "", pins: RECEIPT_PINS, now: NOW })).status, 503);
+  assert.equal(typeof (await receiptHash({ signatures: {} })), "string");
 });

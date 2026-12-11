@@ -29,14 +29,16 @@ const SECRET_PATTERNS = [
   /"d"\s*:\s*"[A-Za-z0-9_-]{20,}"/, // a private JWK
 ];
 
-const contract = readFileSync(path.join(root, "contract", "handover-contract.js"), "utf8");
+const shared = ["handover-contract.js", "handover-kit.js"].map((file) => [file, readFileSync(path.join(root, "contract", file), "utf8")]);
 
 for (const site of readdirSync(sitesDir)) {
   const dir = path.join(sitesDir, site);
   if (!existsSync(path.join(dir, "agent-manifest.json"))) continue;
-  const copy = path.join(dir, "lib", "handover-contract.js");
-  if (!existsSync(copy) || readFileSync(copy, "utf8") !== contract) {
-    problems.push(`${site}: lib/handover-contract.js differs from contract/handover-contract.js. Run node tools/sync-contract.mjs.`);
+  for (const [file, text] of shared) {
+    const copy = path.join(dir, "lib", file);
+    if (!existsSync(copy) || readFileSync(copy, "utf8") !== text) {
+      problems.push(`${site}: lib/${file} differs from contract/${file}. Run node tools/sync-contract.mjs.`);
+    }
   }
   const manifest = JSON.parse(readFileSync(path.join(dir, "agent-manifest.json"), "utf8"));
   const agentTools = manifest.actions?.agentTools || [];

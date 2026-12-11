@@ -5,7 +5,7 @@
 // passes its reading to check_evidence; code decides the status; the visitor confirms
 // exceptions and the approval in a dialog. Results never carry the client's private terms.
 import { desk } from "./lib/desk.js";
-import { ITEMS } from "./lib/handover-contract.js";
+import { EXCEPTION_STATUSES, ITEMS } from "./lib/handover-contract.js";
 
 const IDS = ITEMS.map((item) => item.id);
 const CODES = ITEMS.map((item) => item.code);
@@ -99,13 +99,14 @@ class SiteActions {
     });
     actions.register({
       name: "accept_exception",
-      description: "Accept one non-critical item that is still a Claim as a named exception, with the visitor's reason. The visitor confirms in a dialog first. Refused for critical items and for items that already pass. It is listed on the receipt.",
+      description: "Accept one non-critical item that is still a Claim as a named exception, with the visitor's reason and the exception status (Missing, Refused, Disputed or Unverified; default Unverified). The visitor confirms in a dialog first. Refused for critical items and for items that already pass. It is listed on the receipt.",
       effect: "irreversible",
       inputSchema: {
         type: "object",
         properties: {
           id: { type: "string", enum: IDS.filter((id) => !ITEMS.find((item) => item.id === id).critical), description: "The non-critical item id." },
           reason: { type: "string", minLength: 1, maxLength: 200, description: "The visitor's reason, in their words." },
+          status: { type: "string", enum: [...EXCEPTION_STATUSES], description: "Why it is an exception: Missing (not supplied), Refused (the provider declined), Disputed, or Unverified (only a Claim). Default Unverified." },
         },
         required: ["id", "reason"],
         additionalProperties: false,
@@ -114,7 +115,7 @@ class SiteActions {
     });
     actions.register({
       name: "approve_handover",
-      description: "Approve the final versioned handover. Irreversible: the visitor confirms in a dialog that shows every version and hash. Refused unless every item passes and each version and hash equals the checked one (take them from get_checklist; a hash may be its first 12 characters). Call only when the visitor asks to approve. Returns the handover id and decision time; the receipt is on the page.",
+      description: "Approve the final versioned handover. Irreversible: the visitor confirms in a dialog that shows every version and hash. Refused unless every item passes and each version and hash equals the checked one (take them from get_checklist; a hash may be its first 12 characters). Code then has the bank's key and this browser's approver key sign it and verifies the receipt; if signing fails nothing is approved. Call only when the visitor asks to approve. Returns the handover id and decision time; the signed receipt is on the page.",
       effect: "irreversible",
       inputSchema: {
         type: "object",

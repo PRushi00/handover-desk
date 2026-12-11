@@ -1,0 +1,19 @@
+{
+  "kind": "handover-keys",
+  "schemaVersion": 1,
+  "label": "Demo trust anchors for the Handover Desk scenario. Not a production PKI.",
+  "origin": "https://handover-client-desk.vercel.app",
+  "keys": [
+    {
+      "keyId": "bank-approval-2026-12",
+      "alg": "Ed25519",
+      "use": "approval-event",
+      "publicKeyJwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "8I1Xd3svUQfeKC32zDERU75dsvYrLMc_zSxx4tyzbIQ"
+      },
+      "createdOn": "2026-12-11"
+    }
+  ]
+}

@@ -80,9 +80,10 @@
       "callers": "this desk's own assistant only",
       "inputs": {
         "id": "non-critical item id",
-        "reason": "1-200 characters"
+        "reason": "1-200 characters",
+        "status": "optional: Missing, Refused, Disputed or Unverified (default Unverified)"
       },
-      "does": "Accepts a non-critical Claim as a named exception; listed on the receipt.",
+      "does": "Accepts a non-critical Claim as a named exception with its status; listed on the receipt.",
       "confirmsFirst": true
     },
     {

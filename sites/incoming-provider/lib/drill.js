@@ -10,7 +10,7 @@
 // literal with bound parameters. No SQL ever comes from the request.
 // Label: DRILL_ENVIRONMENT (a controlled drill on a disposable test database, not production).
 import { DatabaseSync } from "node:sqlite";
-import { DRILL_ENVIRONMENT, DRILL_LIMITS, DRILL_OPS, KEY_IDS, canonicalJson, compileDrillPlan, normaliseText, sha256Hex, signPayload, verifyPayload } from "./handover-contract.js";
+import { DRILL_ENVIRONMENT, DRILL_LIMITS, KEY_IDS, canonicalJson, checkDrillPlan, compileDrillPlan, normaliseText, sha256Hex, signPayload, verifyPayload } from "./handover-contract.js";
 import { OUTGOING_PINS } from "./pinned-keys.js";
 
 // The synthetic test database: backup BK-2026-11-30-NIGHTLY holds a snapshot of accounts 101
@@ -20,50 +20,14 @@ const SNAPSHOT = [[101, 2500], [102, 1800]];
 const TX_LOG = [[1, 103, 950]];
 const CHECKSUM = SNAPSHOT.map(([id, balance]) => `${id}:${balance}`).join(",");
 
-const ARG_RULES = {
-  SELECT_BACKUP: (args) => keysOnly(args, ["backupId"]) && typeof args.backupId === "string" && /^BK-[0-9A-Z-]{1,32}$/.test(args.backupId),
-  VERIFY_INTEGRITY: (args) => keysOnly(args, []),
-  RESTORE_SNAPSHOT: (args) => keysOnly(args, []),
-  APPLY_TX_LOG: (args) => keysOnly(args, []),
-  ASSERT_ROW_COUNT: (args) => keysOnly(args, ["expected"]) && Number.isInteger(args.expected) && args.expected >= 0 && args.expected <= 1000,
-};
-
-function keysOnly(value, keys) {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    && Object.keys(value).every((key) => keys.includes(key)) && keys.every((key) => key in value);
-}
-
 function refuse(status, reason, field) {
   return { status, body: { ok: false, reason, ...(field ? { field } : {}) } };
 }
 
-/**
- * Check the plan's shape (400 names the field). No SQL, no unknown keys.
- */
+/** The plan's shape (400 names the field): the shared kit's checkDrillPlan. */
 export function checkShape(plan) {
-  if (!plan || typeof plan !== "object" || Array.isArray(plan)) return refuse(400, "The body is a DrillPlan JSON object.", "body");
-  const allowed = ["kind", "schemaVersion", "code", "runbookVersion", "versionHash", "document", "signedManifest", "steps"];
-  const extra = Object.keys(plan).find((key) => !allowed.includes(key));
-  if (extra) return refuse(400, `Unknown field "${extra}".`, extra);
-  if (plan.kind !== "drill-plan" || plan.schemaVersion !== 1) return refuse(400, 'kind is "drill-plan" and schemaVersion is 1.', "kind");
-  if (plan.code !== "R-07") return refuse(400, "The drill covers runbook R-07 only.", "code");
-  if (!Number.isInteger(plan.runbookVersion) || plan.runbookVersion < 1 || plan.runbookVersion > 99) return refuse(400, "runbookVersion is a whole number from 1.", "runbookVersion");
-  if (typeof plan.versionHash !== "string" || !/^[0-9a-f]{64}$/.test(plan.versionHash)) return refuse(400, "versionHash is 64 lowercase hex characters.", "versionHash");
-  if (typeof plan.document !== "string" || plan.document.length < 1 || plan.document.length > 8000) return refuse(400, "document is the signed version's text (1 to 8000 characters).", "document");
-  const signed = plan.signedManifest;
-  if (!signed || typeof signed !== "object" || !signed.manifest || !signed.signature) return refuse(400, "signedManifest {manifest, signature} is required.", "signedManifest");
-  if (!Array.isArray(plan.steps) || plan.steps.length < 1 || plan.steps.length > DRILL_LIMITS.maxSteps) return refuse(400, `steps is a list of 1 to ${DRILL_LIMITS.maxSteps}.`, "steps");
-  for (const [index, step] of plan.steps.entries()) {
-    const at = `steps[${index}]`;
-    if (!keysOnly(step, ["op", "args", "source"])) return refuse(400, `${at} has exactly op, args and source.`, at);
-    if (!DRILL_OPS.includes(step.op)) return refuse(400, `${at}.op "${String(step.op).slice(0, 40)}" is not an allow-listed operation (${DRILL_OPS.join(", ")}). No raw SQL is accepted.`, `${at}.op`);
-    if (!ARG_RULES[step.op](step.args)) return refuse(400, `${at}.args do not fit ${step.op}.`, `${at}.args`);
-    const source = step.source;
-    if (!keysOnly(source, ["start", "end", "quote"]) || !Number.isInteger(source.start) || !Number.isInteger(source.end) || typeof source.quote !== "string") {
-      return refuse(400, `${at}.source is {start, end, quote}.`, `${at}.source`);
-    }
-  }
-  return null;
+  const bad = checkDrillPlan(plan);
+  return bad ? { status: 400, body: bad } : null;
 }
 
 /**

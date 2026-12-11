@@ -30,10 +30,20 @@ export function privateValues(rules) {
  */
 export async function testKeys() {
   const out = {};
-  for (const [name, keyId] of [["outgoing", "outgoing-evidence-2026-12"], ["incoming", "incoming-drill-2026-12"]]) {
+  for (const [name, keyId] of [["outgoing", "outgoing-evidence-2026-12"], ["incoming", "incoming-drill-2026-12"], ["bank", "bank-approval-2026-12"]]) {
     const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
     const { kty, crv, x, d } = await crypto.subtle.exportKey("jwk", pair.privateKey);
     out[name] = { keyJson: JSON.stringify({ kty, crv, x, d }), pins: [{ keyId, alg: "Ed25519", publicKeyJwk: { kty, crv, x } }] };
   }
   return out;
+}
+
+/** A stand-in for this browser's approver key (Node has no IndexedDB): same shape as lib/approver-key.js. */
+export async function testApprover() {
+  const { jwkThumbprint, signWithKey } = await import("../contract/handover-kit.js");
+  const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"]);
+  const { kty, crv, x } = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  const publicKeyJwk = { kty, crv, x };
+  const keyId = `approver-${await jwkThumbprint(publicKeyJwk)}`;
+  return { key: async () => ({ keyId, publicKeyJwk }), sign: (event, signedAt) => signWithKey(pair.privateKey, publicKeyJwk, keyId, event, signedAt) };
 }
