@@ -6,10 +6,12 @@
     {
       "name": "get_checklist",
       "effect": "read",
-      "availability": ["page"],
+      "availability": [
+        "page"
+      ],
       "callers": "this desk's own assistant only; no other site can call it",
       "inputs": {},
-      "does": "Reads this desk's private exit checklist and cutover date. Never sent to a partner.",
+      "does": "Reads this desk's handover summary: the required items and their status. Never returns the client's private terms.",
       "confirmsFirst": false
     }
   ],
@@ -17,6 +19,11 @@
     {
       "tool": "outgoing_handover_network",
       "url": "https://handover-outgoing-provider.vercel.app/outgoing_handover_network",
+      "consent": "a card before each contact, showing the host and the request text"
+    },
+    {
+      "tool": "incoming_handover_network",
+      "url": "https://handover-incoming-provider.vercel.app/incoming_handover_network",
       "consent": "a card before each contact, showing the host and the request text"
     }
   ]

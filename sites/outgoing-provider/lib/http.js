@@ -1,3 +1,5 @@
+import { allowedCaller } from "./handover-contract.js";
+
 // Small helpers shared by the API handlers. Same-origin checks protect the writes: a
 // request from another site's page carries a different Origin header and is refused.
 
@@ -37,4 +39,19 @@ export async function readJson(req) {
     }
   }
   return text ? JSON.parse(text) : {};
+}
+
+/**
+ * CORS for a public read: echo the origin only when it is the client desk (contract
+ * CLIENT_ORIGINS). Writes never call this.
+ *
+ * :param req: The request.
+ * :param res: The response.
+ */
+export function corsForClient(req, res) {
+  const caller = allowedCaller(req.headers.origin);
+  if (caller) {
+    res.setHeader("Access-Control-Allow-Origin", caller);
+  }
+  res.setHeader("Vary", "Origin");
 }

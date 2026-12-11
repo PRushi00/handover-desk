@@ -6,11 +6,26 @@
     {
       "name": "get_test_run",
       "effect": "read",
-      "availability": ["page", "bridge"],
+      "availability": [
+        "page",
+        "bridge"
+      ],
       "callers": "page visitors; partner sites in callerOrigins of bridge/bridge-actions.js",
-      "inputs": { "runbookVersion": "optional integer, 1 or 2" },
-      "does": "Reads this incoming provider's own test run of the backup restore runbook. Changes nothing.",
+      "inputs": {
+        "code": "required enum: R-07, R-03, R-11",
+        "runbookVersion": "required integer, 1 or more",
+        "versionHash": "optional string, 64 lowercase hex"
+      },
+      "does": "Reads this incoming provider's own test run of one runbook version, bound to the hash of the exact text tested. Changes nothing.",
       "confirmsFirst": false
+    }
+  ],
+  "plainEndpoints": [
+    {
+      "method": "GET",
+      "path": "/api/test-run?code=R-07&version=1[&versionHash=<hex>]",
+      "cors": "client desk origins only",
+      "returns": "TestRun (contract/handover-contract.js)"
     }
   ]
 }

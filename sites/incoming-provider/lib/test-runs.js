@@ -5,13 +5,15 @@
 // provider's hashes (sites/outgoing-provider/lib/evidence.js); tools/demo-check.mjs fails if they drift.
 // Scenario step 2: the test of R-07 v1 fails at a named step. Step 5: the test of R-07 v2 passes.
 
+import { RUNBOOK_CODES } from "./handover-contract.js";
+
 export const DEMO_LABEL = "Simulated demo data for the Handover Desk scenario. Not a real test record.";
 
 export const RUNS = [
   {
     code: "R-07",
     runbookVersion: 1,
-    versionHash: "2f2a02e5caf0c9419e679163973c846219d5961899ab225cee6b5837f44addec",
+    versionHash: "3d9572ae4baf1213552497cec85e0a2326f48216d9709872aabacdf0162c503c",
     testedOn: "2026-12-08",
     result: "fail",
     failedStep: "Recovery completion",
@@ -20,7 +22,7 @@ export const RUNS = [
   {
     code: "R-07",
     runbookVersion: 2,
-    versionHash: "a12acc093d4423cb3a5c03aec12ca35d7f668d3751ccbfe155a069bcf42a0327",
+    versionHash: "cefb579fa14d1cb72a03231c35df9d250871fbdb3e75d0e53509d3b46c7e21d8",
     testedOn: "2026-12-10",
     result: "pass",
     failedStep: null,
@@ -29,7 +31,7 @@ export const RUNS = [
   {
     code: "R-03",
     runbookVersion: 1,
-    versionHash: "0fc4a2082f75d5ab73efe6eedb5df9cb271ee42a0169760e51ae4c9172660377",
+    versionHash: "2e53b32385d8fef895ce495175334d09b8402968bb92bca52cd4c99c35ba6f7b",
     testedOn: "2026-12-09",
     result: "pass",
     failedStep: null,
@@ -38,7 +40,7 @@ export const RUNS = [
   {
     code: "R-11",
     runbookVersion: 1,
-    versionHash: "3c13aff8a99d85011dcadc468cd4d625911df48a93bdc0d0a3be953287d2fe7c",
+    versionHash: "3610c57244331a97a9d708bfc42d261d2e4878e3bf578866ec59ed213d1d40b2",
     testedOn: "2026-12-09",
     result: "pass",
     failedStep: null,
@@ -47,16 +49,42 @@ export const RUNS = [
 ];
 
 /**
- * The test run for one runbook version of the backup restore runbook (R-07).
+ * The incoming provider's test run of one runbook version (contract: TestRun).
+ * Refusals are returned, not thrown. The version is required: never "latest".
  *
- * :param version: 1 or 2, or undefined for the latest run.
- * :return: The test run, labelled as demo data, with the hash of the version it tested.
+ * :param code: R-07, R-03 or R-11.
+ * :param version: The runbook version tested (integer).
+ * :param versionHash: Optional. When given, the run counts only if it tested exactly this hash.
+ * :return: {status, body}: 200 TestRun, or 400/404/409 {ok: false, reason, field}.
  */
-export function getTestRun(version) {
-  const runbookVersion = version === undefined ? 2 : Number(version);
-  const run = RUNS.find((entry) => entry.code === "R-07" && entry.runbookVersion === runbookVersion);
-  if (!run) {
-    return { ok: false, reason: `No test run for runbook version ${version}. Known versions: 1, 2.` };
+export function findTestRun(code, version, versionHash) {
+  if (!RUNBOOK_CODES.includes(code)) {
+    return refuse(400, `Unknown runbook code "${code}". Known: ${RUNBOOK_CODES.join(", ")}. Records have no test runs.`, "code");
   }
-  return { label: DEMO_LABEL, ...structuredClone(run) };
+  const runbookVersion = Number(version);
+  if (!Number.isInteger(runbookVersion) || runbookVersion < 1) {
+    return refuse(400, "The version is a whole number from 1.", "version");
+  }
+  if (versionHash !== undefined && !/^[0-9a-f]{64}$/.test(versionHash)) {
+    return refuse(400, "The versionHash is 64 lowercase hex characters.", "versionHash");
+  }
+  const run = RUNS.find((entry) => entry.code === code && entry.runbookVersion === runbookVersion);
+  if (!run) {
+    return refuse(404, `No test run for ${code} version ${runbookVersion}.`, "version");
+  }
+  if (versionHash !== undefined && versionHash !== run.versionHash) {
+    return refuse(409, `The test of ${code} version ${runbookVersion} was run on different text (hash ${run.versionHash.slice(0, 12)}…), so it does not count for this one.`, "versionHash");
+  }
+  return { status: 200, body: { label: DEMO_LABEL, ...structuredClone(run) } };
+}
+
+/**
+ * The same, for agent actions: the TestRun or the refusal.
+ */
+export function getTestRun(args = {}) {
+  return findTestRun(args.code, args.runbookVersion, args.versionHash).body;
+}
+
+function refuse(status, reason, field) {
+  return { status, body: { ok: false, reason, field } };
 }

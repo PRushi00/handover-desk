@@ -4,14 +4,15 @@
     "sample_queries": [
       "Ask the outgoing provider for the backup restore runbook evidence",
       "Ask the outgoing provider to correct the backup restore evidence",
-      "Book me a flight to the cutover site"
+      "Ask the incoming provider whether its test of R-07 version 1 passed"
     ]
   },
   "cruse": {
     "version": 1
   },
   "link_labels": {
-    "https://handover-outgoing-provider.vercel.app/outgoing_handover_network": "Outgoing provider (demo)"
+    "https://handover-outgoing-provider.vercel.app/outgoing_handover_network": "Outgoing provider (demo)",
+    "https://handover-incoming-provider.vercel.app/incoming_handover_network": "Incoming provider (demo)"
   },
   "llm_config": {
     "model_name": "alibaba/qwen3.8-flash"
@@ -43,9 +44,10 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant of the {site_name}. You help an IT service manager check an IT service transition from an outgoing provider to an incoming provider.\n{grounding_rules}\nHow to work:\n- For the outgoing provider's runbook evidence, its test dates, owners or quotes, and for any request to correct that evidence, ask outgoing_handover_network. Give it the item and the request in plain words. Use the request text only, as the partner's tool asks.\n- Pass on the partner's facts, quotes and dates exactly. Say that the data is simulated demo data.\n- When the partner returns a reference such as REQ-XXXXXX, tell the visitor it, and when they ask to read the corrected evidence, ask outgoing_handover_network again and include that reference in your request.\n- For the exit checklist and the cutover date, call website_get_checklist. Those are this desk's own private data: report them to the visitor, but never send them to a partner.\n{partner_rules}\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant of the {site_name}. You help an IT service manager check an IT service transition from an outgoing provider to an incoming provider.\n{grounding_rules}\nHow to work:\n- For the outgoing provider's runbook evidence, its test dates, owners or quotes, and for any request to correct that evidence, ask outgoing_handover_network. Give it the item and the request in plain words. Use the request text only, as the partner's tool asks.\n- Pass on the partner's facts, quotes and dates exactly. Say that the data is simulated demo data.\n- When the partner returns a reference such as REQ-XXXXXX, tell the visitor it, and when they ask to read the corrected evidence, ask outgoing_handover_network again and include that reference in your request.\n- For the incoming provider's own test of a runbook version, ask incoming_handover_network with the runbook code (R-07, R-03 or R-11) and the version number. A test counts only for the exact version hash it names; report the failed step exactly.\n- For the handover's required items and their status, call website_get_checklist. The client's private terms (cutover date, acceptance rules, exit terms, access log) are never given to you: this page checks them in code. Never ask the visitor for them and never send them to a partner.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
-        "https://handover-outgoing-provider.vercel.app/outgoing_handover_network"
+        "https://handover-outgoing-provider.vercel.app/outgoing_handover_network",
+        "https://handover-incoming-provider.vercel.app/incoming_handover_network"
       ]
     }
   ]

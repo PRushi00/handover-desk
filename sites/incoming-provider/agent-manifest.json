@@ -5,14 +5,14 @@
       "name": "incoming_handover_network",
       "front_man": "incoming_provider_agent",
       "hocon": "./incoming_handover_network.network.json",
-      "description": "Ask the incoming provider's own test run of the backup restore runbook. Synthetic demo data.",
+      "description": "Ask the incoming provider's own test runs of the outgoing provider's runbooks, each bound to the version hash it tested. Synthetic demo data.",
       "tags": [
         "agentified-website",
         "handover-desk"
       ],
       "sample_queries": [
-        "What did your test run of the backup restore runbook find?",
-        "Run the backup restore test again on the corrected runbook version 2"
+        "What did your test of backup restore runbook R-07 version 1 find?",
+        "Did your test of R-07 version 2 pass?"
       ]
     }
   ],

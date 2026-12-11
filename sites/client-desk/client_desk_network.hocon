@@ -11,7 +11,7 @@
         "sample_queries": [
             "Ask the outgoing provider for the backup restore runbook evidence",
             "Ask the outgoing provider to correct the backup restore evidence",
-            "Book me a flight to the cutover site"
+            "Ask the incoming provider whether its test of R-07 version 1 passed"
         ]
     },
 
@@ -21,7 +21,8 @@
 
     # The name the consent card shows for each partner network, keyed by its exact URL.
     "link_labels": {
-        "https://handover-outgoing-provider.vercel.app/outgoing_handover_network": "Outgoing provider (demo)"
+        "https://handover-outgoing-provider.vercel.app/outgoing_handover_network": "Outgoing provider (demo)",
+        "https://handover-incoming-provider.vercel.app/incoming_handover_network": "Incoming provider (demo)"
     },
 
     # The model to use when the visitor picks none in their settings.
@@ -86,12 +87,14 @@ How to work:
 - For the outgoing provider's runbook evidence, its test dates, owners or quotes, and for any request to correct that evidence, ask outgoing_handover_network. Give it the item and the request in plain words. Use the request text only, as the partner's tool asks.
 - Pass on the partner's facts, quotes and dates exactly. Say that the data is simulated demo data.
 - When the partner returns a reference such as REQ-XXXXXX, tell the visitor it, and when they ask to read the corrected evidence, ask outgoing_handover_network again and include that reference in your request.
-- For the exit checklist and the cutover date, call website_get_checklist. Those are this desk's own private data: report them to the visitor, but never send them to a partner.
+- For the incoming provider's own test of a runbook version, ask incoming_handover_network with the runbook code (R-07, R-03 or R-11) and the version number. A test counts only for the exact version hash it names; report the failed step exactly.
+- For the handover's required items and their status, call website_get_checklist. The client's private terms (cutover date, acceptance rules, exit terms, access log) are never given to you: this page checks them in code. Never ask the visitor for them and never send them to a partner.
 {partner_rules}
 {cruse_rules}
 """,
             "tools": [
-                "https://handover-outgoing-provider.vercel.app/outgoing_handover_network"
+                "https://handover-outgoing-provider.vercel.app/outgoing_handover_network",
+                "https://handover-incoming-provider.vercel.app/incoming_handover_network"
             ]
         }
     ]

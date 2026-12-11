@@ -1,8 +1,10 @@
 // GET /api/runbook?reference=REQ-XXXXXX returns the runbook a caller reads.
 // Public read: the same data the provider's page shows. Synthetic demo data.
 import { getRunbook } from "../lib/runbook-store.js";
+import { corsForClient } from "../lib/http.js";
 
 export default async function handler(req, res) {
+  corsForClient(req, res);
   if (req.method !== "GET") {
     res.status(405).json({ ok: false, reason: "Use GET." });
     return;

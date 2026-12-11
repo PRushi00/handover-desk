@@ -20,7 +20,9 @@ export class App {
      * :return: The checklist as plain data.
      */
     getChecklist() {
-      return structuredClone(CHECKLIST);
+      // The cutover date is private (C30): checked in code, never given to the model.
+      const { cutoverDate, ...shared } = CHECKLIST;
+      return structuredClone(shared);
     },
   };
 }

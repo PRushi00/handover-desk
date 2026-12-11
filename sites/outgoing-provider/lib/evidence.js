@@ -6,8 +6,13 @@
 // Hash rule (the receipt and the client's integrity check depend on it):
 //   hash = lowercase hex SHA-256 of canonicalJson(versionObject), UTF-8 encoded.
 //   versionObject = the served payload minus {label, reference, hash}, i.e. {code, version,
-//   publishedOn, items}. canonicalJson sorts object keys recursively, no whitespace.
+//   publishedOn, document, items}. canonicalJson sorts object keys recursively, no whitespace.
 //   A hash shows integrity (the text was not changed), not authenticity (who published it).
+
+import { canonicalJson, hashVersion, sha256Hex } from "./handover-contract.js";
+
+// Shared with the client desk, which recomputes every hash it reads.
+export { canonicalJson, hashVersion, sha256Hex };
 
 export const DEMO_LABEL = "Simulated demo data for the Handover Desk scenario. Not a real provider record.";
 
@@ -23,6 +28,7 @@ export const EVIDENCE = [
       {
         version: 1,
         publishedOn: "2025-10-02",
+        document: "Backup restore runbook (R-07), version 1, published 2025-10-02. Owner: Outgoing service lead (demo). Last tested: 2025-10-14. Restore tested on the staging copy; a full restore takes about 4 hours. Steps: 1. Stop the nightly batch jobs. 2. Restore the latest backup set to the target environment. 3. Recovery completion: confirm the service is back for users. 4. Restart the batch jobs.",
         items: [{
           id: "backup-restore",
           title: "Backup restore runbook",
@@ -34,6 +40,7 @@ export const EVIDENCE = [
       {
         version: 2,
         publishedOn: "2026-12-10",
+        document: "Backup restore runbook (R-07), version 2, published 2026-12-10. Owner: Outgoing service lead (demo). Last tested: 2026-11-20. Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes. Steps: 1. Stop the nightly batch jobs. 2. Restore the latest backup set to the target environment. 3. Recovery completion: the service must be back for users within 4 hours of the start of step 2; check the login page and one test payment. 4. Restart the batch jobs.",
         items: [{
           id: "backup-restore",
           title: "Backup restore runbook",
@@ -53,6 +60,7 @@ export const EVIDENCE = [
       {
         version: 1,
         publishedOn: "2026-03-18",
+        document: "Payment-run failover runbook (R-03), version 1, published 2026-03-18. Owner: Outgoing payments platform lead (demo). Last tested: 2026-09-30. Failover to the secondary payment gateway tested on 30 Sep 2026; the payment run resumed within 25 minutes. Steps: 1. Pause the payment run. 2. Switch the route to the secondary gateway. 3. Resume the payment run and reconcile the batch totals.",
         items: [{
           id: "payment-failover",
           title: "Payment-run failover runbook",
@@ -72,6 +80,7 @@ export const EVIDENCE = [
       {
         version: 1,
         publishedOn: "2026-05-04",
+        document: "Identity recovery runbook (R-11), version 1, published 2026-05-04. Owner: Outgoing identity lead (demo). Last tested: 2026-10-07. Directory rebuild from the offline copy tested on 7 Oct 2026; the directory was restored in 2 hours 10 minutes. Steps: 1. Isolate the damaged directory servers. 2. Rebuild from the offline copy. 3. Reset the service account trust and confirm sign-in.",
         items: [{
           id: "identity-recovery",
           title: "Identity recovery runbook",
@@ -91,6 +100,7 @@ export const EVIDENCE = [
       {
         version: 1,
         publishedOn: "2026-12-01",
+        document: "Access removal record (REC-01), published 2026-12-01. Owner: Outgoing service desk (demo). Recorded: 2026-12-01. All 14 service accounts for the outgoing service were disabled on 1 Dec 2026, per the leaver list held by the outgoing provider. The leaver list was sent to the client on the same day.",
         items: [{
           id: "access-removal",
           title: "Access removal record",
@@ -110,6 +120,7 @@ export const EVIDENCE = [
       {
         version: 1,
         publishedOn: "2026-11-28",
+        document: "Credential rotation record (REC-02), published 2026-11-28. Owner: Outgoing security team (demo). Recorded: 2026-11-28. Rotation record only: 9 shared service credentials were rotated on 28 Nov 2026. No credential values are held or shown.",
         items: [{
           id: "credential-rotation",
           title: "Credential rotation record (no values)",
@@ -129,10 +140,11 @@ export const EVIDENCE = [
       {
         version: 1,
         publishedOn: "2026-12-05",
+        document: "Incident register extract (REC-03), published 2026-12-05. Owner: To be confirmed. Recorded: 2026-12-05. 3 incidents recorded in the last 90 days; 0 open at extract date; 1 major (Sev 2) incident closed on 14 Nov 2026. The full register is held by the outgoing provider and is not attached.",
         items: [{
           id: "incident-register",
           title: "Incident register extract",
-          owner: "Outgoing service desk (demo)",
+          owner: "To be confirmed",
           recordedOn: "2026-12-05",
           quote: "3 incidents recorded in the last 90 days; 0 open at extract date; 1 major (Sev 2) incident closed on 14 Nov 2026.",
         }],
@@ -142,48 +154,11 @@ export const EVIDENCE = [
 ];
 
 /**
- * Canonical JSON: object keys sorted recursively, no whitespace. Same output in Node and browsers.
- *
- * :param value: A JSON-compatible value (no undefined, no functions).
- * :return: The canonical string.
- */
-export function canonicalJson(value) {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(",")}]`;
-  }
-  return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
-}
-
-/**
- * SHA-256 of a string, as lowercase hex. Uses Web Crypto, present in browsers and Node 22.
- *
- * :param text: The text to hash.
- * :return: The hex digest.
- */
-export async function sha256Hex(text) {
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-/**
- * The hash of one version object, by the rule in the header of this file.
- *
- * :param versionObject: {code, version, publishedOn, items}.
- * :return: The hex digest.
- */
-export function hashVersion(versionObject) {
-  return sha256Hex(canonicalJson(versionObject));
-}
-
-/**
  * One version of one evidence item, as the provider serves it, with its hash.
  *
  * :param id: The item id, such as backup-restore.
  * :param version: The version number.
- * :return: {code, version, publishedOn, items} plus hash, or undefined when there is no such version.
+ * :return: {code, version, publishedOn, document, items} plus hash, or undefined when there is no such version.
  */
 export async function getVersion(id, version) {
   const item = EVIDENCE.find((entry) => entry.id === id);

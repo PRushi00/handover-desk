@@ -5,7 +5,7 @@
       "name": "client_desk_network",
       "front_man": "client_desk_agent",
       "hocon": "./client_desk_network.network.json",
-      "description": "Check an IT service transition: ask the outgoing provider's evidence after you agree, and review your own exit checklist. Synthetic demo data.",
+      "description": "Check an IT service transition: ask each provider's evidence and test runs after you agree, check them in code, and approve a versioned handover. Synthetic demo data.",
       "tags": [
         "agentified-website",
         "handover-desk"
@@ -13,7 +13,7 @@
       "sample_queries": [
         "Ask the outgoing provider for the backup restore runbook evidence",
         "Ask the outgoing provider to correct the backup restore evidence",
-        "Book me a flight to the cutover site"
+        "Ask the incoming provider whether its test of R-07 version 1 passed"
       ]
     }
   ],
@@ -23,12 +23,13 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://handover-outgoing-provider.vercel.app"
+    "https://handover-outgoing-provider.vercel.app",
+    "https://handover-incoming-provider.vercel.app"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "The desk calls the outgoing provider's network after the visitor agrees on a card. It calls no other site."
+    "note": "The desk calls the outgoing and incoming providers' networks after the visitor agrees on a card. It calls no other site."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

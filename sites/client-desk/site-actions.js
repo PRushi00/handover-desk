@@ -13,7 +13,7 @@ class SiteActions {
   static getChecklistAction() {
     return {
       name: "get_checklist",
-      description: "Read this desk's exit checklist: the cutover date, the exit items and their status, labelled as simulated demo data. Private to this desk. Changes nothing.",
+      description: "Read this desk's exit checklist: the exit items and their status, labelled as simulated demo data. The client's private terms are not included. Changes nothing.",
       effect: "read",
       inputSchema: {
         type: "object",

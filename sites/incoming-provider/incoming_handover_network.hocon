@@ -9,8 +9,8 @@
     "metadata": {
         "description": "Incoming IT provider's own test run of an outgoing provider's runbook. Synthetic demo data.",
         "sample_queries": [
-            "What did your test run of the backup restore runbook find?",
-            "Run the backup restore test again on the corrected runbook version 2"
+            "What did your test of backup restore runbook R-07 version 1 find?",
+            "Did your test of R-07 version 2 pass?"
         ]
     },
 
@@ -48,7 +48,7 @@ Never ask for passwords, credential values or payment card details.
         {
             "name": "incoming_provider_agent",
             "function": {
-                "description": "Reports the incoming provider's own test run of an outgoing provider's runbook, for a given runbook version, with the failed or passed step.",
+                "description": "Reports the incoming provider's own test run of an outgoing provider's runbook (R-07, R-03 or R-11) for a given version, with the hash of the text tested and the failed step if any.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -61,11 +61,11 @@ Never ask for passwords, credential values or payment card details.
                 }
             },
             "instructions": """
-You are the test assistant of the {site_name}. You report the incoming provider's own test run of the backup restore runbook for an IT service transition.
+You are the test assistant of the {site_name}. You report the incoming provider's own test runs of the outgoing provider's runbooks for an IT service transition: R-07 backup restore, R-03 payment-run failover and R-11 identity recovery.
 {grounding_rules}
 How to work:
-- For any question about the test run, call website_get_test_run. Pass "runbookVersion" when the request names one (1 or 2). Otherwise call it with no arguments.
-- Name the step that failed or passed exactly as the result gives it, with the runbook version and the test date.
+- For any question about a test run, call website_get_test_run with "code" and "runbookVersion". If the request gives no version, ask for it; never assume the latest. If the request gives a 64-character hash, pass it as "versionHash".
+- Name the step that failed exactly as the result gives it, with the runbook code, version, the first 12 characters of versionHash and the test date. A test counts only for the exact version hash it names.
 - Say that the data is simulated demo data.
 """,
             "tools": []

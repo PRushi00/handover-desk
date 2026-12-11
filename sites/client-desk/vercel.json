@@ -2,7 +2,7 @@
   "cleanUrls": false,
   "headers": [
     {
-      "source": "/(agent-manifest.json|outgoing_handover_network.network.json|links.json|agent-mcp.json)",
+      "source": "/(agent-manifest.json|client_desk_network.network.json|links.json|agent-mcp.json)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" }
       ]
