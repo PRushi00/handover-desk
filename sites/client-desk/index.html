@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handover Desk: client transition check (demo)</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand">Handover Desk</span>
+    <span class="demo-label">Client desk. Simulated demo data. Your checklist stays in this browser.</span>
+  </header>
+  <main>
+    <section aria-labelledby="checklist-heading">
+      <h1 id="checklist-heading">Exit checklist for the IT service transition</h1>
+      <div id="checklist" aria-live="polite">Loading the checklist…</div>
+    </section>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the Handover Desk assistant</h2>
+      <p>The assistant asks each provider's own assistant for its evidence, only after you agree on a card.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. Your checklist stays in this browser and is never sent to a provider. You confirm anything that changes a provider before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

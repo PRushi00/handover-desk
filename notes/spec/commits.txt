@@ -1,0 +1,30 @@
+7d99d6361 2026-12-10T05:56:09Z Merge pull request #178 from xgbtxy/feat/add-cf-x402-mcp-agentware-hub
+8c68a9c88 2026-12-10T04:07:39Z Add cf-x402-mcp Agentware Hub to agentic_websites.md
+117275be0 2026-12-10T00:04:46Z Merge pull request #177 from cognizant-ai-labs/worktree-hocon-array-brace
+ae4615a93 2026-12-10T00:01:50Z Merge pull request #176 from cognizant-ai-labs/worktree-peer-name-decode
+f3ee9d02b 2026-12-09T15:05:48Z Stop with a parse error at a "}" inside an array
+446cce451 2026-12-09T15:05:46Z Find a partner network whose name needs URL encoding
+349b09056 2026-12-09T05:47:59Z Merge pull request #170 from cognizant-ai-labs/worktree-peer-key
+5677f3a70 2026-12-09T05:43:57Z Merge pull request #169 from cognizant-ai-labs/worktree-provider-error-text
+7e3434711 2026-12-09T02:28:26Z Merge pull request #174 from changgi/main
+9de496a8c 2026-12-09T02:28:02Z Merge branch 'main' into main
+317ae177e 2026-12-09T02:26:56Z Merge pull request #173 from janganyaderrick-collabo/add-agentify-wizard-and-the-olan
+2dd920155 2026-12-09T02:26:33Z Merge branch 'main' into add-agentify-wizard-and-the-olan
+7bf34b413 2026-12-09T02:24:27Z Merge pull request #168 from cognizant-ai-labs/worktree-publisher-funded-status
+18830b0fb 2026-12-09T02:22:38Z Merge pull request #167 from Taffy92/add-additive-atlas
+c62564e1c 2026-12-09T02:21:51Z Merge branch 'main' into add-additive-atlas
+a69dd7469 2026-12-09T02:20:19Z Merge pull request #166 from M1Vj/add-veriweb
+69ad370cb 2026-12-09T00:11:35Z Add Reading Desk (Korean historical documents, MCP blanks, peer rights check, sealed card) to the agentic websites list
+4893d783b 2026-12-08T22:00:07Z Add Agentify Wizard and The Olan Alum-int Assistant to agentic_websites
+08153442f 2026-12-08T15:58:25Z Share the partner network key between the engine and the cycle check
+f95468769 2026-12-08T15:30:20Z Show a provider's HTTP error as a short message
+0a8dbcc57 2026-12-08T15:29:52Z Don't ask for a key on a publisher-funded site
+84e1350dc 2026-12-08T15:02:38Z Merge pull request #116 from KomalSrinivasan/fix/empty-tool-call-arguments
+3510ad1b6 2026-12-08T13:42:29Z Merge remote-tracking branch 'up/main' into fix/empty-tool-call-arguments
+ad7f0c77c 2026-12-08T11:26:03Z docs: add AdditiveAtlas SHA-256 pinned regulatory peer oracle
+7fe6586bc 2026-12-08T09:04:00Z Merge pull request #159 from vsolano9/fix/113-cycle-check-subpath
+b6e951c31 2026-12-08T09:03:08Z Merge pull request #154 from shvuuuu/consent-time-and-limits
+88d4751d8 2026-12-08T07:36:33Z docs: add VeriWeb to agentic_websites.md
+a631ef9a6 2026-12-08T05:27:03Z Merge pull request #163 from Taffy92/add-pantryguard-desk
+10ac44764 2026-12-08T05:26:43Z Merge branch 'main' into add-pantryguard-desk
+6c8c396cc 2026-12-08T05:25:41Z Merge pull request #162 from banksythequantLab/add-banksy-ai-sites

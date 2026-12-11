@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outgoing provider (demo): handover evidence</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand">Outgoing provider (demo)</span>
+    <span class="demo-label">Simulated demo data for the Handover Desk scenario. Not a real provider record.</span>
+  </header>
+  <main>
+    <section aria-labelledby="runbook-heading">
+      <h1 id="runbook-heading">Handover evidence: backup restore</h1>
+      <p>This is the outgoing provider's own runbook page. Clients can ask its assistant below for the evidence. A client's request for a corrected runbook arrives here as a request, and the provider publishes the corrected version from this page.</p>
+      <div id="runbook" aria-live="polite">Loading the runbook…</div>
+    </section>
+    <section aria-labelledby="requests-heading">
+      <h2 id="requests-heading">Corrective requests from clients</h2>
+      <p id="publish-status" role="status"></p>
+      <div id="requests"></div>
+    </section>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the outgoing provider's assistant</h2>
+      <p>Answers come from this site's runbook evidence only.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that changes this site before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

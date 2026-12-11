@@ -1,0 +1,77 @@
+{
+  "brand": "Handover Desk (client) Assistant",
+  "networks": [
+    {
+      "name": "client_desk_network",
+      "front_man": "client_desk_agent",
+      "hocon": "./client_desk_network.network.json",
+      "description": "Check an IT service transition: ask the outgoing provider's evidence after you agree, and review your own exit checklist. Synthetic demo data.",
+      "tags": [
+        "agentified-website",
+        "handover-desk"
+      ],
+      "sample_queries": [
+        "Ask the outgoing provider for the backup restore runbook evidence",
+        "Ask the outgoing provider to correct the backup restore evidence",
+        "Book me a flight to the cutover site"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "The desk calls the outgoing provider's network after the visitor agrees on a card. It calls no other site."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "client_desk_network",
+    "front_man": "client_desk_agent",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2f6b4f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "client_desk_network",
+        "front_man": "client_desk_agent",
+        "aliases": [
+          "client_desk_network",
+          "client_desk_agent"
+        ],
+        "url": "client_desk_network"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_checklist"
+    ]
+  }
+}

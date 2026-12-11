@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "client_desk_network"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
