@@ -1,0 +1,367 @@
+// The client desk's one page object: the page's buttons, the keyless driver and the
+// assistant's site actions all call these methods, so both paths follow one set of rules.
+// State is the contract's ClientHandover, kept in this browser's localStorage only.
+//
+// Privacy (C30): methods that return to the model (summary, fetchEvidence, checkEvidence,
+// addException, approve) never include the private block. Provider reads go to the
+// provider's plain endpoints only after a consent answer, and carry no client data: the
+// only query values are item ids, version numbers, runbook codes and a request reference.
+import { ITEMS, ORIGINS, STORAGE_KEY, hashVersion } from "./handover-contract.js";
+import { checkItem, parseIsoDate, readiness } from "./validate.js";
+import { buildReceipt, reviewApproval, reviewException } from "./receipt.js";
+import { CLIENT_DEMO } from "./demo-handover.js";
+
+const REFERENCE = /^REQ-[0-9A-F]{6}$/;
+
+function refuse(reason, field) {
+  return { ok: false, reason, field };
+}
+
+function memoryStorage() {
+  const map = new Map();
+  return { getItem: (key) => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: (key) => map.delete(key) };
+}
+
+/**
+ * Default consent: the browser's own confirm, naming the host and the request. Fails
+ * closed (decline) where there is no confirm. The page replaces it with the runtime's
+ * consent card (engine.requestConsent) or its own card.
+ */
+async function confirmConsent(info) {
+  if (typeof globalThis.confirm !== "function") {
+    return "decline";
+  }
+  return globalThis.confirm(`Contact ${info.peerLabel} at ${info.peerOrigin}?\n${info.requestText}`) ? "allow" : "decline";
+}
+
+export class Desk {
+  /**
+   * :param options.storage: localStorage or a stand-in.
+   * :param options.fetch: fetch or a stand-in.
+   * :param options.now: Clock in ms (tests pass a fixed one).
+   * :param options.consent: async (info) => "allow" | "always" | "decline".
+   */
+  constructor({ storage, fetch, now, consent } = {}) {
+    this.storage = storage ?? globalThis.localStorage ?? memoryStorage();
+    this.fetch = fetch ?? ((...args) => globalThis.fetch(...args));
+    this.now = now ?? (() => Date.now());
+    this.consent = consent ?? confirmConsent;
+    this.state = this.load();
+  }
+
+  // ----- state -----
+
+  load() {
+    try {
+      const saved = JSON.parse(this.storage.getItem(STORAGE_KEY) ?? "null");
+      if (saved?.handoverId) {
+        return saved;
+      }
+    } catch {
+      // A damaged entry is replaced by the demo case below.
+    }
+    return this.fresh(CLIENT_DEMO);
+  }
+
+  save() {
+    this.storage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+  }
+
+  fresh(input) {
+    const today = new Date(this.now()).toISOString().slice(0, 10).replaceAll("-", "");
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(2));
+    return {
+      handoverId: `HD-${today}-${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase()}`,
+      bank: input.bank,
+      service: input.service,
+      outgoing: { name: input.outgoing.name, origin: ORIGINS.outgoing },
+      incoming: { name: input.incoming.name, origin: ORIGINS.incoming },
+      requiredItems: ITEMS.map(({ id, code, critical }) => ({ id, code, critical })),
+      private: structuredClone(input.private),
+      fetched: {},
+      results: {},
+      history: {},
+      exceptions: [],
+      providerResponses: [],
+      receipt: null,
+    };
+  }
+
+  /**
+   * Step 0, "Create handover": start a new case from the (edited) pre-fill. Provider
+   * origins are fixed: an unlisted origin cannot be entered.
+   *
+   * :param input: {bank, service, outgoingName, incomingName, cutoverDate, maxTestAgeDays, exitTerms, accessLog?}
+   * :return: {ok: true, handoverId} or a Refusal.
+   */
+  create(input = {}) {
+    const text = (value, field, max = 120) => (typeof value === "string" && value.trim() && value.trim().length <= max ? value.trim() : null);
+    const fields = { bank: text(input.bank), service: text(input.service), outgoingName: text(input.outgoingName), incomingName: text(input.incomingName) };
+    for (const [field, value] of Object.entries(fields)) {
+      if (!value) {
+        return refuse(`Enter ${field} (1 to 120 characters).`, field);
+      }
+    }
+    if (parseIsoDate(input.cutoverDate) === null) {
+      return refuse("Enter the cutover date as YYYY-MM-DD.", "cutoverDate");
+    }
+    const maxAge = Number(input.maxTestAgeDays);
+    if (!Number.isInteger(maxAge) || maxAge < 1 || maxAge > 730) {
+      return refuse("The test age limit is a whole number of days from 1 to 730.", "maxTestAgeDays");
+    }
+    const accessLog = input.accessLog ?? CLIENT_DEMO.private.accessLog;
+    if (!Array.isArray(accessLog) || accessLog.some((entry) => parseIsoDate(entry?.date) === null || typeof entry.entry !== "string")) {
+      return refuse("Each access-log entry needs a YYYY-MM-DD date and a text.", "accessLog");
+    }
+    this.state = this.fresh({
+      bank: fields.bank,
+      service: fields.service,
+      outgoing: { name: fields.outgoingName },
+      incoming: { name: fields.incomingName },
+      private: {
+        cutoverDate: input.cutoverDate,
+        acceptanceRules: { ...CLIENT_DEMO.private.acceptanceRules, maxTestAgeDays: maxAge },
+        exitTerms: String(input.exitTerms ?? "").slice(0, 500),
+        accessLog: structuredClone(accessLog),
+      },
+    });
+    this.save();
+    return { ok: true, handoverId: this.state.handoverId };
+  }
+
+  /** "Start over": forget this browser's case and load the demo pre-fill again. */
+  reset() {
+    this.storage.removeItem(STORAGE_KEY);
+    this.state = this.fresh(CLIENT_DEMO);
+    this.save();
+    return { ok: true, handoverId: this.state.handoverId };
+  }
+
+  /**
+   * The model-safe summary (get_checklist): no private block.
+   */
+  summary() {
+    const { handoverId, bank, service, outgoing, incoming, results, exceptions, receipt } = this.state;
+    return {
+      label: CLIENT_DEMO.label,
+      handoverId,
+      service,
+      organisations: { client: bank, outgoing: outgoing.name, incoming: incoming.name },
+      links: { outgoing: outgoing.origin, incoming: incoming.origin },
+      items: ITEMS.map((item) => {
+        const result = results[item.id];
+        return {
+          id: item.id,
+          code: item.code,
+          critical: item.critical,
+          status: result?.status ?? "not checked",
+          version: result?.version ?? null,
+          hash: result?.hash ?? null,
+          passes: result?.passes ?? false,
+          needsException: result?.needsException ?? false,
+          exception: exceptions.find((entry) => entry.id === item.id)?.reason ?? null,
+        };
+      }),
+      readiness: readiness(results),
+      approved: receipt ? { decidedAt: receipt.decision.decidedAt } : null,
+      privateTerms: "Held in this browser and checked in code. Never shown to the assistant or sent to a provider.",
+    };
+  }
+
+  // ----- provider reads (consent first) -----
+
+  async ask(origin, peerLabel, requestText) {
+    const decision = await this.consent({ peerLabel, peerOrigin: new URL(origin).host, requestText, est: { totalTokens: 0, costText: "no model tokens" } });
+    return decision === "allow" || decision === "always";
+  }
+
+  async getJson(url) {
+    const response = await this.fetch(url, { headers: { Accept: "application/json" } });
+    let body = null;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    return { status: response.status, body };
+  }
+
+  /**
+   * Read the outgoing provider's evidence (all six, or some ids), check each hash, store
+   * it with its provenance, and return the provider text only.
+   *
+   * :param args: {ids?: ItemId[], reference?: "REQ-XXXXXX"}.
+   * :return: {items: [{id, code, version, hash, document}]} or a Refusal.
+   */
+  async fetchEvidence(args = {}) {
+    const ids = args.ids?.length ? args.ids : ITEMS.map((item) => item.id);
+    if (ids.some((id) => !ITEMS.some((item) => item.id === id))) {
+      return refuse(`Unknown item id. Known: ${ITEMS.map((item) => item.id).join(", ")}.`, "ids");
+    }
+    if (args.reference !== undefined && !REFERENCE.test(args.reference)) {
+      return refuse("The reference looks like REQ-XXXXXX.", "reference");
+    }
+    const origin = this.state.outgoing.origin;
+    const what = args.reference ? `the evidence published for ${args.reference}` : "the current handover evidence";
+    if (!(await this.ask(origin, this.state.outgoing.name, `Read ${what}: ${ids.length === ITEMS.length ? "all six items" : ids.join(", ")}. No client data is sent.`))) {
+      return refuse("The visitor declined contact with the outgoing provider. Nothing was read.", "consent");
+    }
+    const url = new URL("/api/evidence", origin);
+    if (args.reference) {
+      url.searchParams.set("reference", args.reference);
+    }
+    const { status, body } = await this.getJson(url);
+    if (status !== 200 || !Array.isArray(body?.items)) {
+      return refuse(body?.reason ?? `The outgoing provider answered ${status}.`, "provider");
+    }
+    const fetchedAt = new Date(this.now()).toISOString();
+    const out = [];
+    for (const served of body.items.filter((entry) => ids.includes(entry.items?.[0]?.id))) {
+      const hash = await hashVersion(served);
+      this.state.fetched[`${served.code}@v${served.version}`] = { ...served, fetchedAt, sourceOrigin: origin };
+      out.push({ id: served.items[0].id, code: served.code, version: served.version, hash, document: served.document });
+      if (args.reference && served.reference === args.reference) {
+        this.noteResponse({ origin, kind: "published-version", reference: served.reference, itemId: served.items[0].id, version: served.version, hash });
+      }
+    }
+    this.save();
+    return { items: out };
+  }
+
+  /**
+   * Record what a provider did for the client (receipt: providerResponses). Deduplicated.
+   */
+  noteResponse(response) {
+    const known = this.state.providerResponses.some((entry) => entry.kind === response.kind && entry.reference === response.reference && entry.version === response.version);
+    if (!known) {
+      if (response.kind === "published-version" && !this.state.providerResponses.some((entry) => entry.kind === "correction-request" && entry.reference === response.reference)) {
+        this.state.providerResponses.push({ origin: response.origin, kind: "correction-request", reference: response.reference, itemId: response.itemId, at: new Date(this.now()).toISOString() });
+      }
+      this.state.providerResponses.push({ ...response, at: new Date(this.now()).toISOString() });
+      this.save();
+    }
+  }
+
+  /**
+   * Check readings of fetched documents. For runbooks the incoming provider's own test of
+   * that version is read first (consent), and code compares its hash.
+   *
+   * :param args: {extractions: Extraction[]}.
+   * :param mode: "model" (assistant) or "recorded" (keyless path).
+   * :return: {results: ItemResult[], readiness} or a Refusal.
+   */
+  async checkEvidence(args = {}, mode = "model") {
+    if (this.state.receipt) {
+      return refuse("This handover is already approved. Start over for a new check.", "extractions");
+    }
+    const extractions = Array.isArray(args.extractions) ? args.extractions : [];
+    if (extractions.length === 0) {
+      return refuse("Give one reading per document read with fetch_evidence.", "extractions");
+    }
+    const pairs = [];
+    for (const extraction of extractions) {
+      const item = ITEMS.find((entry) => entry.id === extraction?.id);
+      const served = item && this.state.fetched[`${item.code}@v${extraction.version}`];
+      if (!served) {
+        return refuse(`No fetched document for ${extraction?.id} version ${extraction?.version}. Call fetch_evidence first.`, "extractions");
+      }
+      pairs.push({ item, served, extraction });
+    }
+    const runbooks = pairs.filter((pair) => pair.item.kind === "runbook");
+    let runs = {};
+    if (runbooks.length) {
+      const list = runbooks.map((pair) => `${pair.item.code} v${pair.served.version}`).join(", ");
+      if (!(await this.ask(this.state.incoming.origin, this.state.incoming.name, `Read the incoming provider's own test runs of ${list}. No client data is sent.`))) {
+        return refuse("The visitor declined contact with the incoming provider. Nothing was checked.", "consent");
+      }
+      runs = Object.fromEntries(await Promise.all(runbooks.map(async ({ item, served }) => {
+        const url = new URL("/api/test-run", this.state.incoming.origin);
+        url.searchParams.set("code", item.code);
+        url.searchParams.set("version", String(served.version));
+        const { status, body } = await this.getJson(url);
+        return [item.code, status === 200 ? body : null];
+      })));
+    }
+    const now = this.now();
+    const results = [];
+    for (const { item, served, extraction } of pairs) {
+      const result = await checkItem({
+        served,
+        extraction,
+        testRun: runs[item.code] ?? null,
+        privateRules: this.state.private,
+        now,
+        exception: this.state.exceptions.find((entry) => entry.id === item.id) ?? null,
+        extractionMode: mode,
+      });
+      const previous = this.state.results[item.id];
+      if (previous) {
+        (this.state.history[item.id] ??= []).push(previous);
+      }
+      this.state.results[item.id] = result;
+      results.push(result);
+    }
+    this.save();
+    return { results, readiness: readiness(this.state.results) };
+  }
+
+  // ----- human decisions -----
+
+  reviewException(args) {
+    return reviewException(this.state, args);
+  }
+
+  /**
+   * Accept a non-critical item at Claim as a named exception. The page confirms first.
+   *
+   * :param args: {id, reason}.
+   * :return: {ok: true, exception} or a Refusal.
+   */
+  addException(args) {
+    const review = reviewException(this.state, args);
+    if (!review.ok) {
+      return review;
+    }
+    const exception = { id: review.item.id, code: review.item.code, reason: review.item.reason, confirmedAt: new Date(this.now()).toISOString() };
+    this.state.exceptions.push(exception);
+    Object.assign(this.state.results[exception.id], { passes: true, needsException: false });
+    this.save();
+    return { ok: true, exception, readiness: readiness(this.state.results) };
+  }
+
+  reviewApproval(args) {
+    return reviewApproval(this.state, args);
+  }
+
+  /**
+   * The arguments for approving what was checked: what the page's approve button sends.
+   */
+  approvalArgs() {
+    return { acceptedVersions: ITEMS.map((item) => ({ code: item.code, version: this.state.results[item.id]?.version ?? 0, hash: this.state.results[item.id]?.hash ?? "" })) };
+  }
+
+  /**
+   * Approve the versioned handover (irreversible; the page or the runtime confirms first).
+   *
+   * :param args: ApproveArgs.
+   * :return: {ok: true, handoverId, decidedAt} or a Refusal.
+   */
+  approve(args) {
+    const review = reviewApproval(this.state, args);
+    if (!review.ok) {
+      return review;
+    }
+    const decidedAt = new Date(this.now()).toISOString();
+    this.state.receipt = buildReceipt(this.state, review.acceptedVersions, decidedAt);
+    this.save();
+    return { ok: true, handoverId: this.state.handoverId, decidedAt, receipt: "The receipt is on the page, with a JSON download." };
+  }
+
+  /** The receipt as pretty JSON for the download, or null before approval. */
+  receiptJson() {
+    return this.state.receipt ? JSON.stringify(this.state.receipt, null, 2) : null;
+  }
+}
+
+/** The page's single desk. Page script, site actions and driver import it by this URL. */
+export const desk = new Desk();

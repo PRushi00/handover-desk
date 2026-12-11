@@ -9,10 +9,64 @@
       "availability": [
         "page"
       ],
-      "callers": "this desk's own assistant only; no other site can call it",
+      "callers": "this desk's own assistant only",
       "inputs": {},
-      "does": "Reads this desk's handover summary: the required items and their status. Never returns the client's private terms.",
+      "does": "Reads the handover summary: items, status, versions, hashes, exceptions, blockers. Never the client's private terms.",
       "confirmsFirst": false
+    },
+    {
+      "name": "fetch_evidence",
+      "effect": "read",
+      "availability": [
+        "page"
+      ],
+      "callers": "this desk's own assistant only",
+      "inputs": {
+        "ids": "optional array of item ids",
+        "reference": "optional REQ-XXXXXX"
+      },
+      "does": "GET the outgoing provider's /api/evidence after a consent card; stores the documents with hash and fetch time; returns provider text only.",
+      "confirmsFirst": "consent card for the outgoing origin"
+    },
+    {
+      "name": "check_evidence",
+      "effect": "write",
+      "availability": [
+        "page"
+      ],
+      "callers": "this desk's own assistant only",
+      "inputs": {
+        "extractions": "array of {id, version, last_tested, owner, status, source_quote}"
+      },
+      "does": "Code checks each reading against the fetched document, the client's private rules and (runbooks) the incoming provider's test of that exact hash, read after a consent card. Sets Claim, Evidence or Verified.",
+      "confirmsFirst": "consent card for the incoming origin"
+    },
+    {
+      "name": "accept_exception",
+      "effect": "irreversible",
+      "availability": [
+        "page"
+      ],
+      "callers": "this desk's own assistant only",
+      "inputs": {
+        "id": "non-critical item id",
+        "reason": "1-200 characters"
+      },
+      "does": "Accepts a non-critical Claim as a named exception; listed on the receipt.",
+      "confirmsFirst": true
+    },
+    {
+      "name": "approve_handover",
+      "effect": "irreversible",
+      "availability": [
+        "page"
+      ],
+      "callers": "this desk's own assistant only",
+      "inputs": {
+        "acceptedVersions": "all six {code, version, hash}"
+      },
+      "does": "Approves the final versioned handover and writes the receipt. Refused unless every item passes and each version and hash matches.",
+      "confirmsFirst": true
     }
   ],
   "partnerCalls": [

@@ -14,6 +14,9 @@ export class AssistantMount {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
+      // Provider reads made by the page or the assistant ask on the runtime's own consent card.
+      const { desk } = await import("./lib/desk.js");
+      desk.consent = (info) => booted.engine.requestConsent(info);
       const needsKey = !booted.engine.mockLLM
         && !booted.engine.publisherFundedLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");

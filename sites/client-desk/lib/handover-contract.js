@@ -329,7 +329,7 @@ export function hashVersion(served) {
  * @property {{client:string, outgoing:{name:string, origin:string}, incoming:{name:string, origin:string}}} organisations
  * @property {{outcome:"accepted", decidedAt:string, by:"client, confirmed in the browser"}} decision
  * @property {{id:ItemId, code:ItemCode, version:number, hash:string}[]} acceptedVersions
- * @property {{id:ItemId, code:ItemCode, critical:boolean, status:TrustStatus, version:number, hash:string, quote:string, sourceOrigin:string, fetchedAt:string, testRun:(TestRun & {sourceOrigin:string})|null, exception:string|null}[]} items
+ * @property {{id:ItemId, code:ItemCode, critical:boolean, status:TrustStatus, version:number, hash:string, quote:string, sourceOrigin:string, fetchedAt:string, testRun:(Pick<TestRun,"result"|"failedStep"|"versionHash"|"testedOn"|"runbookVersion"> & {sourceOrigin:string})|null, exception:string|null}[]} items
  * @property {{code:ItemCode, from:{version:number, hash:string, quote:string, testResult:string|null, failedStep:string|null}, to:{version:number, hash:string, quote:string, testResult:string|null, failedStep:string|null}}[]} diff
  * @property {HandoverException[]} exceptions
  * @property {ProviderResponse[]} providerResponses
@@ -342,7 +342,7 @@ export function hashVersion(served) {
  * approve_handover arguments (irreversible, confirm first, C38). The dialog shows them.
  * Refused unless every required item passes, and every hash equals the checked one.
  * @typedef {object} ApproveArgs
- * @property {{code:ItemCode, version:number, hash:string}[]} acceptedVersions  all six
+ * @property {{code:ItemCode, version:number, hash:string}[]} acceptedVersions  all six; hash in full or its first 12+ characters (the receipt records the full hash)
  */
 
 // ---------------------------------------------------------------------------------------

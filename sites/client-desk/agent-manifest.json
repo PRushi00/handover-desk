@@ -11,7 +11,7 @@
         "handover-desk"
       ],
       "sample_queries": [
-        "Ask the outgoing provider for the backup restore runbook evidence",
+        "Check the handover evidence and tell me what blocks approval",
         "Ask the outgoing provider to correct the backup restore evidence",
         "Ask the incoming provider whether its test of R-07 version 1 passed"
       ]
@@ -72,7 +72,11 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
-      "get_checklist"
+      "get_checklist",
+      "fetch_evidence",
+      "check_evidence",
+      "accept_exception",
+      "approve_handover"
     ]
   }
 }

@@ -7,6 +7,7 @@ import { CLIENT_DEMO } from "../sites/client-desk/lib/demo-handover.js";
 import { EVIDENCE, getVersion } from "../sites/outgoing-provider/lib/evidence.js";
 import { RUNS } from "../sites/incoming-provider/lib/test-runs.js";
 import { EXAMPLES, ORIGINS } from "../contract/handover-contract.js";
+import { privateValues } from "./helpers.mjs";
 
 const NOW = Date.UTC(2026, 11, 11, 10);
 const RULES = CLIENT_DEMO.private;
@@ -154,14 +155,3 @@ test("C30: no result or reason carries a private value", async () => {
   }
   assert.doesNotMatch(text, /\b180\b/);
 });
-
-/** Every string and number in the private block, except values the provider also publishes. */
-export function privateValues(rules) {
-  const out = [];
-  (function walk(value) {
-    if (value && typeof value === "object") Object.values(value).forEach(walk);
-    else if (typeof value === "string" && value.length > 3 && value !== "access-removal") out.push(value);
-  })(rules);
-  // 2026-12-01 is the provider's own record date (public), so it is not private.
-  return out.filter((value) => value !== "2026-12-01");
-}
