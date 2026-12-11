@@ -3,26 +3,110 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Handover Desk: client transition check (demo)</title>
+  <title>Handover Desk: client desk, Northgate Savings Bank (demo)</title>
+  <meta name="description" content="Handover Desk: a bank checks an IT service handover from one provider to another. Independent agents read each provider’s evidence, an incoming provider tests the runbook, and the bank accepts a versioned handover. Simulated demo data.">
+  <meta property="og:title" content="Handover Desk: prove the handover is ready">
+  <meta property="og:description" content="Independent agents. Verifiable evidence. Accountable handovers. Simulated demo data.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <span class="brand">Handover Desk</span>
-    <span class="demo-label">Client desk. Simulated demo data. Your checklist stays in this browser.</span>
+  <a class="skip-link" href="#main">Skip to the handover</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Handover Desk</p>
+      <nav aria-label="Page sections">
+        <a href="#case">Case</a>
+        <a href="#steps">Steps</a>
+        <a href="#checklist">Checklist</a>
+        <a href="#receipt">Receipt</a>
+        <a href="#assistant">Assistant</a>
+      </nav>
+    </div>
   </header>
-  <main>
-    <section aria-labelledby="checklist-heading">
-      <h1 id="checklist-heading">Exit checklist for the IT service transition</h1>
-      <div id="checklist" aria-live="polite">Loading the checklist…</div>
+
+  <main id="main">
+    <section class="intro" aria-labelledby="intro-heading">
+      <h1 id="intro-heading">Independent agents. Verifiable evidence. Accountable handovers.</h1>
+      <p class="lede">Northgate Savings Bank moves its backup service to a new provider. Each provider’s evidence is tested before the bank accepts it.</p>
+      <p class="demo-label" role="note">Simulated demo data. Northgate Savings Bank, Ridgeline IT Services and Keystone Managed Ops are fictional.</p>
     </section>
-    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+
+    <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+
+    <section id="case" class="panel" aria-labelledby="case-heading">
+      <h2 id="case-heading">1. Create the handover</h2>
+      <p class="muted">The bank enters the case once. The cutover date, acceptance rules, exit terms and access log stay in this browser. They are checked in code and never sent to a provider or a model.</p>
+      <form id="create-form" class="create-form" novalidate>
+        <div class="field-grid">
+          <label>Bank<input name="bank" required maxlength="120" autocomplete="organization"></label>
+          <label>Service<input name="service" required maxlength="120"></label>
+          <label>Outgoing provider (leaving)<input name="outgoingName" required maxlength="120"></label>
+          <label>Incoming provider (taking over)<input name="incomingName" required maxlength="120"></label>
+          <label>Cutover date <span class="hint">Private</span><input name="cutoverDate" type="date" required></label>
+          <label>Oldest acceptable test, days <span class="hint">Private</span><input name="maxTestAgeDays" type="number" min="1" max="730" step="1" required></label>
+        </div>
+        <label class="wide">Exit terms <span class="hint">Private</span><textarea name="exitTerms" rows="2" maxlength="500"></textarea></label>
+        <div class="form-actions">
+          <button type="submit" class="button primary">Create handover</button>
+          <button type="button" id="reset" class="button quiet nowrap">Start over with the demo case</button>
+        </div>
+        <p id="create-error" class="error" role="alert" hidden></p>
+      </form>
+      <p class="muted">Exit checklist for the IT service transition: six required items, each read from its provider’s own site.</p>
+      <dl id="case-summary" class="summary"></dl>
+    </section>
+
+    <section id="steps" class="panel" aria-labelledby="steps-heading">
+      <h2 id="steps-heading">2. Check the handover, step by step</h2>
+      <p class="muted">Each step is one visible action. A step that fails says why, and the bank decides what happens next.</p>
+      <ol id="step-list" class="steps"></ol>
+    </section>
+
+    <section id="checklist" class="panel" aria-labelledby="checklist-heading">
+      <h2 id="checklist-heading">What each claim rests on</h2>
+      <p class="muted">Claim: the provider says so. Evidence: a dated, signed provider record whose quote and date are found in the provider’s own text. Verified: a second source confirms it, such as the incoming provider’s own test of that exact version, or the bank’s own records. A critical item must be Verified. A non-critical item at Claim can be accepted only as a named exception.</p>
+      <p id="reading-mode" class="mode-line"></p>
+      <div class="table-wrap">
+        <table id="items-table">
+          <caption class="sr-only">Required items, their status, test basis and signatures</caption>
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Status</th>
+              <th scope="col">Version and hash</th>
+              <th scope="col">Test basis</th>
+              <th scope="col">Signed by</th>
+              <th scope="col">Checks</th>
+              <th scope="col">Quote checked in code</th>
+            </tr>
+          </thead>
+          <tbody id="items-body"></tbody>
+        </table>
+      </div>
+      <p id="readiness" class="readiness" role="status"></p>
+    </section>
+
+    <section id="diff" class="panel" aria-labelledby="diff-heading">
+      <h2 id="diff-heading">Version change: R-07 backup restore runbook</h2>
+      <div id="diff-body"></div>
+    </section>
+
+    <section id="receipt" class="panel" aria-labelledby="receipt-heading">
+      <h2 id="receipt-heading">3. Accept and receipt</h2>
+      <div id="receipt-body"></div>
+    </section>
+
+    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask the Handover Desk assistant</h2>
-      <p>The assistant asks each provider's own assistant for its evidence, only after you agree on a card.</p>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. Your checklist stays in this browser and is never sent to a provider. You confirm anything that changes a provider before it happens.</p>
-      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <p>The assistant asks each provider’s own assistant for its evidence, only after you agree on a consent card. You confirm anything that changes a provider before it happens.</p>
+      <p class="assistant-note">Your messages and this page's provider text go to the model router you choose in the settings below. Your private terms stay in this browser.</p>
+      <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the steps above.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
         <div class="assistant-panels">
@@ -33,5 +117,25 @@
       </div>
     </section>
   </main>
+
+  <dialog id="confirm-dialog" aria-labelledby="dialog-title">
+    <form method="dialog" id="confirm-form">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-body"></p>
+      <pre id="dialog-args" class="args"></pre>
+      <label id="dialog-reason-label" hidden>Reason, in your words (1 to 200 characters)
+        <textarea id="dialog-reason" rows="2" maxlength="200"></textarea>
+      </label>
+      <div class="form-actions">
+        <button value="cancel" class="button quiet">Cancel</button>
+        <button value="confirm" id="dialog-confirm" class="button primary">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="site-footer">
+    <p class="demo-label">Simulated demo data. Fictional bank and providers.</p>
+    <p id="limits-line">Evidence check, not an audit; not a compliance statement; quotes checked verbatim; test runs are simulated demo data.</p>
+  </footer>
 </body>
 </html>

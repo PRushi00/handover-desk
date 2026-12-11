@@ -1,5 +1,6 @@
-// The provider's page: shows the runbook evidence and the open requests, and lets the
-// provider's operator publish a corrected runbook. Page data comes from the site's own API.
+// Ridgeline's operator page: shows the runbook evidence and the open requests, and lets the
+// operator publish a corrected runbook. Page data comes from the site's own API. App.page is
+// imported by site-actions.js, so its method names stay as they are.
 
 const API = new URL("./api/", import.meta.url);
 
@@ -42,64 +43,90 @@ export class App {
   };
 }
 
-function text(tag, value, className = "") {
+function el(tag, props, ...children) {
   const node = document.createElement(tag);
-  node.textContent = value;
-  if (className) {
-    node.className = className;
+  for (const [key, value] of Object.entries(props ?? {})) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : String(value));
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
   return node;
 }
 
-async function render() {
-  const runbook = await App.page.getRunbook();
-  const view = document.querySelector("#runbook");
-  view.replaceChildren(
-    text("p", runbook.label, "demo-label"),
-    text("h3", `Version ${runbook.version}, published ${runbook.publishedOn}`),
-    ...runbook.items.map((item) => {
-      const card = document.createElement("article");
-      card.append(
-        text("h4", item.title),
-        text("p", `Owner: ${item.owner}`),
-        text("p", `Last tested: ${item.lastTestedOn}`),
-        text("blockquote", item.quote),
-      );
-      return card;
-    }),
-  );
+const short = (hash) => (hash ? `${hash.slice(0, 12)}…` : "none");
 
-  const requests = await App.page.listRequests();
-  const list = document.querySelector("#requests");
-  list.replaceChildren();
-  if (requests.length === 0) {
-    list.append(text("p", "No corrective requests from clients yet."));
-  }
-  for (const request of requests) {
-    const row = document.createElement("div");
-    row.className = "request";
-    row.append(text("span", `${request.reference}: ${request.itemId}, ${request.status}. Note: ${request.note}`));
-    if (request.status === "open") {
-      const button = text("button", `Publish runbook v2 for ${request.reference}`);
-      button.type = "button";
-      button.addEventListener("click", async () => {
-        // The operator's own decision: a human confirm on this site before anything is published.
-        if (!globalThis.confirm(`Publish runbook R-07 version 2 for ${request.reference}? It is signed by this provider and the client can read it. This cannot be undone.`)) {
-          document.querySelector("#publish-status").textContent = `Not published: ${request.reference} is still open.`;
-          return;
-        }
-        const result = await App.page.publish(request.reference);
-        document.querySelector("#publish-status").textContent = result.ok
-          ? `Published version 2 for ${request.reference}.`
-          : `Publish refused: ${result.reason}`;
-        await render();
-      });
-      row.append(button);
-    }
-    list.append(row);
-  }
+function setPublishStatus(text, kind = "") {
+  const node = document.querySelector("#publish-status");
+  node.hidden = !text;
+  node.textContent = text;
+  node.className = `message ${kind}`.trim();
 }
 
-render().catch((error) => {
-  document.querySelector("#runbook").textContent = `Could not load the runbook: ${error.message}`;
-});
+function renderRunbook(runbook) {
+  const signed = runbook.signedManifest;
+  const items = runbook.items.map((item) => el("article", { class: "item" },
+    el("h3", { text: item.title }),
+    el("dl", { class: "facts" },
+      el("dt", { text: "Owner" }), el("dd", { text: item.owner }),
+      el("dt", { text: "Last tested" }), el("dd", { text: item.lastTestedOn })),
+    el("blockquote", { class: "quote" }, el("p", { text: item.quote }))));
+  document.querySelector("#runbook").replaceChildren(
+    el("p", { class: "demo-label", text: runbook.label }),
+    el("div", { class: "version-head" },
+      el("p", { class: "version", text: `Version ${runbook.version}, published ${runbook.publishedOn}` }),
+      el("p", { class: "hash" }, "SHA-256 ", el("code", { text: short(runbook.hash) }))),
+    signed
+      ? el("p", { class: "signed", text: `Signed by Ridgeline: key ${signed.signature?.keyId ?? "present"}. Public keys are on this site.` })
+      : el("p", { class: "muted", text: "This version is not signed: this site has no signing key configured." }),
+    el("h3", { text: "The runbook text" }),
+    el("pre", { class: "document", text: runbook.document }),
+    el("h3", { text: "Items in this runbook" }),
+    ...items,
+  );
+}
+
+function renderRequests(requests) {
+  const list = document.querySelector("#requests");
+  if (requests.length === 0) {
+    list.replaceChildren(el("p", { class: "muted", text: "No corrective requests from clients yet." }));
+    return;
+  }
+  list.replaceChildren(...requests.map((request) => el("div", { class: "request" },
+    el("p", null,
+      el("strong", { text: request.reference }),
+      ` for ${request.itemId}, ${request.status}`,
+      request.publishedVersion ? `, published as version ${request.publishedVersion}` : ""),
+    el("p", { class: "muted", text: `Note: ${request.note}` }),
+    request.status === "open"
+      ? el("button", { class: "button primary", type: "button", onclick: () => publishRequest(request.reference), text: `Publish runbook version 2 for ${request.reference}` })
+      : null)));
+}
+
+async function publishRequest(reference) {
+  // The operator's own decision: a human confirm on this site before anything is published.
+  if (!globalThis.confirm(`Publish runbook R-07 version 2 for ${reference}? It is signed by Ridgeline and the client can read it. This cannot be undone.`)) {
+    setPublishStatus(`Not published: ${reference} is still open.`);
+    return;
+  }
+  const result = await App.page.publish(reference);
+  setPublishStatus(result.ok ? `Published version 2 for ${reference}.` : `Publish refused: ${result.reason}`, result.ok ? "ok" : "error");
+  await render();
+}
+
+async function render() {
+  const [runbook, requests] = await Promise.all([App.page.getRunbook(), App.page.listRequests()]);
+  renderRunbook(runbook);
+  renderRequests(requests);
+}
+
+if (typeof document !== "undefined") {
+  render().catch((error) => {
+    document.querySelector("#runbook").replaceChildren(el("p", { class: "error", text: `Could not load the runbook: ${error.message}` }));
+  });
+}

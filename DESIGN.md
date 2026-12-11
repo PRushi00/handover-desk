@@ -1,0 +1,90 @@
+# Handover Desk: design record
+
+Scope: three sites, one scenario. The client desk (Northgate Savings Bank, fictional), the outgoing provider (Ridgeline IT Services, fictional) and the incoming provider (Keystone Managed Ops, fictional). All data is simulated demo data (C23).
+
+## Direction (recorded before the first build)
+
+**Evidence ledger.** A calm, paper-and-ink document for a bank's audit trail: the page reads like a checked record, not a product landing. The evidence table is the hero visual; there is no illustration.
+
+References inspected in the built-in browser, 11 Dec 2026, at reduced scale:
+- Vanta (vanta.com): a serif display headline on a plain field, one clear purpose. Adapted: the serif headline and the one-purpose opening. Avoided: its lavender gradient field and glassy input.
+- Linear (linear.app): dark, restrained, very few elements above the fold. Adapted: restraint, one accent, generous space. Avoided: the dark canvas, because a bank record must print and read on paper.
+
+Deliberately avoided: gradients, glass cards, decorative shapes, emoji, eyebrow labels, tracked capitals, drawn browser or OS windows, invented metrics or logos, and a chatbot-first layout. The assistant sits at the bottom of the client page; the steps and the checklist are the page.
+
+Shape of the client desk: intro, then one case panel, then the seven steps as a vertical sequence, then the checklist that says what each claim rests on, then the version change, then the receipt, then the assistant. The steps are the signature: each one is a visible action with its evidence beside it.
+
+## Tokens
+
+Client desk (`sites/client-desk/styles.css`, `:root`):
+
+| Group | Token | Value |
+|---|---|---|
+| Surface | `--paper` / `--surface` | `#f5f4ef` / `#fffefb` |
+| Text | `--ink` / `--ink-2` / `--muted` | `#16202b` / `#3c4753` / `#56606c` |
+| Rule | `--rule` | `#d6d1c3` |
+| Accent | `--accent` / `--accent-deep` / `--accent-soft` | `#0e5257` / `#0a4347` / `#dcebea` |
+| Focus | `--focus` | `#1d5fbf`, 3px outline, 2px offset |
+| Claim | `--claim-bg` / `--claim-ink` | `#f6ead2` / `#6b4300` |
+| Evidence | `--evidence-bg` / `--evidence-ink` | `#e2ebf7` / `#1d4678` |
+| Verified | `--verified-bg` / `--verified-ink` | `#dff0e5` / `#1b5b38` |
+| Fail | `--fail-bg` / `--fail-ink` | `#f8e0e0` / `#8c1d1d` |
+| Warning | `--warn-bg` / `--warn-ink` | `#fbf3dc` / `#5e4500` |
+| Type | `--font-serif` | Iowan Old Style, Palatino, Georgia (system; no download) |
+| Type | `--font-sans` | system-ui stack |
+| Type | `--font-mono` | ui-monospace stack (hashes only) |
+| Scale | `--text-sm` / `--text-base` / `--text-lg` | 0.875rem / 1rem / 1.125rem |
+| Scale | `--text-h2` / `--text-h1` | 1.5rem / clamp(2rem, 4.2vw, 2.9rem) |
+| Space | `--s1` to `--s7` | 0.25, 0.5, 0.75, 1, 1.5, 2, 3rem |
+| Shape | `--radius` | 6px (panels), 4px (inputs, badges) |
+| Container | `--container` | 1120px, centred; gutters 1.5rem (1rem under 480px) |
+| Breakpoints | | 480px (phone adjustments), 560px (summary and steps stack), 390 px is the design floor |
+| Motion | `--dur` / `--ease-out` | 160ms / cubic-bezier(0.2, 0.7, 0.2, 1) |
+
+Provider sites use the same structure with their own brand tokens:
+- Ridgeline (`sites/outgoing-provider/styles.css`): clay accent `#8a3f1b`, paper `#f7f2ea`, brand face Gill Sans, Trebuchet MS.
+- Keystone (`sites/incoming-provider/styles.css`): slate masthead `#1d3a57`, accent `#24577f`, paper `#f2f5f8`, brand face Segoe UI Semibold, Helvetica Neue.
+
+Brands are fictional and labelled on every page.
+
+## Component anatomy and states
+
+- **Status badge** (Claim, Evidence, Verified, Not checked): pill, 0.875rem semibold, colour pair from the token table. The word is always shown; colour is never the only signal.
+- **Step** (1 to 7): number, title, state word (Done, Next, Waiting, Failed, Passed, Approved), body. Done = paper-white surface; Next = accent left bar and accent number; Waiting = paper surface.
+- **Button**: 44px minimum height. States: default (accent outline), hover (accent-soft fill), active (1px drop), focus-visible (3px focus ring), disabled (50% opacity, not-allowed cursor), primary (filled accent).
+- **Consent hint**: warning surface, shown only while its step is still open. It names the card to click.
+- **Message**: role=status, live region. ok (verified-bg), error (fail-bg), busy (evidence-bg). A refusal from the desk is shown in full, never truncated.
+- **Checklist row**: item and critical flag, badge plus Passes text, version and 12-character hash, test basis, signer, checks (collapsed `details`), quote. Test basis is kept apart: "Real controlled drill" for R-07 and "Stored demo run (simulated, not a live drill)" for R-03 and R-11.
+- **Dialog** (confirm): shows the exact arguments before a confirm (C38). Irreversible actions (exception, approval) always go through it.
+- **Receipt**: version, hash, status and exception per item; signature list; the limits line verbatim; download (JSON) and print (PDF via the browser).
+- **Model badge**: rewritten by `site.js` from what the router reported. Labels: "No key set: recorded demo", "Recorded demo: dev mock router", "Recorded demo or local router ... Not verified as a live model" (loopback), "Router <host> reported <model>. Reported by the router, not verified." Never "real LLM".
+- **Empty, loading, error**: each panel has text for "not read yet", "Loading", and the provider's refusal reason. No blank panels.
+
+## Motion
+
+- Only `opacity`, `transform` and `background-color` change, over 160ms with the ease-out curve.
+- No entrance animation, no parallax. The page is a record; it does not move on load.
+- Under `prefers-reduced-motion: reduce` every transition and animation is removed; the content is identical.
+- Consent cards and the runtime's own motion are the runtime's, not styled here.
+
+## Accessibility
+
+- Visible focus on every control (3px outline, `:focus-visible`), kept on the same control after a re-render (the page re-renders on every save and restores focus by `data-key`).
+- Contrast, measured (WCAG relative luminance, computed 11 Dec 2026): ink on paper 14.95:1; ink-2 on paper 8.60:1; muted on paper 5.80:1; accent on surface 8.81:1; each status pair 6.82 to 7.94:1; provider pairs 5.44 to 11.70:1. All body pairs clear 4.5:1.
+- Targets at least 44px on touch widths; tables scroll inside `.table-wrap` instead of overflowing the page.
+- Semantic order: one h1 per page; sections labelled by their h2; the checklist table has a caption and header scopes.
+- Skip link to the main content on each site.
+- Print: only the receipt prints (`@media print`).
+
+## Do and don't
+
+Do: state the source of every number; keep the test basis visible; show the refusal reason; keep the limits line on the page and the receipt; use real values in tokens.
+
+Don't: add a fourth origin; add a logo or quote that the scenario does not have; call the drill a production recovery; call a stored run live; write "real LLM"; add decorative motion; tint text with the accent colour for emphasis.
+
+## Known gaps (honest)
+
+- Bank and approver signatures on the receipt: the UI slot says "pending in this build" until backend ships `signatures.bankOrganisation` and `signatures.approver`.
+- The keyless driver (`lib/driver.js`) is not built; the "recorded check" button calls `desk.checkEvidence` with the recorded readings, which is the same rule set.
+- The evidence search passage (step 4) is read by the page through the outgoing search endpoint after consent; the assistant path is unchanged.
+- Local outgoing and incoming dev servers have no signing keys, so the drill and signatures run only against the deployed origins.

@@ -3,32 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Outgoing provider (demo): handover evidence</title>
+  <title>Ridgeline IT Services (fictional): runbook evidence, demo</title>
+  <meta name="description" content="Ridgeline IT Services, a fictional outgoing provider in the Handover Desk demo. Publishes the backup restore runbook, signed, with a versioned history. Simulated demo data.">
+  <meta property="og:title" content="Ridgeline IT Services: runbook evidence (demo)">
+  <meta property="og:description" content="A fictional outgoing provider's signed runbook evidence. Simulated demo data.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <span class="brand">Outgoing provider (demo)</span>
-    <span class="demo-label">Simulated demo data for the Handover Desk scenario. Not a real provider record.</span>
+  <a class="skip-link" href="#main">Skip to the runbook</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Ridgeline IT Services</p>
+      <p class="fictional">Fictional provider, demo only</p>
+    </div>
   </header>
-  <main>
-    <section aria-labelledby="runbook-heading">
-      <h1 id="runbook-heading">Handover evidence: backup restore</h1>
-      <p>This is the outgoing provider's own runbook page. Clients can ask its assistant below for the evidence. A client's request for a corrected runbook arrives here as a request, and the provider publishes the corrected version from this page.</p>
-      <div id="runbook" aria-live="polite">Loading the runbook…</div>
+
+  <main id="main">
+    <section class="intro" aria-labelledby="runbook-heading">
+      <h1 id="runbook-heading">Backup restore runbook</h1>
+      <p class="lede">Ridgeline publishes the backup restore runbook here, signed, one version at a time.</p>
+      <p class="demo-label" role="note">Simulated demo data. Ridgeline IT Services is fictional and this is not a real provider record.</p>
     </section>
-    <section aria-labelledby="requests-heading">
+
+    <section class="panel" aria-labelledby="current-heading">
+      <h2 id="current-heading">Current evidence</h2>
+      <div id="runbook" aria-live="polite"><p class="muted">Loading the runbook.</p></div>
+    </section>
+
+    <section class="panel" aria-labelledby="requests-heading">
       <h2 id="requests-heading">Corrective requests from clients</h2>
-      <p id="publish-status" role="status"></p>
+      <p class="muted">A request names the item and a note. Publishing is the operator's own decision: it signs and publishes the next version, and the operator confirms it first.</p>
+      <p id="publish-status" role="status" class="message" hidden></p>
       <div id="requests"></div>
     </section>
-    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask the outgoing provider's assistant</h2>
+
+    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Ridgeline's assistant</h2>
       <p>Answers come from this site's runbook evidence only.</p>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that changes this site before it happens.</p>
-      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <p class="assistant-note">Your messages and this page's evidence text go to the model router you choose in the settings below. You confirm anything that changes this site before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still read the evidence above.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
         <div class="assistant-panels">
@@ -39,5 +57,9 @@
       </div>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <p class="demo-label">Simulated demo data. Ridgeline IT Services is fictional.</p>
+  </footer>
 </body>
 </html>

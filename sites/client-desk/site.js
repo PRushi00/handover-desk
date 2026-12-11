@@ -1,9 +1,13 @@
-// Mounts the provider's assistant in the page. Loaded by index.html as a module.
+// Mounts the client desk's assistant in the page. Loaded by index.html as a module.
 // The runtime's own consent card asks before any contact with another site, and its
 // write window asks the visitor before any change, so this file adds no dialogs.
+//
+// Model label: the runtime's badge says "real LLM" once any reply arrives, including the
+// dev mock router's canned reply. This file rewrites that one badge from what was actually
+// used: the router host, the model the provider reported, or "recorded demo" when no key is set.
 
 export class AssistantMount {
-  static GREETING = "I can check this IT service transition. I ask each provider for its evidence after you agree on a card, and I keep your checklist in this browser. Everything here is simulated demo data.";
+  static GREETING = "I can check this IT service transition. I ask each provider for its evidence after you agree on a card, and I keep your private terms in this browser. Everything here is simulated demo data.";
 
   static async start() {
     const status = document.querySelector("#assistant-status");
@@ -23,7 +27,7 @@ export class AssistantMount {
         && !booted.engine.publisherFundedLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
+        ? "Assistant needs your AI provider key. Add it in AI model settings below. The page works without it: use the recorded check in step 7."
         : "Assistant connected to this page.";
       if (!needsKey) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
@@ -31,12 +35,71 @@ export class AssistantMount {
           first.textContent = AssistantMount.GREETING;
         }
       }
+      ModelLabel.mount(booted);
       return booted.engine;
     } catch (error) {
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = "The assistant could not load. You can still use the steps above.";
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+}
+
+/** Rewrites the runtime's LLM badge from what the engine and the last reply actually say. */
+export class ModelLabel {
+  static describe(engine, lastCall) {
+    const router = engine.userRouter?.baseUrl || engine.top?.llm?.baseUrl || "";
+    let host = "no router set";
+    try {
+      host = router ? new URL(router).host : host;
+    } catch {
+      host = "router set";
+    }
+    if (engine.mockLLM || lastCall?.mock) {
+      return { kind: "mock", text: `Recorded demo: dev mock router at ${host} (canned answers, not a live model).` };
+    }
+    if (lastCall?.status === "error") {
+      return { kind: "error", text: `Model call failed via ${host}. Nothing was verified.` };
+    }
+    const needsKey = !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
+    if (needsKey && !lastCall) {
+      return { kind: "pending", text: "No key set: recorded demo. The recorded check (no key used) runs the same rules." };
+    }
+    if (lastCall?.respModel) {
+      // The router reports a model name; the page cannot prove it is a live model. A loopback
+      // router may be a dev mock that answers with canned text, so it is labelled as such.
+      const loopback = /^(127\.0\.0\.1|localhost|\[::1\])(:|$)/.test(host);
+      return loopback
+        ? { kind: "local", text: `Recorded demo or local router: ${host} reported ${lastCall.respModel}. Not verified as a live model.` }
+        : { kind: "reported", text: `Router ${host} reported ${lastCall.respModel}. Reported by the router, not verified.` };
+    }
+    return { kind: "pending", text: `Router ${host}: the provider has not reported a model yet` };
+  }
+
+  static mount(booted) {
+    const root = document.querySelector("#agent-app");
+    let lastCall = null;
+    let writing = false;
+    const update = () => {
+      const badge = root.querySelector(".ns-llmbadge");
+      if (!badge || writing) return;
+      const { kind, text } = ModelLabel.describe(booted.engine, lastCall);
+      if (badge.textContent === text && badge.dataset.kind === kind) return;
+      writing = true;
+      badge.dataset.kind = kind;
+      badge.className = `ns-llmbadge ${kind}`;
+      badge.textContent = text;
+      badge.title = text;
+      writing = false;
+    };
+    booted.trace.addEventListener("event", (event) => {
+      const ev = event.detail;
+      if (ev.kind === "model_call" && ev.phase === "end") lastCall = ev;
+      // The runtime rewrites its badge after its own handler runs: apply ours after it.
+      queueMicrotask(update);
+    });
+    new MutationObserver(update).observe(root, { subtree: true, childList: true, characterData: true });
+    update();
   }
 }
 
