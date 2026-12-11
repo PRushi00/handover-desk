@@ -207,6 +207,8 @@ async function main() {
   const profile = mkdtempSync(path.join(os.tmpdir(), "gate2-profile-"));
   const context = await chromium.launchPersistentContext(profile, {
     headless: true,
+    // Real-user popup rules: Playwright disables popup blocking by default; this keeps it on so a window.open outside a click is caught.
+    ignoreDefaultArgs: ["--disable-popup-blocking"],
     viewport: { width: 1200, height: 1400 },
     // PartitionConnectionsByNetworkIsolationKey off: the provider bridge iframes then share the warmed connection pool (see KEEP_WARM).
     args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn,PartitionConnectionsByNetworkIsolationKey"],

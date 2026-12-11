@@ -94,6 +94,7 @@ async function startLocal() {
 
 async function main() {
   if (!process.env.CLIENT_URL) await startLocal();
+  else if (!(await up("http://127.0.0.1:9999/v1/models"))) started.push(spawn(process.execPath, ["tools/mock-router.mjs", "--port", "9999"], { cwd: ROOT, stdio: "ignore" })); // public run: the dev mock router is needed locally, and this run stops it
   // Preflight: the client being driven must name PROVIDER as its outgoing peer, else stop before any write.
   const network = await (await fetch(new URL("client_desk_network.network.json", CLIENT))).text();
   if (!network.includes(new URL(PROVIDER).origin)) {
@@ -103,6 +104,8 @@ async function main() {
   }
   const context = await chromium.launchPersistentContext(mkdtempSync(path.join(os.tmpdir(), "day1-profile-")), {
     headless: true,
+    // Real-user popup rules: Playwright disables popup blocking by default; this keeps it on so a window.open outside a click is caught.
+    ignoreDefaultArgs: ["--disable-popup-blocking"],
     viewport: { width: 1100, height: 1300 },
     // Test browser only: lets the public https client reach the local mock router (Chrome Local Network Access).
     args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn"],
