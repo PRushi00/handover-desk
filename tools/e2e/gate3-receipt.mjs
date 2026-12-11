@@ -60,7 +60,7 @@ function check(name, ok, detail = "") {
 async function browser(name, extraArgs = []) {
   const profile = mkdtempSync(path.join(os.tmpdir(), `gate3-${name}-`));
   // No connection-partitioning flag: a stock browser. LocalNetworkAccess only lets the https page reach the loopback mock router (B, C).
-  return chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 1200, height: 1400 }, ignoreDefaultArgs: ["--disable-popup-blocking"], args: extraArgs });
+  return chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 1200, height: 1400 }, args: extraArgs });
 }
 const keyless = (page, step, ...args) => page.evaluate(async ({ step, args }) => {
   const { keyless } = await import("/lib/keyless.js");

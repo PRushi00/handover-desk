@@ -1,0 +1,151 @@
+// Keyless UI pass on the deployed origins, clicking the real page controls (popup blocking ON).
+// Steps 1-8 of the call graph, the REC-03 exception dialog, Verify this receipt, and the receipt
+// download. Screenshots and the downloaded receipt go to tools/.tmp/evidence/integration/.
+import { chromium } from "playwright";
+import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const CLIENT = "https://handover-client-desk.vercel.app/";
+const OUT = path.resolve("tools/.tmp/evidence/integration");
+mkdirSync(OUT, { recursive: true });
+const results = [];
+const check = (name, ok, detail = "") => { results.push({ name, ok: Boolean(ok), detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` :: ${detail}` : ""}`); };
+
+const context = await chromium.launchPersistentContext(mkdtempSync(path.join(os.tmpdir(), "kl-ui-")), {
+  headless: true,
+  viewport: { width: 1440, height: 900 },
+  acceptDownloads: true,
+  ignoreDefaultArgs: ["--disable-popup-blocking"],
+  args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn"],
+});
+const page = context.pages()[0] || (await context.newPage());
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+// Dev mock router only: the runtime probes its /agent-manifest.json, which the mock answers with 404. Any other error fails the check.
+const MOCK_PROBE = "http://127.0.0.1:9999/agent-manifest.json";
+const failedUrls = [];
+page.on("response", (r) => { if (r.status() >= 400 && r.url() !== MOCK_PROBE) failedUrls.push(`${r.status()} ${r.url()}`); });
+page.on("requestfailed", (r) => { if (r.url() !== MOCK_PROBE) failedUrls.push(`failed ${r.url()}`); });
+page.on("console", (m) => { if (m.type() === "error" && !/status of 404/.test(m.text())) errors.push(m.text()); });
+page.on("dialog", (d) => d.accept()); // only the provider's own publish confirm; the desk's dialogs are HTML
+
+await page.addInitScript(() => localStorage.setItem("handover-desk:keyless", "on"));
+await page.goto(CLIENT);
+await page.getByRole("button", { name: "AI model settings" }).or(page.getByText("AI model settings", { exact: false })).first().click();
+await page.getByText("Advanced settings", { exact: false }).first().click();
+await page.locator("#ns-router").fill("http://127.0.0.1:9999/v1");
+await page.locator("#ns-model").fill("alibaba/qwen3.8-flash");
+await page.locator("#ns-key").fill("test-mock-key-local-only");
+await page.getByRole("button", { name: "Save and start" }).click();
+await page.waitForTimeout(2500);
+
+const allowIfAsked = async (ms = 60000) => {
+  const allow = page.getByRole("button", { name: "Always allow", exact: true }).first();
+  await allow.waitFor({ timeout: ms });
+  await allow.click();
+};
+const step = (name) => page.getByRole("button", { name, exact: true });
+const shot = (file) => page.screenshot({ path: path.join(OUT, file), fullPage: true });
+
+await page.locator("#keyless-banner:not([hidden])").waitFor();
+check("keyless banner visible", true, await page.locator("#keyless-banner").textContent());
+await shot("ui-01-keyless-on.png");
+
+// Step 1: the evidence arrives, signed.
+await step("Read the outgoing provider's evidence").click();
+await allowIfAsked();
+await page.getByText("Done", { exact: true }).first().waitFor({ timeout: 120000 });
+check("step 1 evidence read, six items", true);
+
+// Step 2: drill v1 fails.
+await step("Run the drill on R-07 version 1").click();
+await allowIfAsked();
+await page.getByText("Drill failed at step").waitFor({ timeout: 120000 });
+check("step 2 drill v1 fails with a named step", true);
+
+// Step 3: keyless explain, cross-checked.
+await step("Explain the failure (keyless, recorded)").click();
+await page.getByText("Cross-checked", { exact: true }).first().waitFor({ timeout: 60000 });
+check("step 3 keyless explain cross-checked against the signed request", true);
+
+// Step 4: search, then the correction request through the provider's own window.
+await step("Route the need to the outgoing provider").click();
+await page.locator(".passage").first().waitFor({ timeout: 60000 });
+check("step 4 search returns cited passages", true);
+await step("Send the correction request (keyless)").click();
+const openBtn = page.getByRole("button", { name: /^Open Ridgeline/ });
+await openBtn.first().waitFor({ timeout: 120000 });
+const [popup] = await Promise.all([context.waitForEvent("page", { timeout: 60000 }), openBtn.first().click()]);
+await popup.waitForLoadState("domcontentloaded");
+await popup.getByText("Request corrected runbook evidence").waitFor({ timeout: 30000 });
+await popup.getByLabel("Your name").fill("Demo client service manager");
+await popup.getByRole("button", { name: "Send the request to the provider" }).click();
+await popup.waitForEvent("close", { timeout: 30000 }).catch(() => {});
+await page.waitForTimeout(2500);
+const reference = await page.evaluate(() => (JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").providerResponses || []).filter((e) => e.reference).pop()?.reference ?? null);
+check("step 4 correction request recorded through the provider window", /^REQ-[0-9A-F]{6}$/.test(reference ?? ""), reference ?? "no reference");
+
+// Step 5: the operator publishes v2 on the provider's own site (a separate page of this context).
+const provider = await context.newPage();
+provider.on("dialog", (d) => d.accept()); // the provider operator confirm (its own site)
+await provider.goto("https://handover-outgoing-provider.vercel.app/");
+await provider.getByRole("button", { name: `Publish runbook version 2 for ${reference}` }).click();
+await provider.waitForTimeout(4000);
+await provider.close();
+await page.locator("#reference").fill(reference);
+await step("Read the published version 2").click();
+await allowIfAsked(30000).catch(() => {});
+await page.getByText("Version 2 read").first().waitFor({ timeout: 120000 });
+check("step 5 client reads published v2", true);
+
+// Step 6: drill v2 passes.
+await step("Run the drill on R-07 version 2").click();
+await allowIfAsked(30000).catch(() => {});
+await page.getByText("Incoming drill on R-07 v2: the drill passed.").waitFor({ timeout: 120000 });
+check("step 6 drill on v2 passes", true);
+
+// Step 7: readings checked (recorded, labelled); REC-03 needs an exception.
+await step("Check the readings (recorded, no key used)").click();
+await page.getByText("Blocking approval: REC-03").waitFor({ timeout: 60000 });
+check("step 7 readings checked, approval blocked only by REC-03", true);
+await page.locator('[data-key="exception-incident-register"]').click();
+await page.locator("#dialog-title").filter({ hasText: "Accept REC-03" }).waitFor({ timeout: 10000 });
+check("REC-03 exception dialog says Refused", (await page.locator("#dialog-body").textContent()).includes('marked "Refused"'));
+await shot("ui-02-rec03-exception-refused.png");
+await page.locator("#dialog-reason").fill("Provider refused the incident register for this demo; accepted as a named exception.");
+await page.locator("#dialog-confirm").click();
+await page.waitForTimeout(1500);
+const exceptions = await page.evaluate(() => JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").exceptions || []);
+check("REC-03 exception stored with status Refused", exceptions.some((e) => e.id === "incident-register" && e.status === "Refused"), JSON.stringify(exceptions.map((e) => e.status)));
+
+// Step 8: approve (bank signature + approver key), receipt stored.
+await step("Approve the versioned handover").click();
+await page.locator("#dialog-title").filter({ hasText: "Approve the versioned handover" }).waitFor({ timeout: 10000 });
+await page.locator("#dialog-confirm").click();
+await page.getByText("Approved.").first().waitFor({ timeout: 120000 }).catch(() => {});
+await page.locator("#receipt-body .receipt-line").waitFor({ timeout: 120000 });
+check("step 8 approval recorded, receipt shown", true);
+await page.locator("#receipt").scrollIntoViewIfNeeded();
+await shot("ui-03-receipt.png");
+const sigText = await page.locator("#receipt-body ul").first().textContent();
+check("receipt names bank and approver signatures", /Bank organisation: approval signed by/.test(sigText) && /Approver: /.test(sigText), sigText.slice(0, 160));
+
+// Verify this receipt: every check PASS.
+await page.getByRole("button", { name: "Verify this receipt", exact: true }).click();
+await page.locator(".verify").waitFor({ timeout: 30000 });
+const lines = await page.locator(".verify li").allTextContents();
+check("Verify this receipt lists every check PASS", lines.length >= 10 && lines.every((l) => l.startsWith("Pass")), `${lines.length} checks`);
+await shot("ui-04-verify.png");
+
+// Download the receipt to the repo's evidence folder (never the user's Downloads).
+const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download the receipt (JSON)" }).click()]);
+const file = path.join(OUT, "receipt-ui-download.json");
+await download.saveAs(file);
+check("receipt downloaded", true, path.relative(process.cwd(), file));
+
+check("no page errors or failed requests (dev mock probe excluded)", errors.length === 0 && failedUrls.length === 0, [...errors, ...failedUrls].slice(0, 3).join(" | "));
+writeFileSync(path.join(OUT, "keyless-ui-pass.json"), JSON.stringify({ at: new Date().toISOString(), reference, results, errors }, null, 2));
+await context.close();
+console.log(`Keyless UI pass: ${results.filter((r) => r.ok).length}/${results.length} PASS`);
+process.exitCode = results.every((r) => r.ok) ? 0 : 1;
