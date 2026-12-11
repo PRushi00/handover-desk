@@ -117,6 +117,7 @@ async function main() {
 
   // Step 4: the provider publishes runbook v2 on its own page (operator action).
   const providerPage = await context.newPage();
+  providerPage.on("dialog", (dialog) => dialog.accept()); // the operator confirms the publish (Gate 2)
   await providerPage.goto(PROVIDER);
   await providerPage.getByRole("button", { name: `Publish runbook v2 for ${reference}` }).waitFor({ timeout: 30000 });
   await providerPage.getByRole("button", { name: `Publish runbook v2 for ${reference}` }).click();
