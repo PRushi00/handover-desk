@@ -6,8 +6,14 @@
 // and never sent.
 import { desk } from "./lib/desk.js";
 import { ITEMS, LIMITS_LINE, RECORDED_EXTRACTION_LABEL } from "./lib/handover-contract.js";
+import { keyless } from "./lib/keyless.js";
 import { recordedExtraction } from "./lib/recorded-extraction.js";
 import { readiness } from "./lib/validate.js";
+
+/** Demo: the incident register is refused by the provider, so its exception carries "Refused". */
+const EXCEPTION_STATUS_FOR = { "incident-register": "Refused" };
+/** The receipt check result shown under the "Verify this receipt" button (null until run). */
+let verification = null;
 
 const TITLES = {
   "backup-restore": "Backup restore runbook",
@@ -168,6 +174,14 @@ function runDrill(version) {
 async function findPassage() {
   const drillV1 = drill(1);
   const request = drillV1?.evidenceRequest;
+  if (keyless.active) {
+    return run("Asking the outgoing provider for the passage (keyless)", async () => {
+      const found = await keyless.searchOutgoing(1);
+      if (!Array.isArray(found?.results)) return found;
+      passages = found.results;
+      return { ok: true };
+    });
+  }
   return run("Asking the outgoing provider for the passage", async () => {
     const consent = await desk.ask(desk.state.outgoing.origin, desk.state.outgoing.name, `Search this provider's evidence for: ${request.need}. Sends that text only, no client data.`);
     if (!consent) return { ok: false, reason: "The visitor declined contact with the outgoing provider. Nothing was searched." };
@@ -189,19 +203,31 @@ async function checkReadings() {
     const served = latestFetched(item.code);
     return served ? recordedExtraction(item.code, served.version) : null;
   }).filter(Boolean);
+  if (keyless.active) return run("Checking the readings (keyless)", () => keyless.checkAll());
   return run("Checking the readings (recorded, no key used)", () => desk.checkEvidence({ extractions }, "recorded"));
+}
+
+/** Keyless step 3: the recorded incoming reply, cross-checked in code against the signed request. */
+function explainFailure() {
+  return run("Explaining the failure (keyless, recorded)", () => keyless.explainDrill(1));
+}
+
+/** Keyless step 4: the correction request, sent through the outgoing provider's own window. */
+function requestCorrection() {
+  return run("Sending the correction request (keyless)", () => keyless.requestCorrection(1));
 }
 
 function runExceptionDialog(id) {
   const item = ITEMS.find((entry) => entry.id === id);
+  const status = EXCEPTION_STATUS_FOR[id] ?? "Unverified";
   return confirmDialog({
     title: `Accept ${item.code} as a named exception?`,
-    body: "This non-critical item stays at Claim. It is accepted with your reason and listed on the receipt. This cannot be undone once the handover is approved.",
+    body: `This non-critical item stays at Claim. It is accepted with your reason, marked "${status}" and listed on the receipt. This cannot be undone once the handover is approved.`,
     confirmLabel: "Accept exception",
     reason: true,
   }).then(async ({ ok, reason }) => {
     if (!ok) return null;
-    return run(`Exception for ${item.code}`, () => desk.addException({ id, reason }));
+    return run(`Exception for ${item.code}`, () => desk.addException({ id, reason, status }));
   });
 }
 
@@ -215,8 +241,14 @@ function approve() {
     confirmLabel: "Approve handover",
   }).then(({ ok }) => {
     if (!ok) return null;
-    return run("Approving the handover", () => desk.approve(args));
+    return run("Approving the handover", () => (keyless.active ? keyless.approve() : desk.approve(args)));
   });
+}
+
+/** "Verify this receipt": the offline checks (pinned keys) on the stored receipt, one line per check. */
+async function verifyStoredReceipt() {
+  verification = await desk.verifyReceipt(desk.state.receipt);
+  renderAll();
 }
 
 // ---------- rendering ----------
@@ -294,6 +326,7 @@ function renderSteps() {
         el("p", { text: "The incoming provider's assistant explains the failure in the chat below and names the evidence it needs. The bank cross-checks that request against the signed copy. A mismatch is refused and nothing is routed." }),
         d1?.evidenceRequest ? el("p", { text: `Signed request: ${d1.evidenceRequest.need}` }) : null,
         el("p", { class: "muted", text: checked ? "The request matches the signed copy." : d1 ? "Ask the assistant in the chat below to explain the failure." : "Run the drill first." }),
+        keyless.active && d1 && !checked ? el("button", { class: "button", type: "button", "data-key": "explain", disabled: busy !== "", onclick: explainFailure, text: "Explain the failure (keyless, recorded)" }) : null,
       ],
     },
     {
@@ -302,6 +335,7 @@ function renderSteps() {
       body: [
         el("p", { text: INCIDENT_NOTE }),
         el("button", { class: "button", type: "button", "data-key": "passage", disabled: busy !== "" || !checked, onclick: findPassage, text: "Route the need to the outgoing provider" }),
+        keyless.active ? el("button", { class: "button", type: "button", "data-key": "correction", disabled: busy !== "" || !checked, onclick: requestCorrection, text: "Send the correction request (keyless)" }) : null,
         passages.length ? renderPassages() : null,
       ],
     },
@@ -363,7 +397,7 @@ async function readPublished() {
     setMessage("Enter the request reference, for example REQ-A1B2C3, from the outgoing provider.", "error");
     return;
   }
-  const result = await run("Reading the published version 2", () => desk.fetchEvidence({ ids: ["backup-restore"], reference }));
+  const result = await run("Reading the published version 2", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })));
   // The provider answers with its current version when the reference is not published yet.
   if (result?.items && !result.items.some((entry) => entry.version === 2)) {
     setMessage(`${reference} has no published version 2 yet. The outgoing provider has to publish it first.`, "error");
@@ -458,22 +492,54 @@ function renderReceipt() {
         el("td", { text: `v${entry.version}` }),
         el("td", null, el("code", { text: short(entry.hash) })),
         el("td", { text: entry.exception ? `${entry.status}, exception: ${entry.exception}` : entry.status })))))),
+    el("p", { class: "muted", text: receipt.meaning }),
     el("h3", { text: "Signatures" }),
-    el("ul", null,
-      el("li", { text: "Outgoing provider: signed evidence manifests (demo trust anchor)." }),
-      el("li", { text: "Incoming provider: signed drill result for R-07 (demo trust anchor)." }),
-      el("li", { text: receipt.signatures?.bankOrganisation ? "Bank organisation: signed approval event." : "Bank organisation signature: pending in this build." }),
-      el("li", { text: receipt.signatures?.approver ? "Approver: this browser's key (proves this browser only)." : "Approver key: pending in this build." })),
+    el("ul", null, ...signatureLines(receipt)),
     el("p", { class: "limits", text: receipt.limits }),
     el("div", { class: "form-actions" },
       el("button", { class: "button", type: "button", "data-key": "download", onclick: download, text: "Download the receipt (JSON)" }),
-      el("button", { class: "button quiet", type: "button", "data-key": "print", onclick: () => window.print(), text: "Print or save as PDF" })),
+      el("button", { class: "button quiet", type: "button", "data-key": "print", onclick: () => window.print(), text: "Print or save as PDF" }),
+      el("button", { class: "button", type: "button", "data-key": "verify", onclick: verifyStoredReceipt, text: "Verify this receipt" })),
+    verification ? renderVerification(verification) : null,
   );
+}
+
+/** The three signed claims, each with its key id (the keys are demo trust anchors). */
+function signatureLines(receipt) {
+  const sig = receipt.signatures ?? {};
+  const lines = (sig.outgoing ?? []).map((entry) => `Outgoing provider: ${entry.manifest.code} v${entry.manifest.version} signed by ${entry.signature.keyId} (demo trust anchor).`);
+  lines.push(sig.incoming?.result
+    ? `Incoming provider: drill on ${sig.incoming.result.code} v${sig.incoming.result.runbookVersion} ${sig.incoming.result.result}, signed by ${sig.incoming.result.signature.keyId} (demo trust anchor).`
+    : "Incoming provider: no signed drill result.");
+  lines.push(sig.bankOrganisation
+    ? `Bank organisation: approval signed by ${sig.bankOrganisation.signature.keyId} at ${sig.bankOrganisation.signature.signedAt}.`
+    : "Bank organisation: not signed.");
+  lines.push(sig.approver
+    ? `Approver: ${sig.approver.label}, key ${sig.approver.event.approverKeyId} (proves this browser only).`
+    : "Approver: not signed.");
+  return lines.map((text) => el("li", { text }));
+}
+
+/** One line per check from desk.verifyReceipt. */
+function renderVerification(result) {
+  return el("div", { class: "verify" },
+    el("h3", { text: result.ok ? "Receipt check: valid" : "Receipt check: not valid" }),
+    el("ul", { class: "checks" }, ...result.checks.map((check) => el("li", { class: check.ok ? "pass" : "fail", text: `${check.ok ? "Pass" : "Fail"}, ${check.check}: ${check.reason}` }))));
+}
+
+/** The keyless switch and its persistent label (the banner stays on screen while keyless is on). */
+function renderKeyless() {
+  const banner = document.querySelector("#keyless-banner");
+  const toggle = document.querySelector("#keyless-switch");
+  toggle.checked = keyless.active;
+  banner.hidden = !keyless.active;
+  banner.textContent = keyless.active ? keyless.label : "";
 }
 
 function renderAll() {
   // Keep keyboard focus on the control the visitor just used: a re-render replaces the buttons.
   const focusKey = document.activeElement?.dataset?.key;
+  renderKeyless();
   renderForm();
   renderCase();
   renderSteps();
@@ -505,7 +571,14 @@ document.querySelector("#reset").addEventListener("click", () => {
   desk.reset();
   delete document.querySelector("#create-form").dataset.filled;
   passages = [];
+  verification = null;
   setMessage("The demo case is loaded again. Nothing was sent to a provider.", "ok");
+});
+
+document.querySelector("#keyless-switch").addEventListener("change", (event) => {
+  if (event.currentTarget.checked) keyless.on();
+  else keyless.off();
+  setMessage(event.currentTarget.checked ? keyless.label : "Keyless mode is off: the AI assistant runs the steps when a key is set.", "ok");
 });
 
 // Every save (page button, assistant action, approval) re-renders the whole page.

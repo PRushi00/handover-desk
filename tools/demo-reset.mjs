@@ -37,3 +37,29 @@ const after = await listRequests();
 console.log(`Reset done (${result.mode}): ${result.deleted} blob(s) deleted. Requests after reset: ${after.length}.`);
 console.log("Incoming provider: stateless (drill database is in memory per request; no store), nothing to reset.");
 console.log("Client desk: each visitor's case is in their browser's localStorage; the page's Start over clears it.");
+
+// Public check (only after a real Blob reset): the deployed outgoing provider must answer the clean
+// demo state: no requests, R-07 served at version 1 only, version 2 refused without a reference.
+if (hasCredentials) {
+  const provider = new URL(process.env.PROVIDER_URL ?? "https://handover-outgoing-provider.vercel.app/");
+  const getJson = async (path) => {
+    const response = await fetch(new URL(path, provider));
+    return { status: response.status, body: await response.json().catch(() => null) };
+  };
+  const requests = await getJson("/api/requests");
+  const runbook = await getJson("/api/runbook");
+  const v1 = await getJson("/api/evidence?id=backup-restore&version=1");
+  const v2 = await getJson("/api/evidence?id=backup-restore&version=2");
+  const checks = [
+    ["public requests empty", requests.status === 200 && requests.body?.requests?.length === 0],
+    ["runbook without a reference is R-07 v1", runbook.status === 200 && runbook.body?.version === 1 && runbook.body?.reference === null],
+    ["R-07 v1 served", v1.status === 200 && v1.body?.version === 1],
+    ["R-07 v2 not served without a reference", v2.status !== 200],
+  ];
+  for (const [name, ok] of checks) console.log(`${ok ? "PASS" : "FAIL"} public: ${name}`);
+  if (checks.some(([, ok]) => !ok)) {
+    console.error("Reset check FAILED on the public provider. Do not present until this passes.");
+    process.exit(1);
+  }
+  console.log("Public provider is at the clean demo start (no requests, R-07 v1 only).");
+}
