@@ -76,7 +76,7 @@ const firstWarm = {};
 const consentAt = {};
 async function capture(request) {
   // The product keep-warm (lib/keep-warm.js, "keep-warm=" frames after consent) is excluded the same way.
-  if (request.url().includes("keep-warm")) { keepWarmCount++; const o = new URL(request.url()).origin; firstWarm[o] ??= Date.now(); return; }
+  if (request.url().includes(KEEP_WARM) || request.url().includes("keep-warm=")) { keepWarmCount++; const o = new URL(request.url()).origin; firstWarm[o] ??= Date.now(); return; }
   const headers = await request.allHeaders().catch(() => ({}));
   const entry = { i: captured.length, method: request.method(), url: request.url(), origin: (() => { try { return new URL(request.url()).origin; } catch { return ""; } })(), headers, body: request.postData() || "" };
   captured.push(entry);
@@ -139,7 +139,7 @@ const traceEvents = (page) => page.evaluate(() => (window.__nsweb?.trace?.events
 })));
 const mockCalls = () => { try { return readFileSync(MOCK_LOG, "utf8").trim().split("\n").filter(Boolean).length; } catch { return 0; } };
 async function keepWarm(page, origin) {
-  consentAt[origin] = Date.now();
+  consentAt[origin] ??= Date.now();
   await page.evaluate(({ origin, marker }) => { setInterval(() => fetch(`${origin}/.well-known/handover-keys.json?${marker}`, { cache: "no-store" }).catch(() => {}), 15000); }, { origin, marker: KEEP_WARM });
 }
 const unsign = ({ signature, sourceOrigin, fetchedAt, ...rest }) => rest;
@@ -262,6 +262,7 @@ async function main() {
     const always1 = await cardButton(page, "Always allow");
     const card1 = (await page.locator(".ns-consent:not(.ns-action-window)").last().innerText()).replace(/\s+/g, " ");
     const before1 = since(mark).filter((r) => r.origin === OUTGOING).length;
+    consentAt[OUTGOING] = Date.now(); // the visitor's click: the product keep-warm may start on it
     await always1.click();
     await keepWarm(page, OUTGOING);
     await waitText(page, "Restore tested on the staging copy", 120000);
@@ -291,6 +292,7 @@ async function main() {
     const always2 = await cardButton(page, "Always allow");
     const card2 = (await page.locator(".ns-consent:not(.ns-action-window)").last().innerText()).replace(/\s+/g, " ");
     const before2 = since(mark).filter((r) => r.origin === INCOMING).length;
+    consentAt[INCOMING] = Date.now();
     await always2.click();
     await keepWarm(page, INCOMING);
     await idle(page);
