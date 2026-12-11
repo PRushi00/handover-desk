@@ -346,6 +346,152 @@ export function hashVersion(served) {
  */
 
 // ---------------------------------------------------------------------------------------
+// Gate 0 additions (CONTRACT ONLY until Gate 2): recovery drill, evidence search,
+// signatures and published keys. Decisions: notes "CRITIC ROUND 3, FINAL".
+// ---------------------------------------------------------------------------------------
+
+/** The only drill operations. No raw SQL is ever accepted. */
+export const DRILL_OPS = Object.freeze(["SELECT_BACKUP", "VERIFY_INTEGRITY", "RESTORE_SNAPSHOT", "APPLY_TX_LOG", "ASSERT_ROW_COUNT"]);
+/** @typedef {"SELECT_BACKUP"|"VERIFY_INTEGRITY"|"RESTORE_SNAPSHOT"|"APPLY_TX_LOG"|"ASSERT_ROW_COUNT"} DrillOp */
+
+/** Limits the drill enforces before it runs anything. */
+export const DRILL_LIMITS = Object.freeze({ maxBodyBytes: 16384, maxSteps: 12, timeoutMs: 10000, perInstancePerMinute: 20 });
+
+/** Ed25519 first; ES256 (ECDSA P-256) only if the built-in browser lacks Ed25519. */
+export const SIGNATURE_ALGS = Object.freeze(["Ed25519", "ES256"]);
+export const KEYS_PATH = "/.well-known/handover-keys.json";
+export const DEMO_TRUST_LABEL = "Demo trust anchors for the Handover Desk scenario. Not a production PKI.";
+export const DRILL_ENVIRONMENT = "Controlled recovery drill on a disposable test database (in-memory SQLite, fresh per request), not a production recovery.";
+
+/**
+ * A signature over canonicalJson(payload). Verifiers recompute payloadHash and check value
+ * with the public key whose keyId the CLIENT pinned in its own peer config (a swapped key
+ * fails). It shows which key signed, not that the content is true.
+ * @typedef {object} Signature
+ * @property {"Ed25519"|"ES256"} alg
+ * @property {string} keyId          listed in the signer origin's /.well-known/handover-keys.json
+ * @property {string} signedAt       ISO time
+ * @property {string} payloadHash    sha256Hex(canonicalJson(payload)), 64 hex
+ * @property {string} value          base64url signature bytes
+ */
+
+/**
+ * What the outgoing provider signs (server-side) for one published version.
+ * @typedef {object} EvidenceManifest
+ * @property {"evidence-manifest"} kind
+ * @property {string} origin          the outgoing origin
+ * @property {ItemCode} code
+ * @property {number} version
+ * @property {string} hash            hashVersion() of the served version
+ * @property {string} docHash         sha256Hex(document), the text every span offset refers to
+ * @property {string} publishedOn     YYYY-MM-DD
+ */
+
+/** @typedef {{manifest: EvidenceManifest, signature: Signature}} SignedManifest */
+
+/**
+ * One drill step. source is an exact span of the SIGNED document: document.slice(start, end)
+ * === quote. Matching may normalise whitespace, case and punctuation, but the stored quote is
+ * never replaced. args by op: SELECT_BACKUP {backupId: /^BK-[0-9A-Z-]{1,32}$/};
+ * VERIFY_INTEGRITY {}; RESTORE_SNAPSHOT {} (restores rows 101, 102); APPLY_TX_LOG {} (row 103);
+ * ASSERT_ROW_COUNT {expected: int 0..1000}. Any other key is refused.
+ * @typedef {object} DrillStep
+ * @property {DrillOp} op
+ * @property {object} args
+ * @property {{start:number, end:number, quote:string}} source
+ */
+
+/**
+ * POST /api/drill body (incoming origin). Authorisation is the signature, not CORS: the plan
+ * runs only for a version whose manifest carries a valid signature from the outgoing
+ * provider's pinned key, and only when document hashes to manifest.docHash.
+ * @typedef {object} DrillPlan
+ * @property {"drill-plan"} kind
+ * @property {1} schemaVersion
+ * @property {"R-07"} code            the drill covers R-07 only; other runbooks stay at Evidence
+ * @property {number} runbookVersion
+ * @property {string} versionHash     must equal signedManifest.manifest.hash
+ * @property {string} document        the signed version's document text
+ * @property {SignedManifest} signedManifest
+ * @property {DrillStep[]} steps      1..DRILL_LIMITS.maxSteps
+ */
+
+/**
+ * What the incoming provider asks for when a drill fails (call graph step 3). The client routes
+ * it to the outgoing network; it never goes B -> A directly.
+ * @typedef {object} EvidenceRequest
+ * @property {"evidence-request"} kind
+ * @property {ItemCode} code
+ * @property {number} runbookVersion
+ * @property {string} versionHash
+ * @property {string} need            plain words, 1..200 chars, e.g. "procedure for transaction-log replay after snapshot restore"
+ * @property {DrillOp} failedOp
+ */
+
+/**
+ * POST /api/drill 200 response. Signed server-side by the incoming provider over
+ * canonicalJson(result without signature).
+ * @typedef {object} DrillResult
+ * @property {"drill-result"} kind
+ * @property {1} schemaVersion
+ * @property {string} label           DRILL_ENVIRONMENT
+ * @property {"R-07"} code
+ * @property {number} runbookVersion
+ * @property {string} versionHash     bound to the exact version drilled
+ * @property {string} ranAt           ISO time
+ * @property {"pass"|"fail"} result
+ * @property {{step:number, op:DrillOp, reason:"missing_record"|"integrity_failed"|"no_backup_selected"|"step_order", detail:string}|null} failure  v1: missing_record, row 103
+ * @property {{step:number, op:DrillOp, source:{start:number,end:number}, ok:boolean, rows:number}[]} log
+ * @property {{step:number, expected:number, actual:number, pass:boolean}[]} assertions
+ * @property {EvidenceRequest|null} evidenceRequest   set when result is "fail"
+ * @property {Signature} signature
+ */
+
+/**
+ * GET /api/evidence/search?q=&limit= (outgoing origin), also the outgoing network's read
+ * action search_evidence. A ranked search over the provider's own documents, including the
+ * separate incident record INC-2026-041 (not merged into the runbook). q 3..200 chars;
+ * limit 1..5, default 3.
+ * @typedef {object} EvidenceSearchResult
+ * @property {string} label
+ * @property {string} query
+ * @property {{docId:string, version:number|null, docHash:string, score:number, passage:{start:number, end:number, text:string}}[]} results  best first; text === document.slice(start, end)
+ */
+
+/**
+ * What the client signs when the bank approves (no private fields, C30). Signed twice and kept
+ * apart on the receipt: by the bank's organisational key (POST /api/sign-approval on the client
+ * origin, same-origin only, any extra key refused) and by the approver's own browser key
+ * (WebCrypto, non-extractable, proves "this browser" only).
+ * @typedef {object} ApprovalEvent
+ * @property {"approval-event"} kind
+ * @property {string} handoverId
+ * @property {{code:ItemCode, version:number, hash:string}[]} acceptedVersions
+ * @property {"accepted"} decision
+ * @property {string} decidedAt       ISO time
+ */
+
+/**
+ * Receipt signatures (added to HandoverReceipt at Gate 2): three separate signed claims.
+ * @typedef {object} ReceiptSignatures
+ * @property {SignedManifest[]} outgoing                   A submitted these versions
+ * @property {{result: DrillResult}} incoming              B's drill passed on v2 in its test environment
+ * @property {{event: ApprovalEvent, signature: Signature}} bankOrganisation
+ * @property {{event: ApprovalEvent, signature: Signature, publicKeyJwk: object}} approver
+ */
+
+/**
+ * GET /.well-known/handover-keys.json on each origin. Public, CORS *. The client trusts only
+ * the keyIds it pinned; a key listed here but not pinned fails verification.
+ * @typedef {object} HandoverKeys
+ * @property {"handover-keys"} kind
+ * @property {1} schemaVersion
+ * @property {string} label           DEMO_TRUST_LABEL
+ * @property {string} origin
+ * @property {{keyId:string, alg:"Ed25519"|"ES256", use:"evidence-manifest"|"drill-result"|"approval-event", publicKeyJwk:object, createdOn:string}[]} keys
+ */
+
+// ---------------------------------------------------------------------------------------
 // Examples (stubs for the frontend; tests compare real responses' keys with these)
 // ---------------------------------------------------------------------------------------
 
@@ -387,5 +533,40 @@ export const EXAMPLES = Object.freeze({
     provenance: { sourceOrigin: ORIGINS.outgoing, fetchedAt: "2026-12-11T10:00:00.000Z", version: 2, hash: "0".repeat(64) },
     quote: "Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes.",
     extractionMode: "recorded",
+  },
+  /** @type {DrillResult} */
+  drillResult: {
+    kind: "drill-result",
+    schemaVersion: 1,
+    label: DRILL_ENVIRONMENT,
+    code: "R-07",
+    runbookVersion: 1,
+    versionHash: "0".repeat(64),
+    ranAt: "2026-12-12T10:00:00.000Z",
+    result: "fail",
+    failure: { step: 4, op: "ASSERT_ROW_COUNT", reason: "missing_record", detail: "Row 103 is missing: the plan restores the snapshot but never replays the transaction log." },
+    log: [
+      { step: 1, op: "SELECT_BACKUP", source: { start: 120, end: 168 }, ok: true, rows: 0 },
+      { step: 2, op: "VERIFY_INTEGRITY", source: { start: 169, end: 210 }, ok: true, rows: 0 },
+      { step: 3, op: "RESTORE_SNAPSHOT", source: { start: 211, end: 262 }, ok: true, rows: 2 },
+      { step: 4, op: "ASSERT_ROW_COUNT", source: { start: 263, end: 300 }, ok: false, rows: 2 },
+    ],
+    assertions: [{ step: 4, expected: 3, actual: 2, pass: false }],
+    evidenceRequest: { kind: "evidence-request", code: "R-07", runbookVersion: 1, versionHash: "0".repeat(64), need: "Procedure for transaction-log replay after snapshot restore", failedOp: "ASSERT_ROW_COUNT" },
+    signature: { alg: "Ed25519", keyId: "incoming-drill-2026-12", signedAt: "2026-12-12T10:00:00.000Z", payloadHash: "0".repeat(64), value: "base64url..." },
+  },
+  /** @type {EvidenceSearchResult} */
+  evidenceSearch: {
+    label: "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+    query: "transaction log replay after snapshot restore",
+    results: [{ docId: "INC-2026-041", version: null, docHash: "0".repeat(64), score: 0.82, passage: { start: 410, end: 512, text: "After the snapshot restore, replay the WAL from the archive before reopening the database." } }],
+  },
+  /** @type {HandoverKeys} */
+  handoverKeys: {
+    kind: "handover-keys",
+    schemaVersion: 1,
+    label: DEMO_TRUST_LABEL,
+    origin: ORIGINS.incoming,
+    keys: [{ keyId: "incoming-drill-2026-12", alg: "Ed25519", use: "drill-result", publicKeyJwk: { kty: "OKP", crv: "Ed25519", x: "base64url..." }, createdOn: "2026-12-12" }],
   },
 });
