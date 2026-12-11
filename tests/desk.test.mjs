@@ -306,6 +306,15 @@ test("receipt: verifies offline; every changed value fails with a reason; whites
     assert.equal(out.ok, false, `changing ${path.join(".")} was not detected`);
     assert.ok(out.checks.filter((c) => !c.ok).every((c) => c.reason.length > 10));
   }
+  // An ADDED key anywhere (every object node) must fail too, not only a changed value.
+  const objectPaths = (value, at = []) => (value !== null && typeof value === "object" && !Array.isArray(value)
+    ? [at, ...Object.entries(value).flatMap(([k, v]) => objectPaths(v, [...at, k]))]
+    : Array.isArray(value) ? value.flatMap((v, i) => objectPaths(v, [...at, i])) : []);
+  for (const at of objectPaths(receipt)) {
+    const copy = structuredClone(receipt);
+    at.reduce((node, key) => node[key], copy).note = "approved by the CEO";
+    assert.equal((await verifyReceipt(copy, RECEIPT_PINS)).ok, false, `a key added at ${at.join(".") || "(top)"} was not detected`);
+  }
 });
 
 test("receipt: a swapped or unpinned key and a v1 hash in place of v2 fail with named reasons", async () => {

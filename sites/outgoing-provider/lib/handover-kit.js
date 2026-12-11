@@ -303,6 +303,8 @@ export async function jwkThumbprint(jwk) {
 // ---------------------------------------------------------------------------------------
 
 const short = (hash) => `${String(hash).slice(0, 12)}...`;
+// The approval blocks sit outside receiptHash, so their signature objects may hold nothing extra.
+const SIGNATURE_KEYS = ["alg", "keyId", "signedAt", "payloadHash", "value"];
 const versionsOf = (list) => (Array.isArray(list) ? list : []).map(({ code, version, hash }) => ({ code, version, hash }));
 
 /**
@@ -395,8 +397,8 @@ export async function verifyReceipt(receipt, pins) {
 
     const bank = signatures.bankOrganisation;
     const event = bank?.event;
-    if (!exactKeys(bank, ["event", "signature"]) || !exactKeys(event, ["kind", "handoverId", "acceptedVersions", "decision", "decidedAt", "receiptHash", "approverKeyId"])) {
-      add("bank signature", false, "The bank's approval block is not {event, signature} with an ApprovalEvent.");
+    if (!exactKeys(bank, ["event", "signature"]) || !exactKeys(bank.signature, SIGNATURE_KEYS) || !exactKeys(event, ["kind", "handoverId", "acceptedVersions", "decision", "decidedAt", "receiptHash", "approverKeyId"])) {
+      add("bank signature", false, "The bank's approval block is not {event, signature} with an ApprovalEvent and a plain signature.");
       return done();
     }
     const bankSig = await verifyPayload(pins?.bank, event, bank.signature);
@@ -416,8 +418,8 @@ export async function verifyReceipt(receipt, pins) {
     const approver = signatures.approver;
     const jwk = approver?.publicKeyJwk;
     const jwkKeys = jwk?.kty === "EC" ? ["kty", "crv", "x", "y"] : ["kty", "crv", "x"];
-    if (!exactKeys(approver, ["event", "signature", "publicKeyJwk", "label"]) || !exactKeys(jwk, jwkKeys)) {
-      add("approver key", false, "The approver block is not {event, signature, publicKeyJwk, label} with a public key only.");
+    if (!exactKeys(approver, ["event", "signature", "publicKeyJwk", "label"]) || !exactKeys(approver.signature, SIGNATURE_KEYS) || !exactKeys(jwk, jwkKeys)) {
+      add("approver key", false, "The approver block is not {event, signature, publicKeyJwk, label} with a plain signature and a public key only.");
       return done();
     }
     const keyId = `approver-${await jwkThumbprint(jwk)}`;

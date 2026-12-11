@@ -215,7 +215,16 @@ async function receiptChecks(receipt) {
   for (const p of paths) {
     if ((await verifyReceipt(flipLeaf(receipt, p), RECEIPT_PINS)).ok) missed.push(p.join("."));
   }
-  verdict("R5 every value of the receipt, changed once, fails verification", missed.length === 0, `${paths.length} leaves; undetected: ${missed.join(", ") || "none"}`);
+  // And a key ADDED at every object node.
+  const nodes = (value, at = []) => (Array.isArray(value) ? value.flatMap((v, i) => nodes(v, [...at, i]))
+    : value !== null && typeof value === "object" ? [at, ...Object.entries(value).flatMap(([k, v]) => nodes(v, [...at, k]))] : []);
+  const objects = nodes(receipt);
+  for (const at of objects) {
+    const copy = structuredClone(receipt);
+    at.reduce((node, key) => node[key], copy).note = "approved by the CEO";
+    if ((await verifyReceipt(copy, RECEIPT_PINS)).ok) missed.push(`+key at ${at.join(".") || "(top)"}`);
+  }
+  verdict("R5 every value of the receipt changed once, and a key added at every object, fails verification", missed.length === 0, `${paths.length} leaves, ${objects.length} objects; undetected: ${missed.join(", ") || "none"}`);
 }
 
 // ---------------------------------------------------------------- B and C. idle stall
