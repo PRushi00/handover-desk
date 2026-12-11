@@ -14,7 +14,7 @@
 // This module is loaded by the write window in the browser too, so nothing here may touch
 // process, Node built-ins or Blob at import time. Blob is imported inside the functions.
 
-import { DEMO_LABEL, getVersion } from "./evidence.js";
+import { DEMO_LABEL, EVIDENCE, getVersion } from "./evidence.js";
 
 export { DEMO_LABEL };
 
@@ -91,6 +91,32 @@ export async function getRunbook(reference) {
     reference: published ? reference : null,
     ...(await getVersion("backup-restore", version)),
   };
+}
+
+/**
+ * The evidence a caller may read (contract: EvidenceSet / EvidenceVersion). Version 1 of
+ * every item is public. A later version is served only under the reference the provider
+ * published it for, so one visitor's publish never changes what another visitor reads.
+ *
+ * :param query: {id?, version?, reference?}, already format-checked by the handler.
+ * :return: {status, body}: 200 EvidenceSet or EvidenceVersion, or 404 {ok: false, reason}.
+ */
+export async function getEvidence({ id, version, reference } = {}) {
+  const request = reference ? (await loadState()).requests[reference] : undefined;
+  const published = request && request.status === "published" ? request : undefined;
+  const current = (itemId) => (published?.itemId === itemId ? (published.publishedVersion ?? 2) : 1);
+  const serve = async (itemId, number) => ({ label: DEMO_LABEL, reference: number > 1 ? reference : null, ...(await getVersion(itemId, number)) });
+  if (id === undefined) {
+    const items = [];
+    for (const item of EVIDENCE) {
+      items.push(await serve(item.id, current(item.id)));
+    }
+    return { status: 200, body: { label: DEMO_LABEL, reference: published ? reference : null, items } };
+  }
+  if (!(await getVersion(id, version)) || version > current(id)) {
+    return { status: 404, body: { ok: false, reason: version > 1 ? `Version ${version} of ${id} is not published for this reference.` : `No version ${version} of ${id}.`, field: "version" } };
+  }
+  return { status: 200, body: await serve(id, version) };
 }
 
 /**
