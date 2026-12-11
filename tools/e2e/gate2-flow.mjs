@@ -404,7 +404,7 @@ async function main() {
     const opDialogs = [];
     provider.on("dialog", async (d) => { opDialogs.push(d.message()); await d.accept(); });
     await provider.goto(`${OUTGOING}/`);
-    const publish = provider.getByRole("button", { name: `Publish runbook v2 for ${reference}` });
+    const publish = provider.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${reference}`) });
     await publish.waitFor({ timeout: 30000 });
     await publish.click();
     await provider.getByText(`Published version 2 for ${reference}.`).waitFor({ timeout: 30000 });

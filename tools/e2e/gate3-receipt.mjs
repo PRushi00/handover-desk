@@ -138,7 +138,7 @@ async function partA() {
     const provider = await context.newPage();
     provider.on("dialog", (d) => d.accept());
     await provider.goto(`${OUTGOING}/`);
-    await provider.getByRole("button", { name: `Publish runbook v2 for ${sent.reference}` }).click();
+    await provider.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${sent.reference}`) }).click();
     await provider.getByText(`Published version 2 for ${sent.reference}.`).waitFor({ timeout: 30000 });
     await provider.close();
     const v2 = await keyless(page, "readPublished", sent.reference);
