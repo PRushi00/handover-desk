@@ -1,0 +1,391 @@
+// Handover Desk API contract: the shapes every site sends and receives, plus the few
+// constants and functions both sides must share. Plain JS with JSDoc types (no TS build).
+//
+// SOURCE OF TRUTH: contract/handover-contract.js. Each site deploys from its own folder, so
+// `node tools/sync-contract.mjs` copies this file to sites/<site>/lib/handover-contract.js,
+// and `node tools/check-site.mjs` fails when a copy differs. Edit this file only.
+// The prose version is the "API contract" section of requirements-and-notes.md; change both
+// in the same commit.
+//
+// Browser-safe and Node-safe: no imports, no process, no DOM.
+// Synthetic demo data only (organiser rule C23).
+
+// ---------------------------------------------------------------------------------------
+// Origins and callers
+// ---------------------------------------------------------------------------------------
+
+/** Public origins, one site each. */
+export const ORIGINS = Object.freeze({
+  client: "https://handover-client-desk.vercel.app",
+  outgoing: "https://handover-outgoing-provider.vercel.app",
+  incoming: "https://handover-incoming-provider.vercel.app",
+});
+
+/** Local dev origins (Dev loop): client on 127.0.0.1, providers on localhost. */
+export const LOCAL_ORIGINS = Object.freeze({
+  client: "http://127.0.0.1:8080",
+  outgoing: "http://localhost:8081",
+  incoming: "http://localhost:8082",
+});
+
+/** The only origins a provider's plain read endpoints answer with CORS. Writes stay same-origin. */
+export const CLIENT_ORIGINS = Object.freeze([ORIGINS.client, LOCAL_ORIGINS.client]);
+
+/**
+ * The CORS origin to echo for a provider read, or null when the caller is not the client desk.
+ *
+ * :param origin: The request's Origin header, or undefined.
+ * :return: The same origin when allowed, else null.
+ */
+export function allowedCaller(origin) {
+  return CLIENT_ORIGINS.includes(origin) ? origin : null;
+}
+
+// ---------------------------------------------------------------------------------------
+// Evidence set (ids, codes, criticality). The data itself is in outgoing lib/evidence.js.
+// ---------------------------------------------------------------------------------------
+
+/** @typedef {"backup-restore"|"payment-failover"|"identity-recovery"|"access-removal"|"credential-rotation"|"incident-register"} ItemId */
+/** @typedef {"R-07"|"R-03"|"R-11"|"REC-01"|"REC-02"|"REC-03"} ItemCode */
+/** @typedef {"runbook"|"record"} ItemKind */
+
+/** The six required items, in display order. critical: must reach Verified. */
+export const ITEMS = Object.freeze([
+  { id: "backup-restore", code: "R-07", kind: "runbook", critical: true },
+  { id: "payment-failover", code: "R-03", kind: "runbook", critical: true },
+  { id: "identity-recovery", code: "R-11", kind: "runbook", critical: true },
+  { id: "access-removal", code: "REC-01", kind: "record", critical: true },
+  { id: "credential-rotation", code: "REC-02", kind: "record", critical: false },
+  { id: "incident-register", code: "REC-03", kind: "record", critical: false },
+].map(Object.freeze));
+
+export const ITEM_IDS = Object.freeze(ITEMS.map((item) => item.id));
+export const RUNBOOK_CODES = Object.freeze(ITEMS.filter((item) => item.kind === "runbook").map((item) => item.code));
+
+/** Trust labels, weakest first. */
+export const STATUS = Object.freeze({ CLAIM: "Claim", EVIDENCE: "Evidence", VERIFIED: "Verified" });
+/** @typedef {"Claim"|"Evidence"|"Verified"} TrustStatus */
+
+// ---------------------------------------------------------------------------------------
+// Fixed wording
+// ---------------------------------------------------------------------------------------
+
+export const LIMITS_LINE = "Evidence check, not an audit; not a compliance statement; quotes checked verbatim; test runs are simulated demo data.";
+export const RECORDED_EXTRACTION_LABEL = "Recorded extraction (no key used)";
+/** Client fields that never enter a prompt, URL, peer request, trace or model-facing result (C30). */
+export const PRIVATE_FIELDS = Object.freeze(["cutoverDate", "acceptanceRules", "exitTerms", "accessLog"]);
+/** localStorage key of the client's handover (never sent anywhere). */
+export const STORAGE_KEY = "handover-desk:v1";
+
+// ---------------------------------------------------------------------------------------
+// Hash rule (Data model): lowercase hex SHA-256 of canonicalJson(versionObject), UTF-8.
+// versionObject = the served EvidenceVersion minus {label, reference, hash}.
+// A hash shows integrity (the text was not changed), not authenticity (who published it).
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Canonical JSON: object keys sorted recursively, no whitespace.
+ *
+ * :param value: A JSON-compatible value.
+ * :return: The canonical string.
+ */
+export function canonicalJson(value) {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(",")}]`;
+  }
+  return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
+}
+
+/**
+ * SHA-256 of a string as lowercase hex (Web Crypto: browsers and Node 22).
+ *
+ * :param text: The text.
+ * :return: The hex digest.
+ */
+export async function sha256Hex(text) {
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * The hash of a served version: drops label, reference and hash, then hashes the rest.
+ *
+ * :param served: An EvidenceVersion, or a bare versionObject.
+ * :return: The hex digest.
+ */
+export function hashVersion(served) {
+  const { label, reference, hash, ...versionObject } = served;
+  return sha256Hex(canonicalJson(versionObject));
+}
+
+// ---------------------------------------------------------------------------------------
+// OUTGOING PROVIDER (https://handover-outgoing-provider.vercel.app)
+// ---------------------------------------------------------------------------------------
+
+/**
+ * One entry inside a version. A runbook has lastTestedOn; a record has recordedOn.
+ * @typedef {object} EvidenceEntry
+ * @property {ItemId} id
+ * @property {string} title
+ * @property {string} owner          The provider's stated owner ("To be confirmed" counts as not named).
+ * @property {string} [lastTestedOn] YYYY-MM-DD, runbooks
+ * @property {string} [recordedOn]   YYYY-MM-DD, records
+ * @property {string} quote          Must appear verbatim in `document`.
+ */
+
+/**
+ * One published version of one item, as served.
+ * GET /api/evidence?id=<ItemId>&version=<n>[&reference=REQ-XXXXXX]
+ * @typedef {object} EvidenceVersion
+ * @property {string} label           Demo label (C23).
+ * @property {string|null} reference  The published request this version was read under, else null.
+ * @property {ItemCode} code
+ * @property {number} version         1..n
+ * @property {string} publishedOn     YYYY-MM-DD
+ * @property {string} document        The provider's evidence text: the ONLY text a model may read.
+ * @property {EvidenceEntry[]} items  Exactly one entry in the demo.
+ * @property {string} hash            hashVersion(this), 64 lowercase hex.
+ */
+
+/**
+ * GET /api/evidence[?reference=REQ-XXXXXX]: the current version of every item for this caller.
+ * R-07 is v2 only under a reference the provider has published; otherwise v1.
+ * @typedef {object} EvidenceSet
+ * @property {string} label
+ * @property {string|null} reference
+ * @property {EvidenceVersion[]} items  Six, in ITEMS order.
+ */
+
+/**
+ * GET /api/runbook[?reference=REQ-XXXXXX] (day-1 endpoint, kept): R-07 only, as an
+ * EvidenceVersion. v2 when the reference is published, else v1.
+ * @typedef {EvidenceVersion} RunbookRead
+ */
+
+/**
+ * POST /api/requests {itemId, note} -> 201 {ok:true, reference} | 400 {ok:false, reason}
+ *   | 403 cross-origin. Same-origin only: the provider's write window posts it after the
+ *   visitor confirms there. itemId: "backup-restore" only. note: up to 200 characters.
+ * GET /api/requests -> {requests: CorrectionRequest[]} (newest first; synthetic).
+ * @typedef {object} CorrectionRequest
+ * @property {string} reference       REQ-[0-9A-F]{6}
+ * @property {ItemId} itemId
+ * @property {string} note
+ * @property {"open"|"published"} status
+ * @property {string} createdOn       YYYY-MM-DD
+ * @property {number} [publishedVersion]
+ * @property {string} [publishedHash]
+ */
+
+/**
+ * POST /api/publish {reference} -> 200 PublishResult | 400 {ok:false, reason} | 403.
+ * Same-origin only: the provider's operator presses the page's own button. In the demo the
+ * visitor plays the operator on the provider's page. Not an agent tool on any site.
+ * @typedef {object} PublishResult
+ * @property {true} ok
+ * @property {number} version
+ * @property {string} hash
+ * @property {string} reference
+ */
+
+// ---------------------------------------------------------------------------------------
+// INCOMING PROVIDER (https://handover-incoming-provider.vercel.app)
+// ---------------------------------------------------------------------------------------
+
+/**
+ * The incoming provider's own test of one runbook version, bound to that version's hash.
+ * GET /api/test-run?code=<R-07|R-03|R-11>&version=<n>[&versionHash=<hex>]
+ *   200 TestRun | 400 bad input | 404 no run for that code and version
+ *   | 409 versionHash given and not the hash this run tested (the run does not count).
+ * CORS: only CLIENT_ORIGINS. Bridge action get_test_run returns the same shape.
+ * @typedef {object} TestRun
+ * @property {string} label
+ * @property {ItemCode} code
+ * @property {number} runbookVersion
+ * @property {string} versionHash     Hash of the exact EvidenceVersion tested.
+ * @property {string} testedOn        YYYY-MM-DD
+ * @property {"pass"|"fail"} result
+ * @property {string|null} failedStep  e.g. "Recovery completion"; null on pass.
+ * @property {string} detail
+ */
+
+/**
+ * Every refusal, on every site and action: returned, never thrown (a throw reads as
+ * outcome "unknown, do not retry" in the runtime).
+ * @typedef {object} Refusal
+ * @property {false} ok
+ * @property {string} reason
+ * @property {string} [field]
+ */
+
+// ---------------------------------------------------------------------------------------
+// CLIENT DESK (https://handover-client-desk.vercel.app): browser only, no server
+// ---------------------------------------------------------------------------------------
+
+/**
+ * The model's structured reading of ONE EvidenceVersion.document (or the recorded one).
+ * Code then checks it against the fetched document; the model never decides the status.
+ * @typedef {object} Extraction
+ * @property {ItemId} id
+ * @property {number} version
+ * @property {string} last_tested    YYYY-MM-DD: the test date (runbook) or record date (record).
+ * @property {string} owner          The owner as the document names it.
+ * @property {"tested"|"recorded"|"stated"} status  What the document says happened (informational).
+ * @property {string} source_quote   One sentence copied exactly from the document.
+ */
+
+/**
+ * One deterministic check. `reason` never contains a private value (no cutover date, no
+ * day limit, no access-log text).
+ * @typedef {object} Check
+ * @property {"integrity"|"matchesVersion"|"quoteVerbatim"|"dateValid"|"dateInSource"|"recent"|"beforeCutover"|"ownerNamed"|"independentTest"|"clientRecord"} name
+ * @property {boolean} pass
+ * @property {string} reason
+ */
+
+/**
+ * Where an item's evidence came from.
+ * @typedef {object} Provenance
+ * @property {string} sourceOrigin   The origin the document was fetched from.
+ * @property {string} fetchedAt      ISO time.
+ * @property {number} version
+ * @property {string} hash           Recomputed by the client from the payload.
+ */
+
+/**
+ * The client's result for one item (model-facing and UI). Code decides `status`.
+ * Claim: no checkable, dated, owned quote. Evidence: quote verbatim + valid, grounded,
+ * recent date + owner named. Verified: Evidence + an independent second source (the
+ * incoming provider's passing test bound to this exact hash, or for access-removal a
+ * client access-log entry dated on or after the record that confirms it).
+ * passes: critical -> Verified; non-critical -> Evidence or Verified, or a named exception.
+ * @typedef {object} ItemResult
+ * @property {ItemId} id
+ * @property {ItemCode} code
+ * @property {boolean} critical
+ * @property {number} version
+ * @property {string} hash
+ * @property {TrustStatus} status
+ * @property {boolean} passes
+ * @property {boolean} needsException  true when non-critical and at Claim with no exception yet
+ * @property {Check[]} checks
+ * @property {Pick<TestRun,"result"|"failedStep"|"versionHash"|"testedOn"|"runbookVersion">|null} testRun
+ * @property {Provenance} provenance
+ * @property {string} quote           The checked source_quote.
+ * @property {"model"|"recorded"} extractionMode
+ */
+
+/**
+ * A non-critical item accepted at Claim by the client, with a confirm. On the receipt.
+ * @typedef {object} HandoverException
+ * @property {ItemId} id
+ * @property {ItemCode} code
+ * @property {string} reason        The client's words, 1..200 characters.
+ * @property {string} confirmedAt   ISO time.
+ */
+
+/**
+ * localStorage[STORAGE_KEY]. Never sent. `private` never enters a prompt, URL, peer
+ * request, trace or model-facing result (C30).
+ * @typedef {object} ClientHandover
+ * @property {string} handoverId     HD-YYYYMMDD-XXXX
+ * @property {string} bank
+ * @property {string} service
+ * @property {{name:string, origin:string}} outgoing
+ * @property {{name:string, origin:string}} incoming
+ * @property {{id:ItemId, code:ItemCode, critical:boolean}[]} requiredItems
+ * @property {{cutoverDate:string, acceptanceRules:{maxTestAgeDays:number, criticalNeedsVerified:boolean}, exitTerms:string, accessLog:{date:string, entry:string, confirms?:ItemId}[]}} private
+ * @property {Record<string, EvidenceVersion & {fetchedAt:string, sourceOrigin:string}>} fetched  keyed "<code>@v<version>"
+ * @property {Record<string, ItemResult>} results  keyed by ItemId (latest check)
+ * @property {Record<string, ItemResult[]>} history keyed by ItemId (earlier checks, for the diff)
+ * @property {HandoverException[]} exceptions
+ * @property {ProviderResponse[]} providerResponses
+ * @property {Receipt|null} receipt  set once by approve; approve is refused after that
+ */
+
+/**
+ * What a provider did in answer to the client.
+ * @typedef {object} ProviderResponse
+ * @property {string} origin
+ * @property {"correction-request"|"published-version"} kind
+ * @property {string} reference
+ * @property {ItemId} itemId
+ * @property {number} [version]
+ * @property {string} [hash]
+ * @property {string} at            ISO time
+ */
+
+/**
+ * The Handover Receipt (JSON export; the page prints the same data).
+ * @typedef {object} Receipt
+ * @property {"handover-receipt"} kind
+ * @property {1} schemaVersion
+ * @property {string} label           Demo label.
+ * @property {string} handoverId
+ * @property {string} service
+ * @property {{client:string, outgoing:{name:string, origin:string}, incoming:{name:string, origin:string}}} organisations
+ * @property {{outcome:"accepted", decidedAt:string, by:"client, confirmed in the browser"}} decision
+ * @property {{id:ItemId, code:ItemCode, version:number, hash:string}[]} acceptedVersions
+ * @property {{id:ItemId, code:ItemCode, critical:boolean, status:TrustStatus, version:number, hash:string, quote:string, sourceOrigin:string, fetchedAt:string, testRun:(TestRun & {sourceOrigin:string})|null, exception:string|null}[]} items
+ * @property {{code:ItemCode, from:{version:number, hash:string, quote:string, testResult:string|null, failedStep:string|null}, to:{version:number, hash:string, quote:string, testResult:string|null, failedStep:string|null}}[]} diff
+ * @property {HandoverException[]} exceptions
+ * @property {ProviderResponse[]} providerResponses
+ * @property {{mode:"model"|"recorded"|"mixed", label:string|null}} extraction
+ * @property {string[]} privateFieldsNotSent  PRIVATE_FIELDS (names only, never values)
+ * @property {string} limits          LIMITS_LINE
+ */
+
+/**
+ * approve_handover arguments (irreversible, confirm first, C38). The dialog shows them.
+ * Refused unless every required item passes, and every hash equals the checked one.
+ * @typedef {object} ApproveArgs
+ * @property {{code:ItemCode, version:number, hash:string}[]} acceptedVersions  all six
+ */
+
+// ---------------------------------------------------------------------------------------
+// Examples (stubs for the frontend; tests compare real responses' keys with these)
+// ---------------------------------------------------------------------------------------
+
+export const EXAMPLES = Object.freeze({
+  /** @type {TestRun} */
+  testRun: {
+    label: "Simulated demo data for the Handover Desk scenario. Not a real test record.",
+    code: "R-07",
+    runbookVersion: 1,
+    versionHash: "0".repeat(64),
+    testedOn: "2026-12-08",
+    result: "fail",
+    failedStep: "Recovery completion",
+    detail: "The runbook does not state the time by which recovery must finish.",
+  },
+  /** @type {EvidenceVersion} */
+  evidenceVersion: {
+    label: "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+    reference: null,
+    code: "R-07",
+    version: 1,
+    publishedOn: "2025-10-02",
+    document: "Backup restore runbook (R-07), version 1. ...",
+    items: [{ id: "backup-restore", title: "Backup restore runbook", owner: "Outgoing service lead (demo)", lastTestedOn: "2025-10-14", quote: "Restore tested on the staging copy; a full restore takes about 4 hours." }],
+    hash: "0".repeat(64),
+  },
+  /** @type {ItemResult} */
+  itemResult: {
+    id: "backup-restore",
+    code: "R-07",
+    critical: true,
+    version: 2,
+    hash: "0".repeat(64),
+    status: "Verified",
+    passes: true,
+    needsException: false,
+    checks: [{ name: "independentTest", pass: true, reason: "The incoming provider's test passed on this exact version." }],
+    testRun: { result: "pass", failedStep: null, versionHash: "0".repeat(64), testedOn: "2026-12-10", runbookVersion: 2 },
+    provenance: { sourceOrigin: ORIGINS.outgoing, fetchedAt: "2026-12-11T10:00:00.000Z", version: 2, hash: "0".repeat(64) },
+    quote: "Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes.",
+    extractionMode: "recorded",
+  },
+});

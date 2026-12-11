@@ -28,9 +28,15 @@ const SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
 ];
 
+const contract = readFileSync(path.join(root, "contract", "handover-contract.js"), "utf8");
+
 for (const site of readdirSync(sitesDir)) {
   const dir = path.join(sitesDir, site);
   if (!existsSync(path.join(dir, "agent-manifest.json"))) continue;
+  const copy = path.join(dir, "lib", "handover-contract.js");
+  if (!existsSync(copy) || readFileSync(copy, "utf8") !== contract) {
+    problems.push(`${site}: lib/handover-contract.js differs from contract/handover-contract.js. Run node tools/sync-contract.mjs.`);
+  }
   const manifest = JSON.parse(readFileSync(path.join(dir, "agent-manifest.json"), "utf8"));
   const agentTools = manifest.actions?.agentTools || [];
   const actionsFile = path.join(dir, "actions.json");
