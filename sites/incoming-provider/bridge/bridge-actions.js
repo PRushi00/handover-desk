@@ -6,6 +6,7 @@ class BridgeActions {
   // Exact origins, with the port, of the sites allowed to call this read.
   static CALLERS = [
     "http://127.0.0.1:8080",
+    "https://handover-client-desk.vercel.app",
   ];
 
   static registerActions(actions) {

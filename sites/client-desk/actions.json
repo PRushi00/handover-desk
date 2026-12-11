@@ -16,7 +16,7 @@
   "partnerCalls": [
     {
       "tool": "outgoing_handover_network",
-      "url": "http://localhost:8081/outgoing_handover_network",
+      "url": "https://handover-outgoing-provider.vercel.app/outgoing_handover_network",
       "consent": "a card before each contact, showing the host and the request text"
     }
   ]

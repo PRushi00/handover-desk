@@ -5,7 +5,7 @@ import { readJson, sameOrigin } from "../lib/http.js";
 
 export default async function handler(req, res) {
   if (req.method === "GET") {
-    res.status(200).json({ requests: listRequests() });
+    res.status(200).json({ requests: await listRequests() });
     return;
   }
   if (req.method !== "POST") {
@@ -23,6 +23,6 @@ export default async function handler(req, res) {
     res.status(400).json({ ok: false, reason: error.message });
     return;
   }
-  const result = createRequest({ itemId: body.itemId, note: body.note });
+  const result = await createRequest({ itemId: body.itemId, note: body.note });
   res.status(result.ok ? 201 : 400).json(result);
 }

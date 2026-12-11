@@ -12,6 +12,7 @@ export class WriteWindow {
   // Exact origins allowed to make this request. Never "*".
   static CALLERS = [
     "http://127.0.0.1:8080",
+    "https://handover-client-desk.vercel.app",
   ];
 
   static SITE_NAME = "Outgoing provider (demo)";

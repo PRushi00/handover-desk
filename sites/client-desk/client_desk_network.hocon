@@ -21,7 +21,7 @@
 
     # The name the consent card shows for each partner network, keyed by its exact URL.
     "link_labels": {
-        "http://localhost:8081/outgoing_handover_network": "Outgoing provider (demo)"
+        "https://handover-outgoing-provider.vercel.app/outgoing_handover_network": "Outgoing provider (demo)"
     },
 
     # The model to use when the visitor picks none in their settings.
@@ -91,7 +91,7 @@ How to work:
 {cruse_rules}
 """,
             "tools": [
-                "http://localhost:8081/outgoing_handover_network"
+                "https://handover-outgoing-provider.vercel.app/outgoing_handover_network"
             ]
         }
     ]

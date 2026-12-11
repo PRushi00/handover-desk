@@ -7,3 +7,4 @@ node_modules/
 *.pid
 .tmp/
 tools/.tmp*
+.vercel/

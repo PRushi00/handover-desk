@@ -3,5 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Outgoing IT provider site for Handover Desk. Synthetic demo data only."
+  "description": "Outgoing IT provider site for Handover Desk. Synthetic demo data only.",
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
 }

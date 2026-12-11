@@ -20,6 +20,6 @@ export default async function handler(req, res) {
     res.status(400).json({ ok: false, reason: error.message });
     return;
   }
-  const result = publish(String(body.reference ?? ""));
+  const result = await publish(String(body.reference ?? ""));
   res.status(result.ok ? 200 : 400).json(result);
 }

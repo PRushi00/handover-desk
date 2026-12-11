@@ -3,9 +3,13 @@
 // Synthetic demo data, labelled as such (organiser rule C23). Every value here is invented
 // for the Handover Desk scenario. Nothing is a real provider record.
 //
-// State is kept in memory. That is enough for the local proof, and it is lost when the
-// process restarts. A public deploy on Vercel needs durable storage (Vercel Blob, Edge
-// Config or a Marketplace store), recorded in the Dev loop section of the notes.
+// Storage (step 4 of the scenario: the provider changes its evidence after another origin's
+// request, and the state must outlive one serverless invocation):
+//   - On Vercel: ONE private Vercel Blob object, state.json, in the store connected to this
+//     project. The connection injects BLOB_STORE_ID; the SDK signs in with the function OIDC token. No secret is read here.
+//   - Local dev and the proof: no token, so the state lives in process memory. It is lost on
+//     restart, which is fine for a local run.
+// The choice (Blob, not Neon) and why are recorded in the Dev loop section of the notes.
 
 export const DEMO_LABEL = "Simulated demo data for the Handover Desk scenario. Not a real provider record.";
 
@@ -46,9 +50,49 @@ const RUNBOOK_V2 = {
   ],
 };
 
-const state = globalThis.__handoverOutgoing ??= {
-  requests: new Map(),
-};
+const BLOB_PATH = "handover-outgoing/state.json";
+const LOCAL = (globalThis.__handoverOutgoing ??= { doc: null });
+
+function useBlob() {
+  return Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+/**
+ * Load the provider's state: {requests: {REF: {...}}}.
+ *
+ * :return: The state object. An empty one when nothing is stored yet.
+ */
+async function loadState() {
+  if (!useBlob()) {
+    return LOCAL.doc ?? { requests: {} };
+  }
+  const { get } = await import("@vercel/blob");
+  // useCache false: read the latest write, not a cached copy from before a publish.
+  const result = await get(BLOB_PATH, { access: "private", useCache: false });
+  if (!result || result.statusCode !== 200) {
+    return { requests: {} };
+  }
+  return JSON.parse(await new Response(result.stream).text());
+}
+
+/**
+ * Save the provider's state.
+ *
+ * :param doc: The whole state object.
+ */
+async function saveState(doc) {
+  if (!useBlob()) {
+    LOCAL.doc = doc;
+    return;
+  }
+  const { put } = await import("@vercel/blob");
+  await put(BLOB_PATH, JSON.stringify(doc), {
+    access: "private",
+    allowOverwrite: true,
+    contentType: "application/json",
+    cacheControlMaxAge: 0,
+  });
+}
 
 /**
  * The runbook a caller gets. Without a reference, or with one that has not been published,
@@ -58,9 +102,10 @@ const state = globalThis.__handoverOutgoing ??= {
  * :param reference: The request reference from the write, such as REQ-A1B2C3, or undefined.
  * :return: The runbook data, with the reference it was read under.
  */
-export function getRunbook(reference) {
-  const request = reference ? state.requests.get(reference) : undefined;
-  const published = request && request.status === "published";
+export async function getRunbook(reference) {
+  const state = await loadState();
+  const request = reference ? state.requests[reference] : undefined;
+  const published = Boolean(request && request.status === "published");
   return {
     label: DEMO_LABEL,
     reference: published ? reference : null,
@@ -75,19 +120,24 @@ export function getRunbook(reference) {
  * :param request: {itemId, note}, already validated by the caller.
  * :return: {ok: true, reference} or {ok: false, reason}.
  */
-export function createRequest(request) {
+export async function createRequest(request) {
   if (!Object.hasOwn(ITEMS, request.itemId)) {
     return { ok: false, reason: `Unknown item "${request.itemId}". Known items: ${Object.keys(ITEMS).join(", ")}.` };
   }
+  const state = await loadState();
   const note = String(request.note ?? "").slice(0, 200);
-  const reference = `REQ-${randomHex(6)}`;
-  state.requests.set(reference, {
+  let reference = `REQ-${randomHex(6)}`;
+  while (state.requests[reference]) {
+    reference = `REQ-${randomHex(6)}`;
+  }
+  state.requests[reference] = {
     reference,
     itemId: request.itemId,
     note,
     status: "open",
     createdOn: new Date().toISOString().slice(0, 10),
-  });
+  };
+  await saveState(state);
   return { ok: true, reference };
 }
 
@@ -96,8 +146,11 @@ export function createRequest(request) {
  *
  * :return: The requests, newest first.
  */
-export function listRequests() {
-  return [...state.requests.values()].reverse().map((request) => ({ ...request }));
+export async function listRequests() {
+  const state = await loadState();
+  return Object.values(state.requests)
+    .reverse()
+    .map((request) => ({ ...request }));
 }
 
 /**
@@ -106,8 +159,9 @@ export function listRequests() {
  * :param reference: The request's reference.
  * :return: {ok: true, version} or {ok: false, reason}.
  */
-export function publish(reference) {
-  const request = state.requests.get(reference);
+export async function publish(reference) {
+  const state = await loadState();
+  const request = state.requests[reference];
   if (!request) {
     return { ok: false, reason: `No request ${reference}.` };
   }
@@ -115,6 +169,7 @@ export function publish(reference) {
     return { ok: false, reason: `${reference} is already published.` };
   }
   request.status = "published";
+  await saveState(state);
   return { ok: true, version: RUNBOOK_V2.version, reference };
 }
 

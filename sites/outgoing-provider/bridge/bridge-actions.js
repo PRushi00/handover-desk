@@ -9,6 +9,7 @@ class BridgeActions {
   // for the write. The client desk runs on 127.0.0.1:8080 in the local proof.
   static CALLERS = [
     "http://127.0.0.1:8080",
+    "https://handover-client-desk.vercel.app",
     
   ];
 

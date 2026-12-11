@@ -18,8 +18,9 @@ const EVIDENCE = path.join(here, "..", ".tmp", "evidence");
 const MOCK_LOG = path.join(here, "..", ".tmp", "mock-router-calls.jsonl");
 mkdirSync(EVIDENCE, { recursive: true });
 const PROFILE = path.join(os.homedir(), ".claude", "hackathon-browser-profile");
-const CLIENT = "http://127.0.0.1:8080/";
-const PROVIDER = "http://localhost:8081/";
+// Defaults are the local run. The public run sets CLIENT_URL and PROVIDER_URL to the Vercel URLs.
+const CLIENT = process.env.CLIENT_URL || "http://127.0.0.1:8080/";
+const PROVIDER = process.env.PROVIDER_URL || "http://localhost:8081/";
 
 const steps = [];
 function step(name, ok, detail = "") {
@@ -38,31 +39,13 @@ async function waitText(page, text, timeout = 90000) {
 
 async function openSettingsAndSave(page) {
   await page.getByText("AI model settings", { exact: false }).first().click();
-  await page.getByText("Advanced settings (optional)").first().click();
-  const providerUrl = page.locator("input").filter({ has: page.locator("xpath=.") });
-  // Provider URL field: the text box whose current value is the default Otari URL.
-  const boxes = page.locator("input[type=text], input:not([type])");
-  const count = await boxes.count();
-  let urlBox = null;
-  for (let i = 0; i < count; i++) {
-    const value = await boxes.nth(i).inputValue();
-    if (value === "https://api.otari.ai/api/v1") {
-      urlBox = boxes.nth(i);
-      break;
-    }
-  }
-  if (!urlBox) {
-    throw new Error("Provider URL field not found");
-  }
-  await urlBox.fill("http://127.0.0.1:9999/v1");
-  const modelBox = page.getByPlaceholder("Uses this site's model");
-  if (await modelBox.count()) {
-    await modelBox.fill("alibaba/qwen3.8-flash");
-  }
-  await page.locator("input[type=password]").first().fill("test-mock-key-local-only");
+  await page.getByText("Advanced settings", { exact: false }).first().click();
+  // Field ids from the runtime's settings form: ns-router (provider URL), ns-model, ns-key.
+  await page.locator("#ns-router").fill("http://127.0.0.1:9999/v1");
+  await page.locator("#ns-model").fill("alibaba/qwen3.8-flash");
+  await page.locator("#ns-key").fill("test-mock-key-local-only");
   await page.getByRole("button", { name: "Save and start" }).click();
   await page.waitForTimeout(2500);
-  void providerUrl;
 }
 
 async function sendChat(page, text) {
@@ -86,7 +69,8 @@ async function main() {
   page.on("pageerror", (error) => console.log("[client pageerror]", error.message));
 
   // Step 0: client desk loads; no key shows the setup error and no model call happens.
-  const before = mockCalls();
+  const runStart = mockCalls();
+  const before = runStart;
   await page.goto(CLIENT);
   await waitText(page, "Exit checklist for the IT service transition");
   await page.screenshot({ path: path.join(EVIDENCE, "00-client-no-key.png"), fullPage: true });
@@ -146,8 +130,8 @@ async function main() {
   step("step 5: client reads runbook v2 after publish", true);
 
   // Model-call count for this run.
-  const total = mockCalls();
-  step("model calls logged by the mock router (whole run incl. partner)", true, String(total));
+  const total = mockCalls() - runStart;
+  step("model calls logged by the mock router (this run, incl. partner)", true, String(total));
 
   await context.close();
   const failed = steps.filter((s) => !s.ok);
