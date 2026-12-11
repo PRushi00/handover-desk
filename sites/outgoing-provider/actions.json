@@ -13,6 +13,15 @@
       "confirmsFirst": false
     },
     {
+      "name": "search_evidence",
+      "effect": "read",
+      "availability": ["bridge"],
+      "callers": "partner sites in callerOrigins of bridge-actions.js",
+      "inputs": { "q": "string, 3-200 characters", "limit": "optional integer 1-5" },
+      "does": "GET /api/evidence/search: ranked search over runbook R-07 v1 and incident record INC-2026-041; each result cites docId, docHash and the exact passage with offsets. Changes nothing.",
+      "confirmsFirst": false
+    },
+    {
       "name": "request_runbook_update",
       "effect": "write",
       "availability": ["bridge"],
@@ -26,7 +35,12 @@
   "notPublicActions": [
     {
       "name": "publish_runbook_version_2",
-      "does": "POST /api/publish, called by the provider's operator from the page's own button. Not an agent tool."
+      "does": "POST /api/publish, called by the provider's operator from the page's own button after a confirm dialog. The published version is signed server-side. Not an agent tool."
     }
+  ],
+  "plainEndpoints": [
+    { "method": "GET", "path": "/api/evidence[?id=&version=&reference=]", "cors": "client desk origins only", "returns": "EvidenceSet or EvidenceVersion, each with signedManifest (contract/handover-contract.js)" },
+    { "method": "GET", "path": "/api/evidence/search?q=&limit=", "cors": "client desk origins only", "returns": "EvidenceSearchResult" },
+    { "method": "GET", "path": "/.well-known/handover-keys.json", "cors": "*", "returns": "HandoverKeys (demo trust anchors)" }
   ]
 }

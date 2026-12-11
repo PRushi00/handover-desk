@@ -8,7 +8,7 @@
       ]
     },
     {
-      "source": "/.well-known/(nsdeploy.json|nsdeploy-agent.json)",
+      "source": "/.well-known/(nsdeploy.json|nsdeploy-agent.json|handover-keys.json)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" }
       ]

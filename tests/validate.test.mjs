@@ -15,7 +15,13 @@ const RULES = CLIENT_DEMO.private;
 async function served(id, version) {
   return { ...(await getVersion(id, version)), label: "demo", reference: null, fetchedAt: "2026-12-11T10:00:00.000Z", sourceOrigin: ORIGINS.outgoing };
 }
-const run = (code, version) => RUNS.find((entry) => entry.code === code && entry.runbookVersion === version) ?? null;
+// R-07 is checked by the signed recovery drill (Gate 2); the desk passes its result in the
+// TestRun shape. These stand-ins carry the real v1/v2 hashes; the drill itself is tested in drill.test.mjs.
+const DRILLS = [
+  { code: "R-07", runbookVersion: 1, versionHash: (await getVersion("backup-restore", 1)).hash, testedOn: "2026-12-11", result: "fail", failedStep: "step 4 ASSERT_ROW_COUNT: missing_record" },
+  { code: "R-07", runbookVersion: 2, versionHash: (await getVersion("backup-restore", 2)).hash, testedOn: "2026-12-11", result: "pass", failedStep: null },
+];
+const run = (code, version) => [...RUNS, ...DRILLS].find((entry) => entry.code === code && entry.runbookVersion === version) ?? null;
 
 async function checkSeed(id, version, overrides = {}) {
   const doc = await served(id, version);
@@ -32,12 +38,12 @@ async function checkSeed(id, version, overrides = {}) {
 
 const failed = (result) => result.checks.filter((entry) => !entry.pass).map((entry) => entry.name);
 
-test("R-07 v1: stale and the incoming test fails at Recovery completion, so it blocks", async () => {
+test("R-07 v1: stale and the incoming drill fails (missing record), so it blocks", async () => {
   const result = await checkSeed("backup-restore", 1);
   assert.equal(result.status, "Claim");
   assert.equal(result.passes, false);
   assert.deepEqual(failed(result), ["recent", "independentTest"]);
-  assert.match(result.checks.find((entry) => entry.name === "independentTest").reason, /Recovery completion/);
+  assert.match(result.checks.find((entry) => entry.name === "independentTest").reason, /ASSERT_ROW_COUNT: missing_record/);
   assert.equal(result.testRun.result, "fail");
 });
 

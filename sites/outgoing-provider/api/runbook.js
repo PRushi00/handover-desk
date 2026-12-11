@@ -2,6 +2,7 @@
 // Public read: the same data the provider's page shows. Synthetic demo data.
 import { getRunbook } from "../lib/runbook-store.js";
 import { corsForClient } from "../lib/http.js";
+import { attachSignature } from "../lib/signing.js";
 
 export default async function handler(req, res) {
   corsForClient(req, res);
@@ -14,5 +15,5 @@ export default async function handler(req, res) {
     res.status(400).json({ ok: false, reason: "The reference looks like REQ-XXXXXX." });
     return;
   }
-  res.status(200).json(await getRunbook(reference));
+  res.status(200).json(await attachSignature(await getRunbook(reference)));
 }

@@ -83,6 +83,11 @@ async function render() {
       const button = text("button", `Publish runbook v2 for ${request.reference}`);
       button.type = "button";
       button.addEventListener("click", async () => {
+        // The operator's own decision: a human confirm on this site before anything is published.
+        if (!globalThis.confirm(`Publish runbook R-07 version 2 for ${request.reference}? It is signed by this provider and the client can read it. This cannot be undone.`)) {
+          document.querySelector("#publish-status").textContent = `Not published: ${request.reference} is still open.`;
+          return;
+        }
         const result = await App.page.publish(request.reference);
         document.querySelector("#publish-status").textContent = result.ok
           ? `Published version 2 for ${request.reference}.`

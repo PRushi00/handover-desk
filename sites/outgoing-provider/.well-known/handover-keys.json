@@ -1,0 +1,19 @@
+{
+  "kind": "handover-keys",
+  "schemaVersion": 1,
+  "label": "Demo trust anchors for the Handover Desk scenario. Not a production PKI.",
+  "origin": "https://handover-outgoing-provider.vercel.app",
+  "keys": [
+    {
+      "keyId": "outgoing-evidence-2026-12",
+      "alg": "Ed25519",
+      "use": "evidence-manifest",
+      "publicKeyJwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "1xM4Jw_nOCM0qGDLLjyQx2g7RXEsIvH9WHfOk-r_oWU"
+      },
+      "createdOn": "2026-12-11"
+    }
+  ]
+}

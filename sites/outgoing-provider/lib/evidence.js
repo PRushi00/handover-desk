@@ -28,7 +28,7 @@ export const EVIDENCE = [
       {
         version: 1,
         publishedOn: "2025-10-02",
-        document: "Backup restore runbook (R-07), version 1, published 2025-10-02. Owner: Outgoing service lead (demo). Last tested: 2025-10-14. Restore tested on the staging copy; a full restore takes about 4 hours. Steps: 1. Stop the nightly batch jobs. 2. Restore the latest backup set to the target environment. 3. Recovery completion: confirm the service is back for users. 4. Restart the batch jobs.",
+        document: "Backup restore runbook (R-07), version 1, published 2025-10-02. Owner: Outgoing service lead (demo). Last tested: 2025-10-14. Restore tested on the staging copy; a full restore takes about 4 hours. Steps: 1. Stop the nightly batch jobs. 2. Select the verified backup set BK-2026-11-30-NIGHTLY. 3. Verify the backup checksum before any restore. 4. Restore the database snapshot to the target environment. 5. Recovery completion: confirm all 3 account records are present, then restart the batch jobs.",
         items: [{
           id: "backup-restore",
           title: "Backup restore runbook",
@@ -40,7 +40,7 @@ export const EVIDENCE = [
       {
         version: 2,
         publishedOn: "2026-12-10",
-        document: "Backup restore runbook (R-07), version 2, published 2026-12-10. Owner: Outgoing service lead (demo). Last tested: 2026-11-20. Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes. Steps: 1. Stop the nightly batch jobs. 2. Restore the latest backup set to the target environment. 3. Recovery completion: the service must be back for users within 4 hours of the start of step 2; check the login page and one test payment. 4. Restart the batch jobs.",
+        document: "Backup restore runbook (R-07), version 2, published 2026-12-10. Owner: Outgoing service lead (demo). Last tested: 2026-11-20. Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes. Steps: 1. Stop the nightly batch jobs. 2. Select the verified backup set BK-2026-11-30-NIGHTLY. 3. Verify the backup checksum before any restore. 4. Restore the database snapshot to the target environment. 5. Replay the transaction log (WAL) from the archive up to the failure point, as found in incident INC-2026-041. 6. Recovery completion: confirm all 3 account records are present within 4 hours of the start of step 4, then restart the batch jobs.",
         items: [{
           id: "backup-restore",
           title: "Backup restore runbook",
@@ -150,6 +150,17 @@ export const EVIDENCE = [
         }],
       },
     ],
+  },
+];
+
+// Separate incident records the provider's evidence search also covers. INC-2026-041 holds the
+// WAL-replay hotfix that was never merged into runbook R-07 v1 (call-graph step 5).
+export const INCIDENTS = [
+  {
+    docId: "INC-2026-041",
+    title: "Post-mortem: account record missing after a restore (WAL-replay hotfix)",
+    recordedOn: "2026-06-12",
+    document: "Incident post-mortem INC-2026-041, recorded 2026-06-12. Owner: Outgoing database operations (demo). Summary: during a restore on 11 Jun 2026, account record 103 was missing after the snapshot restore, because nightly snapshots are taken before the last transactions of the day. Root cause: transactions after the snapshot are held only in the transaction log (WAL). Hotfix: after the snapshot restore, replay the transaction log (WAL) from the archive up to the failure point, then confirm the account record count. Follow-up: this hotfix was not merged into runbook R-07.",
   },
 ];
 

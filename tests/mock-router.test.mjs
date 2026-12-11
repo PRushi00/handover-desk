@@ -30,3 +30,21 @@ test("text naming no offered tool keeps the day-1 rules", () => {
   assert.equal(decide({ tools: tools("website_get_runbook", "client_desk_network"), messages: [user] }).name, "client_desk_network");
   assert.equal(decide({ tools: tools("website_get_runbook"), messages: [user] }).name, "website_get_runbook");
 });
+
+test("DEV ONLY: a website tool takes the JSON object written after its name", () => {
+  const user = { role: "user", content: 'Call website_run_drill {"code":"R-07","version":1} please' };
+  const first = decide({ tools: tools("website_run_drill"), messages: [user] });
+  assert.deepEqual([first.name, first.arguments], ["website_run_drill", { code: "R-07", version: 1 }]);
+});
+
+test("tools named after a delegate are the delegate's, not this agent's", () => {
+  const user = { role: "user", content: 'Ask outgoing_handover_network: website_search_evidence {"q":"replay"} then website_request_runbook_update {"itemId":"backup-restore"}' };
+  const client = decide({ tools: tools("outgoing_handover_network", "website_request_runbook_update"), messages: [user] });
+  assert.equal(client.name, "outgoing_handover_network");
+  assert.equal(decide({ tools: tools("outgoing_handover_network", "website_request_runbook_update"), messages: [user, call("outgoing_handover_network"), result("ok")] }).kind, "text");
+  const peerUser = { role: "user", content: client.arguments.request };
+  const peer = tools("website_search_evidence", "website_request_runbook_update");
+  assert.deepEqual(decide({ tools: peer, messages: [peerUser] }).arguments, { q: "replay" });
+  const second = decide({ tools: peer, messages: [peerUser, call("website_search_evidence"), result("[]")] });
+  assert.deepEqual([second.name, second.arguments], ["website_request_runbook_update", { itemId: "backup-restore" }]);
+});

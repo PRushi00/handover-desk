@@ -117,7 +117,8 @@ export async function sha256Hex(text) {
  * :return: The hex digest.
  */
 export function hashVersion(served) {
-  const { label, reference, hash, ...versionObject } = served;
+  // signedManifest signs this hash, so it is never part of it.
+  const { label, reference, hash, signedManifest, ...versionObject } = served;
   return sha256Hex(canonicalJson(versionObject));
 }
 
@@ -148,6 +149,8 @@ export function hashVersion(served) {
  * @property {string} document        The provider's evidence text: the ONLY text a model may read.
  * @property {EvidenceEntry[]} items  Exactly one entry in the demo.
  * @property {string} hash            hashVersion(this), 64 lowercase hex.
+ * @property {SignedManifest|null} [signedManifest]  The outgoing provider's signature over this
+ *   version's EvidenceManifest (server-side; null when the site has no key configured). Not hashed.
  */
 
 /**
@@ -201,6 +204,9 @@ export function hashVersion(served) {
  *   200 TestRun | 400 bad input | 404 no run for that code and version
  *   | 409 versionHash given and not the hash this run tested (the run does not count).
  * CORS: only CLIENT_ORIGINS. Bridge action get_test_run returns the same shape.
+ * Gate 2: R-07 has NO stored run any more (404 naming the drill); it is checked by the real
+ * recovery drill (POST /api/drill). R-03 and R-11 keep their labelled simulated runs, so the
+ * critical runbooks the drill does not cover can still reach Verified.
  * @typedef {object} TestRun
  * @property {string} label
  * @property {ItemCode} code
@@ -363,6 +369,145 @@ export const KEYS_PATH = "/.well-known/handover-keys.json";
 export const DEMO_TRUST_LABEL = "Demo trust anchors for the Handover Desk scenario. Not a production PKI.";
 export const DRILL_ENVIRONMENT = "Controlled recovery drill on a disposable test database (in-memory SQLite, fresh per request), not a production recovery.";
 
+/** Key ids each site pins (the public keys sit in each site's own lib/pinned-keys.js). */
+export const KEY_IDS = Object.freeze({ outgoing: "outgoing-evidence-2026-12", incoming: "incoming-drill-2026-12" });
+
+/**
+ * Text for span matching: lower case, punctuation as spaces, whitespace collapsed. Used to
+ * compare a cited quote with document.slice(start, end); the stored quote is never replaced.
+ *
+ * :param text: Any text.
+ * :return: The normalised text.
+ */
+export function normaliseText(text) {
+  return String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// Runbook step phrases -> allow-listed drill operations. First match wins, so the replay
+// rule comes before the restore rule ("replay the log after the snapshot restore").
+const DRILL_RULES = [
+  { op: "APPLY_TX_LOG", test: /\breplay\b.*\btransaction log\b/ },
+  { op: "SELECT_BACKUP", test: /\bselect\b.*\bbackup\b/ },
+  { op: "VERIFY_INTEGRITY", test: /\bverify\b.*\b(checksum|integrity)\b/ },
+  { op: "RESTORE_SNAPSHOT", test: /\brestore\b.*\bsnapshot\b/ },
+  { op: "ASSERT_ROW_COUNT", test: /\bconfirm\b.*?\b(\d{1,4})\b.*\brecords?\b/ },
+];
+
+/**
+ * The drill plan a runbook's own numbered steps give, with the exact span each step cites.
+ * Deterministic and shared: the client sends this plan, and the incoming drill recompiles it
+ * from the signed document and refuses any plan that differs (so a caller cannot attach an
+ * operation to a step that does not say it, or drop the record-count check).
+ * Steps are read after the first "Steps:" marker as "1. ... 2. ...". A step that names no
+ * drill operation (for example "Stop the nightly batch jobs") is not a drill step.
+ *
+ * :param document: The signed version's document text.
+ * :return: DrillStep[] (op, args, source {start, end, quote}).
+ */
+export function compileDrillPlan(document) {
+  const text = String(document ?? "");
+  const from = text.indexOf("Steps:");
+  if (from < 0) {
+    return [];
+  }
+  const steps = [];
+  const pattern = /(?:^|\s)(\d{1,2})\. ([^]*?\.)(?=\s+\d{1,2}\. |\s*$)/g;
+  pattern.lastIndex = from + "Steps:".length;
+  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+    const quote = match[2];
+    const start = match.index + match[0].length - quote.length;
+    const plain = normaliseText(quote);
+    const rule = DRILL_RULES.find((entry) => entry.test.test(plain));
+    if (!rule) {
+      continue;
+    }
+    let args = {};
+    if (rule.op === "SELECT_BACKUP") {
+      const id = /\bBK-[0-9A-Z-]{1,32}\b/.exec(quote);
+      args = id ? { backupId: id[0] } : { backupId: "" };
+    } else if (rule.op === "ASSERT_ROW_COUNT") {
+      args = { expected: Number(rule.test.exec(plain)[1]) };
+    }
+    steps.push({ op: rule.op, args, source: { start, end: start + quote.length, quote } });
+  }
+  return steps;
+}
+
+// ---------------------------------------------------------------------------------------
+// Signatures (Web Crypto; browsers and Node). Ed25519, else ES256 (ECDSA P-256).
+// The signed bytes are UTF-8 canonicalJson(payload). A private JWK is only ever read on a
+// server (Vercel env) or in a test; never in a site's browser JS.
+// ---------------------------------------------------------------------------------------
+
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64url(text) {
+  const binary = atob(String(text).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+function webCryptoAlg(jwk) {
+  return jwk?.crv === "Ed25519"
+    ? { alg: "Ed25519", importAlg: { name: "Ed25519" }, signAlg: { name: "Ed25519" } }
+    : { alg: "ES256", importAlg: { name: "ECDSA", namedCurve: "P-256" }, signAlg: { name: "ECDSA", hash: "SHA-256" } };
+}
+
+/**
+ * Sign a payload (server side or tests only).
+ *
+ * :param privateJwk: The private key as a JWK (Ed25519 OKP or P-256 EC).
+ * :param keyId: The key id published in the signer's handover-keys.json.
+ * :param payload: A JSON-compatible object.
+ * :param signedAt: ISO time.
+ * :return: Signature.
+ */
+export async function signPayload(privateJwk, keyId, payload, signedAt) {
+  const { alg, importAlg, signAlg } = webCryptoAlg(privateJwk);
+  const { kty, crv, x, y, d } = privateJwk;
+  const key = await globalThis.crypto.subtle.importKey("jwk", { kty, crv, x, ...(y ? { y } : {}), d }, importAlg, false, ["sign"]);
+  const text = canonicalJson(payload);
+  const value = await globalThis.crypto.subtle.sign(signAlg, key, new TextEncoder().encode(text));
+  return { alg, keyId, signedAt, payloadHash: await sha256Hex(text), value: base64url(new Uint8Array(value)) };
+}
+
+/**
+ * Verify a signature against PINNED keys only. A key the verifier did not pin fails, even
+ * when the signer's origin lists it.
+ *
+ * :param pins: [{keyId, alg, publicKeyJwk}] the verifier trusts.
+ * :param payload: The signed object (without its signature).
+ * :param signature: Signature.
+ * :return: {ok: true} or {ok: false, reason}.
+ */
+export async function verifyPayload(pins, payload, signature) {
+  const pin = (pins ?? []).find((entry) => entry.keyId === signature?.keyId);
+  if (!pin) {
+    return { ok: false, reason: `Signing key "${signature?.keyId}" is not pinned by this site.` };
+  }
+  if (signature.alg !== pin.alg) {
+    return { ok: false, reason: "Signature algorithm differs from the pinned key." };
+  }
+  const text = canonicalJson(payload);
+  if (signature.payloadHash !== (await sha256Hex(text))) {
+    return { ok: false, reason: "Signed content differs from what was received (payloadHash)." };
+  }
+  try {
+    const { importAlg, signAlg } = webCryptoAlg(pin.publicKeyJwk);
+    const { kty, crv, x, y } = pin.publicKeyJwk;
+    const key = await globalThis.crypto.subtle.importKey("jwk", { kty, crv, x, ...(y ? { y } : {}) }, importAlg, false, ["verify"]);
+    const ok = await globalThis.crypto.subtle.verify(signAlg, key, fromBase64url(signature.value), new TextEncoder().encode(text));
+    return ok ? { ok: true } : { ok: false, reason: "Signature does not verify with the pinned key." };
+  } catch {
+    return { ok: false, reason: "Signature is malformed." };
+  }
+}
+
 /**
  * A signature over canonicalJson(payload). Verifiers recompute payloadHash and check value
  * with the public key whose keyId the CLIENT pinned in its own peer config (a swapped key
@@ -415,7 +560,8 @@ export const DRILL_ENVIRONMENT = "Controlled recovery drill on a disposable test
  * @property {string} versionHash     must equal signedManifest.manifest.hash
  * @property {string} document        the signed version's document text
  * @property {SignedManifest} signedManifest
- * @property {DrillStep[]} steps      1..DRILL_LIMITS.maxSteps
+ * @property {DrillStep[]} steps      1..DRILL_LIMITS.maxSteps; must equal compileDrillPlan(document)
+ *   (ops, args and spans), else 422: the incoming side owns the reading of the runbook.
  */
 
 /**

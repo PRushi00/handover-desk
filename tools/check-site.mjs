@@ -26,6 +26,7 @@ const SECRET_PATTERNS = [
   /AIza[0-9A-Za-z_-]{20,}/,
   /otk_[A-Za-z0-9_]{10,}/,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /"d"\s*:\s*"[A-Za-z0-9_-]{20,}"/, // a private JWK
 ];
 
 const contract = readFileSync(path.join(root, "contract", "handover-contract.js"), "utf8");

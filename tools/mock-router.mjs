@@ -59,11 +59,17 @@ export function decide(body) {
   // Test scripts name the tools to call, in order, in the user text ("twice" repeats the
   // last one once). Only offered tools count, so a request forwarded to an agent that
   // lacks them falls through to the rules below.
-  const named = tools
+  let named = tools
     .map((name) => ({ name, at: lastUser.indexOf(name) }))
     .filter((tool) => tool.at >= 0)
     .sort((a, b) => a.at - b.at)
     .map((tool) => tool.name);
+  // Text after an agent's or partner's name is that delegate's request: tools named there
+  // are for the delegate to call, not this agent.
+  const delegate = named.findIndex((name) => !name.startsWith("website_"));
+  if (delegate >= 0) {
+    named = named.slice(0, delegate + 1);
+  }
   if (named.length) {
     const called = sinceUser.flatMap((m) => (m.tool_calls || []).map((call) => call.function?.name));
     const plan = /\btwice\b/i.test(lastUser) ? [...named, named[named.length - 1]] : named;
@@ -71,7 +77,8 @@ export function decide(body) {
     if (next) {
       // An agent or partner gets the text after its name, so it does not see the tool names.
       const rest = lastUser.slice(lastUser.indexOf(next) + next.length).trim() || lastUser;
-      return { kind: "tool", name: next, arguments: next.startsWith("website_") ? {} : { request: rest }, reason: "named in the request" };
+      // A website tool takes the JSON object written right after its name, if any.
+      return { kind: "tool", name: next, arguments: next.startsWith("website_") ? (inlineArgs(rest) ?? {}) : { request: rest }, reason: "named in the request" };
     }
   }
 
@@ -101,6 +108,42 @@ export function decide(body) {
   }
   const last = toolResults[toolResults.length - 1];
   return { kind: "text", text: `Answer from the tool result: ${textOf(last.content)}`, reason: "final answer" };
+}
+
+/**
+ * The JSON object at the start of `text` (balanced braces, strings respected), or null.
+ * DEV ONLY: lets a test script give a website tool its exact arguments.
+ */
+export function inlineArgs(text) {
+  const body = String(text).trimStart();
+  if (!body.startsWith("{")) {
+    return null;
+  }
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < body.length; i += 1) {
+    const c = body[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (c === "\\") escaped = true;
+      else if (c === '"') inString = false;
+    } else if (c === '"') {
+      inString = true;
+    } else if (c === "{") {
+      depth += 1;
+    } else if (c === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          return JSON.parse(body.slice(0, i + 1));
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+  return null;
 }
 
 function sendStream(res, decision, id) {

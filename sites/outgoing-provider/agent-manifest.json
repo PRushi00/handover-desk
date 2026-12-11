@@ -70,6 +70,7 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_runbook",
+      "search_evidence",
       "request_runbook_update"
     ]
   }

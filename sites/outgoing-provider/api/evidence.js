@@ -5,6 +5,7 @@
 import { getEvidence } from "../lib/runbook-store.js";
 import { corsForClient } from "../lib/http.js";
 import { ITEM_IDS } from "../lib/handover-contract.js";
+import { attachSignature } from "../lib/signing.js";
 
 export default async function handler(req, res) {
   corsForClient(req, res);
@@ -30,5 +31,10 @@ export default async function handler(req, res) {
     return;
   }
   const { status, body } = await getEvidence({ id, version, reference });
+  // Each served version carries the provider's signed manifest (call-graph step 1).
+  // An EvidenceVersion has a code; an EvidenceSet holds versions in items.
+  for (const served of status !== 200 ? [] : body.code ? [body] : body.items) {
+    await attachSignature(served);
+  }
   res.status(status).json(body);
 }

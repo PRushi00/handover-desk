@@ -15,6 +15,7 @@ class BridgeActions {
 
   static registerActions(actions) {
     actions.register(BridgeActions.getRunbookAction());
+    actions.register(BridgeActions.searchEvidenceAction());
     actions.register(WriteWindow.definition());
   }
 
@@ -37,6 +38,37 @@ class BridgeActions {
       },
       execute: BridgeActions.getRunbook,
     };
+  }
+
+  static searchEvidenceAction() {
+    return {
+      name: "search_evidence",
+      description: "Search this provider's own evidence (runbook R-07 version 1 and the separate incident record INC-2026-041) for what a client or another provider needs. Ranked results, best first, each with the document id, the document's SHA-256 and the exact passage with its start and end offsets. Quote passages exactly as returned. Synthetic demo data. Changes nothing.",
+      effect: "read",
+      availability: "bridge",
+      callerOrigins: BridgeActions.CALLERS,
+      inputSchema: {
+        type: "object",
+        properties: {
+          q: { type: "string", minLength: 3, maxLength: 200, description: "What is needed, in plain words, such as the need from an evidence request." },
+          limit: { type: "integer", minimum: 1, maximum: 5, description: "How many passages, 1 to 5 (default 3)." },
+        },
+        required: ["q"],
+        additionalProperties: false,
+      },
+      execute: BridgeActions.searchEvidence,
+    };
+  }
+
+  static async searchEvidence(args) {
+    const url = new URL("../api/evidence/search", import.meta.url);
+    url.searchParams.set("q", String(args?.q ?? ""));
+    if (args?.limit) {
+      url.searchParams.set("limit", String(args.limit));
+    }
+    const response = await fetch(url);
+    // Refusals (400) come back as {ok: false, reason}: returned, not thrown.
+    return response.json();
   }
 
   static async getRunbook(args) {

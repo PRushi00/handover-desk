@@ -1,5 +1,8 @@
 {
   "cleanUrls": false,
+  "functions": {
+    "api/drill.js": { "maxDuration": 10 }
+  },
   "headers": [
     {
       "source": "/(agent-manifest.json|incoming_handover_network.network.json|links.json|agent-mcp.json)",
@@ -8,7 +11,7 @@
       ]
     },
     {
-      "source": "/.well-known/(nsdeploy.json|nsdeploy-agent.json)",
+      "source": "/.well-known/(nsdeploy.json|nsdeploy-agent.json|handover-keys.json)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" }
       ]

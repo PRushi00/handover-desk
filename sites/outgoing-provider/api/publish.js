@@ -3,6 +3,8 @@
 // action any agent can call.
 import { publish } from "../lib/runbook-store.js";
 import { readJson, sameOrigin } from "../lib/http.js";
+import { getEvidence } from "../lib/runbook-store.js";
+import { attachSignature } from "../lib/signing.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -21,5 +23,10 @@ export default async function handler(req, res) {
     return;
   }
   const result = await publish(String(body.reference ?? ""));
+  if (result.ok) {
+    // v2 is signed by this provider as it is published (call-graph step 6).
+    const { body: served } = await getEvidence({ id: "backup-restore", version: result.version, reference: result.reference });
+    result.signedManifest = (await attachSignature(served)).signedManifest ?? null;
+  }
   res.status(result.ok ? 200 : 400).json(result);
 }

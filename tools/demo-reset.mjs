@@ -2,6 +2,8 @@
 //   1. Runs tools/demo-check.mjs (in memory, no credentials). Stops if it fails.
 //   2. Clears the outgoing provider's Blob store: every blob, including leftover diagnostic
 //      requests, then writes the clean state (no requests). Destructive for that store.
+//   3. Incoming provider: nothing to clear. Its drill keeps no state (a fresh in-memory
+//      database per request) and its stored runs are code. Said so in the output.
 //
 // Credentials: the Blob store is reached with BLOB_STORE_ID plus the OIDC token from
 // `vercel env pull`, or with BLOB_READ_WRITE_TOKEN. Put them only in the gitignored
@@ -33,3 +35,5 @@ console.log(`Requests before reset: ${before.length}${before.length ? ` (${befor
 const result = await resetStore();
 const after = await listRequests();
 console.log(`Reset done (${result.mode}): ${result.deleted} blob(s) deleted. Requests after reset: ${after.length}.`);
+console.log("Incoming provider: stateless (drill database is in memory per request; no store), nothing to reset.");
+console.log("Client desk: each visitor's case is in their browser's localStorage; the page's Start over clears it.");

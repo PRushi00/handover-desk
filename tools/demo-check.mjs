@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { EVIDENCE, canonicalJson, getVersion } from "../sites/outgoing-provider/lib/evidence.js";
 import { RUNS } from "../sites/incoming-provider/lib/test-runs.js";
+import { compileDrillPlan } from "../contract/handover-contract.js";
 import { createRequest, getRunbook, listRequests, publish, resetStore } from "../sites/outgoing-provider/lib/runbook-store.js";
 
 delete process.env.BLOB_STORE_ID;
@@ -25,7 +26,8 @@ for (const item of EVIDENCE) {
   }
 }
 
-// 3. Every incoming test run is bound to the exact outgoing version it tested.
+// 3. Every stored incoming test run is bound to the exact outgoing version it tested. R-07 has
+// none: the drill checks it, and its plan compiles from both R-07 versions.
 for (const run of RUNS) {
   const item = EVIDENCE.find((entry) => entry.code === run.code);
   const served = await getVersion(item.id, run.runbookVersion);
@@ -49,15 +51,14 @@ assert.equal(published.ok, true);
 assert.equal(published.hash, v2.hash, "publish serves v2");
 const read = await getRunbook(created.reference);
 assert.equal(read.version, 2, "a published request reads v2");
-assert.equal(read.hash, runsHash("R-07", 2), "v2 read equals the hash the incoming pass is bound to");
+assert.equal(read.hash, v2.hash, "a published request reads exactly v2");
+assert.deepEqual(compileDrillPlan(v1.document).map((step) => step.op), ["SELECT_BACKUP", "VERIFY_INTEGRITY", "RESTORE_SNAPSHOT", "ASSERT_ROW_COUNT"], "v1 has no log replay");
+assert.deepEqual(compileDrillPlan(v2.document).map((step) => step.op), ["SELECT_BACKUP", "VERIFY_INTEGRITY", "RESTORE_SNAPSHOT", "APPLY_TX_LOG", "ASSERT_ROW_COUNT"], "v2 adds the replay");
 assert.equal((await getRunbook(undefined)).version, 1, "another visitor still reads v1");
 assert.equal((await publish(created.reference)).ok, false, "publishing twice is refused");
 const cleared = await resetStore();
 assert.equal(cleared.mode, "memory");
 assert.equal((await listRequests()).length, 0, "reset leaves no requests");
 
-function runsHash(code, version) {
-  return RUNS.find((run) => run.code === code && run.runbookVersion === version).versionHash;
-}
 
 console.log(`demo check OK: ${EVIDENCE.length} items, ${RUNS.length} test runs bound, request flow passes (in memory).`);

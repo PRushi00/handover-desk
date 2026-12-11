@@ -7,8 +7,9 @@ export function call(handler, { method = "GET", query = {}, origin, body } = {})
     setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
     status(code) { this.statusCode = code; return this; },
     json(value) { this.body = value; return this; },
+    end() { return this; },
   };
-  const req = { method, query, body, headers: origin ? { origin, host: "example.test" } : { host: "example.test" } };
+  const req = { method, query, body, headers: origin ? { origin, host: "example.test" } : { host: "example.test" }, socket: { remoteAddress: `test-${Math.random()}` } };
   return Promise.resolve(handler(req, res)).then(() => res);
 }
 
@@ -21,4 +22,18 @@ export function privateValues(rules) {
   })(rules);
   // 2026-12-01 is the provider's own record date (public), so it is not private.
   return out.filter((value) => value !== "2026-12-01");
+}
+
+/**
+ * Throwaway Ed25519 key pairs for tests (never the deployed keys): the private JWK as JSON text
+ * (what the Vercel env var holds) and the pins a verifier would hold.
+ */
+export async function testKeys() {
+  const out = {};
+  for (const [name, keyId] of [["outgoing", "outgoing-evidence-2026-12"], ["incoming", "incoming-drill-2026-12"]]) {
+    const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+    const { kty, crv, x, d } = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    out[name] = { keyJson: JSON.stringify({ kty, crv, x, d }), pins: [{ keyId, alg: "Ed25519", publicKeyJwk: { kty, crv, x } }] };
+  }
+  return out;
 }

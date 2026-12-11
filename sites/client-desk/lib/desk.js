@@ -6,7 +6,8 @@
 // addException, approve) never include the private block. Provider reads go to the
 // provider's plain endpoints only after a consent answer, and carry no client data: the
 // only query values are item ids, version numbers, runbook codes and a request reference.
-import { ITEMS, ORIGINS, STORAGE_KEY, hashVersion } from "./handover-contract.js";
+import { ITEMS, ORIGINS, STORAGE_KEY, compileDrillPlan, hashVersion, verifyPayload } from "./handover-contract.js";
+import { INCOMING_PINS } from "./pinned-keys.js";
 import { checkItem, parseIsoDate, readiness } from "./validate.js";
 import { buildReceipt, reviewApproval, reviewException } from "./receipt.js";
 import { CLIENT_DEMO } from "./demo-handover.js";
@@ -41,7 +42,8 @@ export class Desk {
    * :param options.now: Clock in ms (tests pass a fixed one).
    * :param options.consent: async (info) => "allow" | "always" | "decline".
    */
-  constructor({ storage, fetch, now, consent } = {}) {
+  constructor({ storage, fetch, now, consent, pins } = {}) {
+    this.pins = pins ?? INCOMING_PINS;
     this.storage = storage ?? globalThis.localStorage ?? memoryStorage();
     this.fetch = fetch ?? ((...args) => globalThis.fetch(...args));
     this.now = now ?? (() => Date.now());
@@ -55,6 +57,7 @@ export class Desk {
     try {
       const saved = JSON.parse(this.storage.getItem(STORAGE_KEY) ?? "null");
       if (saved?.handoverId) {
+        saved.drills ??= {};
         return saved;
       }
     } catch {
@@ -81,6 +84,7 @@ export class Desk {
       fetched: {},
       results: {},
       history: {},
+      drills: {},
       exceptions: [],
       providerResponses: [],
       receipt: null,
@@ -175,8 +179,8 @@ export class Desk {
     return decision === "allow" || decision === "always";
   }
 
-  async getJson(url) {
-    const response = await this.fetch(url, { headers: { Accept: "application/json" } });
+  async getJson(url, init = {}) {
+    const response = await this.fetch(url, { ...init, headers: { Accept: "application/json", ...(init.headers ?? {}) } });
     let body = null;
     try {
       body = await response.json();
@@ -243,6 +247,65 @@ export class Desk {
   }
 
   /**
+   * Call-graph steps 2-3 and 7: the incoming provider's recovery drill on one fetched,
+   * signed version of R-07. The plan is compiled in code from the signed document (the
+   * incoming drill recompiles it and refuses any other); no model writes it. Consent first;
+   * only the outgoing provider's public signed runbook is sent, never client data. The
+   * signed result is verified against the incoming key this desk pinned, then stored.
+   *
+   * :param args: {code: "R-07", version}.
+   * :return: {result, failure, evidenceRequest, versionHash, signature} or a Refusal.
+   */
+  async runDrill(args = {}) {
+    if (args.code !== "R-07") {
+      return refuse("The recovery drill covers R-07 only.", "code");
+    }
+    const served = this.state.fetched[`R-07@v${args.version}`];
+    if (!served) {
+      return refuse(`R-07 version ${args.version} has not been read. Call fetch_evidence first.`, "version");
+    }
+    if (!served.signedManifest) {
+      return refuse("This version carries no signed manifest from the outgoing provider, so the incoming drill cannot accept it.", "version");
+    }
+    const { fetchedAt, sourceOrigin, label, reference, hash, signedManifest, ...versionObject } = served;
+    const plan = {
+      kind: "drill-plan",
+      schemaVersion: 1,
+      code: "R-07",
+      runbookVersion: served.version,
+      versionHash: await hashVersion(versionObject),
+      document: served.document,
+      signedManifest,
+      steps: compileDrillPlan(served.document),
+    };
+    const origin = this.state.incoming.origin;
+    if (!(await this.ask(origin, this.state.incoming.name, `Run the incoming provider's recovery drill on R-07 v${served.version}. Sends only the outgoing provider's signed runbook text, no client data.`))) {
+      return refuse("The visitor declined contact with the incoming provider. No drill ran.", "consent");
+    }
+    let answer;
+    try {
+      answer = await this.getJson(new URL("/api/drill", origin), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(plan) });
+    } catch {
+      return refuse("The incoming provider could not be reached. No drill result.", "provider");
+    }
+    const { status, body } = answer;
+    if (status !== 200 || body?.kind !== "drill-result") {
+      return refuse(`The incoming provider refused the drill (${status}): ${body?.reason ?? "no reason given"}`, body?.field ?? "provider");
+    }
+    const { signature, ...unsigned } = body;
+    const verified = await verifyPayload(this.pins, unsigned, signature);
+    if (!verified.ok) {
+      return refuse(`The drill result's signature failed: ${verified.reason} It was not stored.`, "signature");
+    }
+    if (body.versionHash !== plan.versionHash || body.runbookVersion !== served.version) {
+      return refuse("The drill result names another version than the one sent. It was not stored.", "versionHash");
+    }
+    this.state.drills[`R-07@v${served.version}`] = { ...body, sourceOrigin: origin };
+    this.save();
+    return { code: body.code, runbookVersion: body.runbookVersion, versionHash: body.versionHash, result: body.result, failure: body.failure, assertions: body.assertions, evidenceRequest: body.evidenceRequest, signature: { alg: signature.alg, keyId: signature.keyId, verified: true }, label: body.label };
+  }
+
+  /**
    * Check readings of fetched documents. For runbooks the incoming provider's own test of
    * that version is read first (consent), and code compares its hash.
    *
@@ -267,20 +330,25 @@ export class Desk {
       }
       pairs.push({ item, served, extraction });
     }
-    const runbooks = pairs.filter((pair) => pair.item.kind === "runbook");
+    // R-07 is checked by the signed recovery drill held here; R-03 and R-11 by stored runs.
+    const runbooks = pairs.filter((pair) => pair.item.kind === "runbook" && pair.item.code !== "R-07");
     let runs = {};
+    for (const { item, served } of pairs.filter((pair) => pair.item.code === "R-07")) {
+      const drill = this.state.drills?.[`R-07@v${served.version}`];
+      runs[item.code] = drill ? { code: drill.code, runbookVersion: drill.runbookVersion, versionHash: drill.versionHash, result: drill.result, failedStep: drill.failure ? `step ${drill.failure.step} ${drill.failure.op}: ${drill.failure.reason}` : null, testedOn: drill.ranAt.slice(0, 10) } : null;
+    }
     if (runbooks.length) {
       const list = runbooks.map((pair) => `${pair.item.code} v${pair.served.version}`).join(", ");
       if (!(await this.ask(this.state.incoming.origin, this.state.incoming.name, `Read the incoming provider's own test runs of ${list}. No client data is sent.`))) {
         return refuse("The visitor declined contact with the incoming provider. Nothing was checked.", "consent");
       }
-      runs = Object.fromEntries(await Promise.all(runbooks.map(async ({ item, served }) => {
+      Object.assign(runs, Object.fromEntries(await Promise.all(runbooks.map(async ({ item, served }) => {
         const url = new URL("/api/test-run", this.state.incoming.origin);
         url.searchParams.set("code", item.code);
         url.searchParams.set("version", String(served.version));
         const { status, body } = await this.getJson(url);
         return [item.code, status === 200 ? body : null];
-      })));
+      }))));
     }
     const now = this.now();
     const results = [];

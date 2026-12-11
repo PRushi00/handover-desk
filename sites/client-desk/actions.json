@@ -29,6 +29,20 @@
       "confirmsFirst": "consent card for the outgoing origin"
     },
     {
+      "name": "run_drill",
+      "effect": "read",
+      "availability": [
+        "page"
+      ],
+      "callers": "this desk's own assistant only",
+      "inputs": {
+        "code": "R-07",
+        "version": "integer, a version fetch_evidence read"
+      },
+      "does": "POST the incoming provider's /api/drill after a consent card, with the outgoing provider's signed runbook and a plan compiled in code from it; verifies the incoming signature against the pinned key and keeps the result. Returns pass or fail and, on a fail, an evidenceRequest.",
+      "confirmsFirst": "consent card for the incoming origin"
+    },
+    {
       "name": "check_evidence",
       "effect": "write",
       "availability": [
@@ -38,7 +52,7 @@
       "inputs": {
         "extractions": "array of {id, version, last_tested, owner, status, source_quote}"
       },
-      "does": "Code checks each reading against the fetched document, the client's private rules and (runbooks) the incoming provider's test of that exact hash, read after a consent card. Sets Claim, Evidence or Verified.",
+      "does": "Code checks each reading against the fetched document, the client's private rules and (runbooks) the incoming provider's evidence for that exact hash: the signed drill result for R-07, the stored test runs for R-03 and R-11 (read after a consent card). Sets Claim, Evidence or Verified.",
       "confirmsFirst": "consent card for the incoming origin"
     },
     {
