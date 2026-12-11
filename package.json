@@ -7,7 +7,9 @@
   "scripts": {
     "mock-router": "node tools/mock-router.mjs --port 9999",
     "serve:client": "node ../_vendor/agentic-web/skills/agentify-website/scripts/serve_site.mjs sites/client-desk --port 8080",
-    "serve:outgoing": "node tools/dev-router.mjs sites/outgoing-provider --port 8081 --open-as localhost"
+    "serve:outgoing": "node tools/dev-router.mjs sites/outgoing-provider --port 8081 --open-as localhost",
+    "demo:check": "node tools/demo-check.mjs",
+    "demo:reset": "node --env-file-if-exists=sites/outgoing-provider/.env.local tools/demo-reset.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.0"

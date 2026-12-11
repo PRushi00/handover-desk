@@ -1,0 +1,63 @@
+// Fresh-install check for the evidence and request store. No network, no Blob credentials:
+// it runs in memory. Covers the canonical hash, the seed, the incoming test binding and the
+// request flow (create, read v1, publish, read v2, reset).
+// Run: node tools/demo-check.mjs   (exit 0 = pass)
+
+import assert from "node:assert/strict";
+import { EVIDENCE, canonicalJson, getVersion } from "../sites/outgoing-provider/lib/evidence.js";
+import { RUNS } from "../sites/incoming-provider/lib/test-runs.js";
+import { createRequest, getRunbook, listRequests, publish, resetStore } from "../sites/outgoing-provider/lib/runbook-store.js";
+
+delete process.env.BLOB_STORE_ID;
+delete process.env.BLOB_READ_WRITE_TOKEN;
+
+// 1. Canonical JSON: keys sorted recursively, no whitespace.
+assert.equal(canonicalJson({ b: 1, a: [{ d: 2, c: "x" }] }), '{"a":[{"c":"x","d":2}],"b":1}');
+
+// 2. Seed shape: 6 items (3 runbooks, 3 records), every version hashed, 64 hex characters.
+assert.equal(EVIDENCE.length, 6);
+assert.equal(EVIDENCE.filter((item) => item.kind === "runbook").length, 3);
+assert.equal(EVIDENCE.filter((item) => item.kind === "record").length, 3);
+for (const item of EVIDENCE) {
+  for (const entry of item.versions) {
+    const row = await getVersion(item.id, entry.version);
+    assert.match(row.hash, /^[0-9a-f]{64}$/, `${item.code} v${entry.version} hash`);
+  }
+}
+
+// 3. Every incoming test run is bound to the exact outgoing version it tested.
+for (const run of RUNS) {
+  const item = EVIDENCE.find((entry) => entry.code === run.code);
+  const served = await getVersion(item.id, run.runbookVersion);
+  assert.equal(run.versionHash, served.hash, `${run.code} v${run.runbookVersion} test binding`);
+}
+
+// 4. Request flow, in memory.
+const v1 = await getVersion("backup-restore", 1);
+const v2 = await getVersion("backup-restore", 2);
+await resetStore();
+assert.equal((await getRunbook(undefined)).hash, v1.hash, "no reference reads v1");
+const bad = await createRequest({ itemId: "not-an-item", note: "x" });
+assert.equal(bad.ok, false, "unknown item refused");
+const created = await createRequest({ itemId: "backup-restore", note: "check" });
+assert.equal(created.ok, true);
+const open = await getRunbook(created.reference);
+assert.equal(open.version, 1, "an open request still reads v1");
+assert.equal(open.reference, null);
+const published = await publish(created.reference);
+assert.equal(published.ok, true);
+assert.equal(published.hash, v2.hash, "publish serves v2");
+const read = await getRunbook(created.reference);
+assert.equal(read.version, 2, "a published request reads v2");
+assert.equal(read.hash, runsHash("R-07", 2), "v2 read equals the hash the incoming pass is bound to");
+assert.equal((await getRunbook(undefined)).version, 1, "another visitor still reads v1");
+assert.equal((await publish(created.reference)).ok, false, "publishing twice is refused");
+const cleared = await resetStore();
+assert.equal(cleared.mode, "memory");
+assert.equal((await listRequests()).length, 0, "reset leaves no requests");
+
+function runsHash(code, version) {
+  return RUNS.find((run) => run.code === code && run.runbookVersion === version).versionHash;
+}
+
+console.log(`demo check OK: ${EVIDENCE.length} items, ${RUNS.length} test runs bound, request flow passes (in memory).`);

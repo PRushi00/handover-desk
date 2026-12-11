@@ -1,7 +1,7 @@
-// The outgoing provider's handover evidence and its requests.
+// The outgoing provider's correction requests and the evidence version each one reads.
 //
-// Synthetic demo data, labelled as such (organiser rule C23). Every value here is invented
-// for the Handover Desk scenario. Nothing is a real provider record.
+// Synthetic demo data, labelled as such (organiser rule C23). The evidence itself (3 runbooks,
+// 3 records, their versions and hashes) is in lib/evidence.js. This file only holds requests.
 //
 // Storage (step 4 of the scenario: the provider changes its evidence after another origin's
 // request, and the state must outlive one serverless invocation):
@@ -10,9 +10,16 @@
 //   - Local dev and the proof: no token, so the state lives in process memory. It is lost on
 //     restart, which is fine for a local run.
 // The choice (Blob, not Neon) and why are recorded in the Dev loop section of the notes.
+//
+// This module is loaded by the write window in the browser too, so nothing here may touch
+// process, Node built-ins or Blob at import time. Blob is imported inside the functions.
 
-export const DEMO_LABEL = "Simulated demo data for the Handover Desk scenario. Not a real provider record.";
+import { DEMO_LABEL, getVersion } from "./evidence.js";
 
+export { DEMO_LABEL };
+
+// The items a client may request a correction for. Only these can be requested through the
+// write window (createRequest checks this list). Titles are shown in the window.
 export const ITEMS = {
   "backup-restore": {
     title: "Backup restore runbook",
@@ -20,38 +27,9 @@ export const ITEMS = {
   },
 };
 
-// Version 1: the stale runbook step 1 of the scenario submits. Last test is 14 months old.
-const RUNBOOK_V1 = {
-  version: 1,
-  publishedOn: "2025-10-02",
-  items: [
-    {
-      id: "backup-restore",
-      title: ITEMS["backup-restore"].title,
-      owner: ITEMS["backup-restore"].owner,
-      lastTestedOn: "2025-10-14",
-      quote: "Restore tested on the staging copy; a full restore takes about 4 hours.",
-    },
-  ],
-};
-
-// Version 2: the corrected runbook the provider publishes after the client's request (step 4).
-const RUNBOOK_V2 = {
-  version: 2,
-  publishedOn: "2026-12-10",
-  items: [
-    {
-      id: "backup-restore",
-      title: ITEMS["backup-restore"].title,
-      owner: ITEMS["backup-restore"].owner,
-      lastTestedOn: "2026-11-20",
-      quote: "Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes.",
-    },
-  ],
-};
-
 const BLOB_PATH = "handover-outgoing/state.json";
 const LOCAL = (globalThis.__handoverOutgoing ??= { doc: null });
+const CLEAN_STATE = () => ({ requests: {} });
 
 function useBlob() {
   return Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
@@ -64,13 +42,13 @@ function useBlob() {
  */
 async function loadState() {
   if (!useBlob()) {
-    return LOCAL.doc ?? { requests: {} };
+    return LOCAL.doc ?? CLEAN_STATE();
   }
   const { get } = await import("@vercel/blob");
   // useCache false: read the latest write, not a cached copy from before a publish.
   const result = await get(BLOB_PATH, { access: "private", useCache: false });
   if (!result || result.statusCode !== 200) {
-    return { requests: {} };
+    return CLEAN_STATE();
   }
   return JSON.parse(await new Response(result.stream).text());
 }
@@ -100,16 +78,18 @@ async function saveState(doc) {
  * publish does not change what another visitor reads.
  *
  * :param reference: The request reference from the write, such as REQ-A1B2C3, or undefined.
- * :return: The runbook data, with the reference it was read under.
+ * :return: The runbook version (code, version, publishedOn, items, hash), with the reference it was read under.
  */
 export async function getRunbook(reference) {
   const state = await loadState();
   const request = reference ? state.requests[reference] : undefined;
   const published = Boolean(request && request.status === "published");
+  // Requests published before versions were stored have no publishedVersion: they read v2.
+  const version = published ? (request.publishedVersion ?? 2) : 1;
   return {
     label: DEMO_LABEL,
     reference: published ? reference : null,
-    ...structuredClone(published ? RUNBOOK_V2 : RUNBOOK_V1),
+    ...(await getVersion("backup-restore", version)),
   };
 }
 
@@ -154,10 +134,10 @@ export async function listRequests() {
 }
 
 /**
- * The provider publishes runbook version 2 for one request.
+ * The provider publishes the next evidence version for one request.
  *
  * :param reference: The request's reference.
- * :return: {ok: true, version} or {ok: false, reason}.
+ * :return: {ok: true, version, hash, reference} or {ok: false, reason}.
  */
 export async function publish(reference) {
   const state = await loadState();
@@ -168,9 +148,39 @@ export async function publish(reference) {
   if (request.status === "published") {
     return { ok: false, reason: `${reference} is already published.` };
   }
+  const version = 2;
+  const served = await getVersion(request.itemId, version);
   request.status = "published";
+  request.publishedVersion = version;
+  request.publishedHash = served.hash;
   await saveState(state);
-  return { ok: true, version: RUNBOOK_V2.version, reference };
+  return { ok: true, version, hash: served.hash, reference };
+}
+
+/**
+ * Demo reset: delete every blob in the provider's store, then write the clean state
+ * (no requests). Locally it resets the in-memory state only.
+ *
+ * :return: {mode: "blob" | "memory", deleted} with the number of blobs removed.
+ */
+export async function resetStore() {
+  if (!useBlob()) {
+    LOCAL.doc = CLEAN_STATE();
+    return { mode: "memory", deleted: 0 };
+  }
+  const { list, del } = await import("@vercel/blob");
+  let deleted = 0;
+  let cursor;
+  do {
+    const page = await list({ cursor, limit: 100 });
+    if (page.blobs.length > 0) {
+      await del(page.blobs.map((blob) => blob.url));
+      deleted += page.blobs.length;
+    }
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  await saveState(CLEAN_STATE());
+  return { mode: "blob", deleted };
 }
 
 function randomHex(length) {
