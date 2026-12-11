@@ -56,6 +56,25 @@ export function decide(body) {
   const sinceUser = messages.slice(lastUserIndex + 1);
   const toolResults = sinceUser.filter((m) => m.role === "tool");
 
+  // Test scripts name the tools to call, in order, in the user text ("twice" repeats the
+  // last one once). Only offered tools count, so a request forwarded to an agent that
+  // lacks them falls through to the rules below.
+  const named = tools
+    .map((name) => ({ name, at: lastUser.indexOf(name) }))
+    .filter((tool) => tool.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map((tool) => tool.name);
+  if (named.length) {
+    const called = sinceUser.flatMap((m) => (m.tool_calls || []).map((call) => call.function?.name));
+    const plan = /\btwice\b/i.test(lastUser) ? [...named, named[named.length - 1]] : named;
+    const next = plan[called.length];
+    if (next) {
+      // An agent or partner gets the text after its name, so it does not see the tool names.
+      const rest = lastUser.slice(lastUser.indexOf(next) + next.length).trim() || lastUser;
+      return { kind: "tool", name: next, arguments: next.startsWith("website_") ? {} : { request: rest }, reason: "named in the request" };
+    }
+  }
+
   if (toolResults.length === 0) {
     const reference = (lastUser.match(/REQ-[0-9A-F]{6}/) || [])[0];
     const partner = tools.find((name) => name.endsWith("_network"));
@@ -164,6 +183,9 @@ const server = http.createServer((req, res) => {
   res.end(JSON.stringify({ error: "mock router: not found" }));
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`DEV ONLY mock router on http://127.0.0.1:${port}/v1 (model ${MODEL}); log ${LOG}`);
-});
+// Listen only when run as a script, so a test can import decide().
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`DEV ONLY mock router on http://127.0.0.1:${port}/v1 (model ${MODEL}); log ${LOG}`);
+  });
+}

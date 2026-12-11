@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "description": "TEST FIXTURE for the Gate 1 interoperability test (tools/e2e/gate1-c43.mjs). Deliberately broken. Not part of Handover Desk; no shipped manifest links here."
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash"
+  },
+  "max_steps": 6,
+  "tools": [
+    {
+      "name": "denied_caller",
+      "function": {
+        "description": "TEST FIXTURE for the Gate 1 interoperability test (tools/e2e/gate1-c43.mjs). Deliberately broken. Not part of Handover Desk; no shipped manifest links here. Agent denied_caller.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "TEST FIXTURE for the Gate 1 interoperability test (tools/e2e/gate1-c43.mjs). Deliberately broken. Not part of Handover Desk; no shipped manifest links here. Call the tool named in the request, then report its result.",
+      "tools": [
+        "https://handover-incoming-provider.vercel.app/incoming_handover_network"
+      ]
+    }
+  ]
+}

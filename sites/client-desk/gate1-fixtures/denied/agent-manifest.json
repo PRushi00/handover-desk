@@ -1,0 +1,31 @@
+{
+  "brand": "Gate 1 test fixture",
+  "description": "TEST FIXTURE for the Gate 1 interoperability test (tools/e2e/gate1-c43.mjs). Deliberately broken. Not part of Handover Desk; no shipped manifest links here.",
+  "networks": [
+    {
+      "name": "gate1_denied_network",
+      "front_man": "denied_caller",
+      "hocon": "./gate1_denied_network.network.json",
+      "description": "TEST FIXTURE for the Gate 1 interoperability test (tools/e2e/gate1-c43.mjs). Deliberately broken. Not part of Handover Desk; no shipped manifest links here."
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://handover-outgoing-provider.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "TEST FIXTURE for the Gate 1 interoperability test (tools/e2e/gate1-c43.mjs). Deliberately broken. Not part of Handover Desk; no shipped manifest links here."
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true
+  }
+}

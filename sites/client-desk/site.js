@@ -16,6 +16,8 @@ export class AssistantMount {
       });
       // Provider reads made by the page or the assistant ask on the runtime's own consent card.
       const { desk } = await import("./lib/desk.js");
+      const { RunErrors } = await import("./lib/run-errors.js");
+      RunErrors.mount(booted.trace, document.querySelector("#agent-app"));
       desk.consent = (info) => booted.engine.requestConsent(info);
       const needsKey = !booted.engine.mockLLM
         && !booted.engine.publisherFundedLLM

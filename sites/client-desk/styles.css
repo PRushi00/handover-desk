@@ -102,3 +102,7 @@ pre { white-space: pre-wrap; background: #f3f1ea; padding: 0.5rem; border-radius
 
 /* The runtime's chat and settings panel sit inside #agent-app. */
 #agent-app { margin-top: 0.75rem; }
+
+/* Why the runtime stopped a network, partner call or request (lib/run-errors.js). */
+.run-errors { border: 1px solid #b42318; background: #fef3f2; color: #7a271a; border-radius: 6px; padding: 0.5rem 0.75rem; margin-bottom: 0.75rem; }
+.run-errors ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
