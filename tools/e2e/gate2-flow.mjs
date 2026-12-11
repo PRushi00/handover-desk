@@ -75,7 +75,8 @@ let keepWarmCount = 0;
 const firstWarm = {};
 const consentAt = {};
 async function capture(request) {
-  if (request.url().includes(KEEP_WARM)) { keepWarmCount++; const o = new URL(request.url()).origin; firstWarm[o] ??= Date.now(); return; }
+  // The product keep-warm (lib/keep-warm.js, "keep-warm=" frames after consent) is excluded the same way.
+  if (request.url().includes("keep-warm")) { keepWarmCount++; const o = new URL(request.url()).origin; firstWarm[o] ??= Date.now(); return; }
   const headers = await request.allHeaders().catch(() => ({}));
   const entry = { i: captured.length, method: request.method(), url: request.url(), origin: (() => { try { return new URL(request.url()).origin; } catch { return ""; } })(), headers, body: request.postData() || "" };
   captured.push(entry);

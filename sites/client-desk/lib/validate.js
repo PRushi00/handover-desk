@@ -137,7 +137,8 @@ export function readiness(results) {
     if (!result) {
       blocking.push({ id: item.id, code: item.code, reason: "Not checked yet." });
     } else if (!result.passes) {
-      const failed = result.checks.find((entry) => !entry.pass);
+      // The independent test (the drill) is the real blocker when it failed, so name it first.
+      const failed = result.checks.find((entry) => !entry.pass && entry.name === "independentTest") ?? result.checks.find((entry) => !entry.pass);
       blocking.push({
         id: item.id,
         code: item.code,

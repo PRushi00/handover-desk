@@ -106,6 +106,7 @@ test("steps 1-3: v1 read signed, the drill fails (record 103 missing) with an ev
   assert.equal(r07.testRun.versionHash, r07.hash, "the drill is bound to the exact v1 hash");
   assert.equal(r07.passes, false);
   assert.equal(first.readiness.ready, false);
+  assert.match(first.readiness.blocking.find((b) => b.code === "R-07").reason, new RegExp(r07.checks.find((c) => c.name === "independentTest").reason.slice(0, 20)), "the failed drill is named as the blocker");
   assert.equal(desk.state.history["backup-restore"][0].version, 1, "v1 kept for the diff");
 });
 
