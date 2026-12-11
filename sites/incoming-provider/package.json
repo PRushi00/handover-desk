@@ -1,0 +1,7 @@
+{
+  "name": "handover-desk-incoming-provider",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Incoming IT provider site for Handover Desk. Synthetic demo data only."
+}

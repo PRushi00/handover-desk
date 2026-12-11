@@ -1,0 +1,15 @@
+{
+  "name": "handover-desk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Handover Desk: three-origin agentic website demo for the Open Agentic Web Challenge. Synthetic demo data only.",
+  "scripts": {
+    "mock-router": "node tools/mock-router.mjs --port 9999",
+    "serve:client": "node ../_vendor/agentic-web/skills/agentify-website/scripts/serve_site.mjs sites/client-desk --port 8080",
+    "serve:outgoing": "node tools/dev-router.mjs sites/outgoing-provider --port 8081 --open-as localhost"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

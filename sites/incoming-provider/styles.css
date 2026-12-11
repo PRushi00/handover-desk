@@ -1,0 +1,104 @@
+:root {
+  --ink: #1b2430;
+  --muted: #55606e;
+  --paper: #f7f6f2;
+  --card: #ffffff;
+  --line: #d8d4c8;
+  --accent: #1d4f91;
+  --warn: #8a4b00;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.5;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: baseline;
+  padding: 1rem 1.5rem;
+  background: var(--accent);
+  color: #fff;
+}
+
+.brand { font-weight: 700; font-size: 1.1rem; }
+.demo-label { font-size: 0.9rem; opacity: 0.9; }
+
+main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  display: grid;
+  gap: 1.5rem;
+}
+
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+h1, h2 { line-height: 1.25; }
+
+article {
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+blockquote {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--accent);
+  background: #f0f4fa;
+}
+
+.request {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+button {
+  font: inherit;
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #fff;
+  color: var(--accent);
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.field { display: grid; gap: 0.25rem; margin: 0.75rem 0; }
+.field input { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-radius: 4px; }
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+pre { white-space: pre-wrap; background: #f3f1ea; padding: 0.5rem; border-radius: 4px; font-size: 0.85rem; }
+
+.assistant-note, .demo-label { color: var(--muted); }
+#publish-status { color: var(--warn); font-weight: 600; }
+
+/* The runtime's chat and settings panel sit inside #agent-app. */
+#agent-app { margin-top: 0.75rem; }

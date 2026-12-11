@@ -27,6 +27,7 @@ const opt = (name, fallback) => {
 const site = path.resolve(siteArg);
 const port = Number(opt("--port", "8081"));
 const openAs = opt("--open-as", "127.0.0.1");
+const host = opt("--host", "127.0.0.1");
 const internal = port + 1000;
 
 if (!siteArg || !existsSync(path.join(site, "agent-manifest.json"))) {
@@ -34,7 +35,7 @@ if (!siteArg || !existsSync(path.join(site, "agent-manifest.json"))) {
   process.exit(2);
 }
 
-const child = spawn(process.execPath, [SERVE_SITE, site, "--host", "127.0.0.1", "--port", String(internal)], {
+const child = spawn(process.execPath, [SERVE_SITE, site, "--host", host, "--port", String(internal)], {
   stdio: ["ignore", "pipe", "pipe"],
 });
 child.stdout.on("data", (chunk) => process.stdout.write(`[static] ${chunk}`));
@@ -98,7 +99,7 @@ async function handleApi(req, res, url) {
 function proxy(req, res) {
   const upstream = http.request(
     {
-      host: "127.0.0.1",
+      host: host,
       port: internal,
       path: req.url,
       method: req.method,
@@ -129,7 +130,7 @@ const server = http.createServer((req, res) => {
   proxy(req, res);
 });
 
-server.listen(port, "127.0.0.1", () => {
+server.listen(port, host, () => {
   console.log(`Serving ${site}`);
   console.log(`Open http://${openAs}:${port}/`);
 });

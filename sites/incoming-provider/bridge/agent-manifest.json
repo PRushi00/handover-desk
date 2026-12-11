@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "incoming_handover_network"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

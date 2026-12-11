@@ -1,0 +1,74 @@
+{
+  "brand": "Incoming provider (demo) Assistant",
+  "networks": [
+    {
+      "name": "incoming_handover_network",
+      "front_man": "incoming_provider_agent",
+      "hocon": "./incoming_handover_network.network.json",
+      "description": "Ask the incoming provider's own test run of the backup restore runbook. Synthetic demo data.",
+      "tags": [
+        "agentified-website",
+        "handover-desk"
+      ],
+      "sample_queries": [
+        "What did your test run of the backup restore runbook find?",
+        "Run the backup restore test again on the corrected runbook version 2"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. This provider calls no other site."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "incoming_handover_network",
+    "front_man": "incoming_provider_agent",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#6b3d8f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "incoming_handover_network",
+        "front_man": "incoming_provider_agent",
+        "aliases": [
+          "incoming_handover_network",
+          "incoming_provider_agent"
+        ],
+        "url": "incoming_handover_network"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_test_run"
+    ]
+  }
+}

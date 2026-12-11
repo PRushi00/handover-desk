@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incoming provider (demo): test run</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand">Incoming provider (demo)</span>
+    <span class="demo-label">Simulated demo data for the Handover Desk scenario. Not a real test record.</span>
+  </header>
+  <main>
+    <section aria-labelledby="test-heading">
+      <h1 id="test-heading">Our test run of the outgoing provider's backup restore runbook</h1>
+      <p>The incoming provider runs its own test of each runbook version. Its assistant below reports those results.</p>
+    </section>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the incoming provider's test assistant</h2>
+      <p>Answers come from this site's own test runs only.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that changes this site before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

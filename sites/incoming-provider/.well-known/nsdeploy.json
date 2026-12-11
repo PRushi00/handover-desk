@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "incoming_handover_network",
+      "front_man": "incoming_provider_agent",
+      "aliases": [
+        "incoming_handover_network",
+        "incoming_provider_agent"
+      ],
+      "url": "incoming_handover_network"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
