@@ -31,6 +31,18 @@ const INCIDENT_NOTE = "INC-2026-041 is a separate incident record (a WAL-replay 
  * or "" (below the intro). One persistent live region (#message) is moved there.
  */
 const message = { text: "", kind: "", at: "" };
+/**
+ * The assistant runtime: "loading" until site.js has booted it, then "ready" or "failed". Steps
+ * that open a consent card or the provider's window wait for it, so a click on a slow first load
+ * never falls back to a browser confirm or the runtime's generic window dialog (BUG-017).
+ */
+let assistant = "loading";
+
+/** site.js reports the runtime's boot: "ready" (cards and window prompt wired) or "failed". */
+export function assistantBooted(state) {
+  assistant = state;
+  renderAll();
+}
 const messageNode = document.querySelector("#message");
 let busy = "";
 
@@ -417,7 +429,7 @@ function renderSteps() {
       body: [
         el("p", { text: "Ridgeline's own site serves six evidence documents. Each is hashed, and the runbook carries the provider's signature. The bank reads them after a consent card." }),
         fetchedAll ? null : el("p", { class: "consent-hint", text: "A consent card opens in the assistant panel below, and the page scrolls to it. Click Always allow on card 1 (outgoing provider); the page then brings you back here." }),
-        el("button", { class: "button", type: "button", "data-key": "read", disabled: busy !== "", onclick: readEvidence, text: fetchedAll ? "Read the evidence again" : "Read the outgoing provider's evidence" }),
+        el("button", { class: "button", type: "button", "data-key": "read", disabled: busy !== "" || assistant === "loading", onclick: readEvidence, text: fetchedAll ? "Read the evidence again" : "Read the outgoing provider's evidence" }),
       ],
     },
     {
@@ -431,7 +443,7 @@ function renderSteps() {
               el("p", { text: `Drill failed at step ${d1.failure.step} (${d1.failure.op}): ${d1.failure.reason}.` }),
               el("p", { class: "muted", text: d1.failure.detail }))
           : d1 ? el("p", { text: "The drill passed on this version." }) : null,
-        el("button", { class: "button", type: "button", "data-key": "drill-1", disabled: busy !== "" || !fetchedVersion("R-07", 1), onclick: () => runDrill(1), text: d1 ? "Run the drill on version 1 again" : "Run the drill on R-07 version 1" }),
+        el("button", { class: "button", type: "button", "data-key": "drill-1", disabled: busy !== "" || assistant === "loading" || !fetchedVersion("R-07", 1), onclick: () => runDrill(1), text: d1 ? "Run the drill on version 1 again" : "Run the drill on R-07 version 1" }),
         el("p", { class: "muted", text: fetchedVersion("R-07", 1) ? "" : "Read the evidence first (step 1)." }),
       ],
     },
@@ -459,9 +471,9 @@ function renderSteps() {
       done: passages.length > 0,
       body: [
         el("p", { text: INCIDENT_NOTE }),
-        el("button", { class: "button", type: "button", "data-key": "passage", disabled: busy !== "" || !checked, onclick: findPassage, text: "Route the need to the outgoing provider" }),
+        el("button", { class: "button", type: "button", "data-key": "passage", disabled: busy !== "" || assistant === "loading" || !checked, onclick: findPassage, text: "Route the need to the outgoing provider" }),
         keyless.active ? el("p", { class: "muted", text: `Click the button, then click "Open ${desk.state.outgoing.name}" in the assistant panel; the page scrolls to it. The provider's window opens from that click; confirm the request there.` }) : null,
-        keyless.active ? el("button", { class: "button", type: "button", "data-key": "correction", disabled: busy !== "" || !checked, onclick: requestCorrection, text: "Send the correction request (keyless)" }) : null,
+        keyless.active ? el("button", { class: "button", type: "button", "data-key": "correction", disabled: busy !== "" || assistant === "loading" || !checked, onclick: requestCorrection, text: "Send the correction request (keyless)" }) : null,
         passages.length ? renderPassages() : null,
       ],
     },
@@ -475,7 +487,7 @@ function renderSteps() {
         el("p", null, el("a", { href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${originHost(desk.state.outgoing.origin)} (opens in a new tab)` })),
         el("label", { class: "inline-field" }, "Request reference",
           el("input", { id: "reference", name: "reference", value: reference, placeholder: "REQ-XXXXXX", pattern: "REQ-[0-9A-F]{6}", autocomplete: "off", maxlength: 10 })),
-        el("button", { class: "button", type: "button", "data-key": "published", disabled: busy !== "", onclick: () => readPublished(), text: "Read the published version 2" }),
+        el("button", { class: "button", type: "button", "data-key": "published", disabled: busy !== "" || assistant === "loading", onclick: () => readPublished(), text: "Read the published version 2" }),
       ],
     },
     {
@@ -484,7 +496,7 @@ function renderSteps() {
       status: d2 ? (d2.result === "pass" ? "Passed" : "Failed") : null,
       body: [
         el("p", { text: "The same drill runs on the corrected text. The result is bound to version 2's hash." }),
-        el("button", { class: "button", type: "button", "data-key": "drill-2", disabled: busy !== "" || !v2, onclick: () => runDrill(2), text: d2 ? "Run the drill on version 2 again" : "Run the drill on R-07 version 2" }),
+        el("button", { class: "button", type: "button", "data-key": "drill-2", disabled: busy !== "" || assistant === "loading" || !v2, onclick: () => runDrill(2), text: d2 ? "Run the drill on version 2 again" : "Run the drill on R-07 version 2" }),
       ],
     },
     {
@@ -493,7 +505,7 @@ function renderSteps() {
       status: approved ? "Approved" : null,
       body: [
         el("p", { text: "Code checks every reading: the quote word for word, the date, the owner, the client's own limit and the incoming test bound to the same hash. The bank approves only when all six items pass." }),
-        el("button", { class: "button", type: "button", "data-key": "check", disabled: busy !== "" || approved, onclick: checkReadings, text: "Check the readings (recorded, no key used)" }),
+        el("button", { class: "button", type: "button", "data-key": "check", disabled: busy !== "" || assistant === "loading" || approved, onclick: checkReadings, text: "Check the readings (recorded, no key used)" }),
         el("button", { class: "button primary", type: "button", "data-key": "approve", disabled: busy !== "" || approved || !desk.summary().readiness.ready, onclick: approve, text: "Approve the versioned handover" }),
       ],
     },
@@ -669,6 +681,7 @@ function renderAll() {
   // Keep keyboard focus on the control the visitor just used: a re-render replaces the buttons.
   const focusKey = document.activeElement?.dataset?.key;
   renderKeyless();
+  document.querySelector("#steps-wait").hidden = assistant !== "loading";
   renderForm();
   renderCase();
   renderSteps();

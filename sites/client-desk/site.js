@@ -25,7 +25,7 @@ export class AssistantMount {
       RunErrors.mount(booted.trace, document.querySelector("#agent-app"));
       desk.consent = (info) => booted.engine.requestConsent(info);
       // The page's own irreversible actions get the desk's dialog; others keep the runtime's.
-      const { reviewAssistantActions } = await import("./script.js");
+      const { reviewAssistantActions, assistantBooted } = await import("./script.js");
       const runtimeReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = (items) => reviewAssistantActions(items, runtimeReview);
       // Keep-warm starts only when the visitor allows a provider (idempotent; set on this engine).
@@ -49,10 +49,14 @@ export class AssistantMount {
         }
       }
       ModelLabel.mount(booted);
+      // Consent cards and the provider-window prompt are wired: the page's steps can start.
+      assistantBooted("ready");
       return booted.engine;
     } catch (error) {
       status.textContent = "The assistant could not load. You can still use the steps above.";
       console.error("Assistant startup failed", error);
+      // The steps still run: consent falls back to the browser's own confirm.
+      await import("./script.js").then(({ assistantBooted }) => assistantBooted("failed")).catch(() => {});
       return null;
     }
   }
