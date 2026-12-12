@@ -127,6 +127,9 @@ await page.locator('[data-key="exception-incident-register"]').click();
 await page.locator("#dialog-title").filter({ hasText: "Accept REC-03" }).waitFor({ timeout: 10000 });
 check("REC-03 exception dialog says Refused", (await page.locator("#dialog-body").textContent()).includes('marked "Refused"'));
 await shot("ui-02-rec03-exception-refused.png");
+// BUG-008: an empty reason keeps the dialog open with the error under the field.
+await page.locator("#dialog-confirm").click();
+check("empty exception reason keeps the dialog open with an inline error (BUG-008)", await page.locator("#confirm-dialog").evaluate((d) => d.open) && await page.locator("#dialog-reason-error").isVisible());
 await page.locator("#dialog-reason").fill("Provider refused the incident register for this demo; accepted as a named exception.");
 await page.locator("#dialog-confirm").click();
 await page.waitForTimeout(1500);

@@ -139,6 +139,8 @@ function confirmDialog({ title, body, args = "", confirmLabel, reason = false })
   const reasonInput = document.querySelector("#dialog-reason");
   reasonLabel.hidden = !reason;
   reasonInput.value = "";
+  dialog.dataset.reason = reason ? "1" : "";
+  showReasonError(false);
   document.querySelector("#dialog-confirm").textContent = confirmLabel;
   dialog.showModal();
   return new Promise((resolve) => {
@@ -147,6 +149,20 @@ function confirmDialog({ title, body, args = "", confirmLabel, reason = false })
     }, { once: true });
   });
 }
+
+function showReasonError(show) {
+  document.querySelector("#dialog-reason-error").hidden = !show;
+  document.querySelector("#dialog-reason").setAttribute("aria-invalid", String(show));
+}
+
+// A reason is required: an empty or blank one keeps the dialog open with the error under the field.
+document.querySelector("#dialog-confirm").addEventListener("click", (event) => {
+  const input = document.querySelector("#dialog-reason");
+  if (dialog.dataset.reason !== "1" || input.value.trim()) return;
+  event.preventDefault();
+  showReasonError(true);
+  input.focus();
+});
 
 // ---------- actions (each calls one desk method, then the page re-renders) ----------
 

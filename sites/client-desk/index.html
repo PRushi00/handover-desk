@@ -126,8 +126,9 @@
       <p id="dialog-body"></p>
       <pre id="dialog-args" class="args"></pre>
       <label id="dialog-reason-label" hidden>Reason, in your words (1 to 200 characters)
-        <textarea id="dialog-reason" rows="2" maxlength="200"></textarea>
+        <textarea id="dialog-reason" rows="2" maxlength="200" aria-describedby="dialog-reason-error"></textarea>
       </label>
+      <p id="dialog-reason-error" class="error" role="alert" hidden>Give the exception a reason of 1 to 200 characters.</p>
       <div class="form-actions">
         <button value="cancel" class="button quiet">Cancel</button>
         <button value="confirm" id="dialog-confirm" class="button primary">Confirm</button>
