@@ -71,6 +71,11 @@ await allowIfAsked();
 await page.getByText("Drill failed at step").waitFor({ timeout: 120000 });
 check("step 2 drill v1 fails with a named step", true);
 
+// BUG-003: with keyless off, step 3 offers the keyless path itself (no dead end for a visitor without a key).
+await page.locator("#keyless-switch").uncheck();
+await step("No AI key? Turn on Keyless mode").click();
+check("step 3 offers Keyless mode when it is off, and the offer turns it on", await page.locator("#keyless-switch").isChecked() && await step("Explain the failure (keyless, recorded)").isVisible());
+
 // Step 3: keyless explain, cross-checked.
 await step("Explain the failure (keyless, recorded)").click();
 await page.getByText("Cross-checked", { exact: true }).first().waitFor({ timeout: 60000 });

@@ -281,6 +281,15 @@ async function verifyStoredReceipt() {
   renderAll();
 }
 
+/** Turn keyless mode on or off from the switch or a step's "No key?" button. */
+function setKeyless(on) {
+  if (on) keyless.on();
+  else keyless.off();
+  setMessage(on ? keyless.label : "Keyless mode is off: the AI assistant runs the steps when a key is set.", "ok");
+  // The banner and the keyless step buttons depend on the mode: re-render at once.
+  renderAll();
+}
+
 // ---------- rendering ----------
 
 function renderCase() {
@@ -355,8 +364,10 @@ function renderSteps() {
       body: [
         el("p", { text: "The incoming provider's assistant explains the failure in the chat below and names the evidence it needs. The bank cross-checks that request against the signed copy. A mismatch is refused and nothing is routed." }),
         d1?.evidenceRequest ? el("p", { text: `Signed request: ${d1.evidenceRequest.need}` }) : null,
-        el("p", { class: "muted", text: checked ? "The request matches the signed copy." : d1 ? "Ask the assistant in the chat below to explain the failure." : "Run the drill first." }),
+        el("p", { class: "muted", text: checked ? "The request matches the signed copy." : !d1 ? "Run the drill first." : keyless.active ? "Keyless mode: a recorded reply stands in for the assistant." : "With an AI key, ask the assistant in the chat below to explain the failure." }),
         keyless.active && d1 && !checked ? el("button", { class: "button", type: "button", "data-key": "explain", disabled: busy !== "", onclick: explainFailure, text: "Explain the failure (keyless, recorded)" }) : null,
+        // No key: the chat cannot answer, so offer the keyless path right here (BUG-003).
+        !keyless.active && d1 && !checked ? el("button", { class: "button quiet", type: "button", "data-key": "explain", disabled: busy !== "", onclick: () => setKeyless(true), text: "No AI key? Turn on Keyless mode" }) : null,
       ],
     },
     {
@@ -607,13 +618,7 @@ document.querySelector("#reset").addEventListener("click", () => {
   setMessage("The demo case is loaded again. Nothing was sent to a provider.", "ok");
 });
 
-document.querySelector("#keyless-switch").addEventListener("change", (event) => {
-  if (event.currentTarget.checked) keyless.on();
-  else keyless.off();
-  setMessage(event.currentTarget.checked ? keyless.label : "Keyless mode is off: the AI assistant runs the steps when a key is set.", "ok");
-  // The banner and the keyless step buttons depend on the mode: re-render at once.
-  renderAll();
-});
+document.querySelector("#keyless-switch").addEventListener("change", (event) => setKeyless(event.currentTarget.checked));
 
 // A card a page step opened (consent or provider window) is brought into view while the step waits.
 new MutationObserver((records) => {

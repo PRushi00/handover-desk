@@ -29,9 +29,15 @@ export class AssistantMount {
       const needsKey = !booted.engine.mockLLM
         && !booted.engine.publisherFundedLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
-      status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below. The page works without it: use the recorded check in step 7."
-        : "Assistant connected to this page.";
+      if (needsKey) {
+        // No key: point to the keyless path, which runs every step without one.
+        const link = document.createElement("a");
+        link.href = "#steps";
+        link.textContent = "Keyless mode in step 2";
+        status.replaceChildren("Assistant needs your AI provider key. Add it in AI model settings below. No key? Turn on ", link, " above: recorded AI turns, live checks.");
+      } else {
+        status.textContent = "Assistant connected to this page.";
+      }
       if (!needsKey) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
         if (first) {
