@@ -148,6 +148,7 @@ await shot("ui-03-receipt.png");
 const sigText = await page.locator("#receipt-body ul").first().textContent();
 check("receipt names bank and approver signatures", /Bank organisation: approval signed by/.test(sigText) && /Approver: /.test(sigText), sigText.slice(0, 160));
 
+check("receipt panel states the readings were recorded (BUG-015)", /Readings: Recorded extraction \(no key used\)/.test(await page.locator("#receipt-body").innerText()));
 check("receipt panel shows no stray \"null\" before Verify (BUG-001)", !/\bnull\b/.test(await page.locator("#receipt-body").innerText()));
 
 // Verify this receipt: every check PASS.

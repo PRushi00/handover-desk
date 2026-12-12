@@ -619,6 +619,8 @@ function renderReceipt() {
         el("td", null, el("code", { text: short(entry.hash) })),
         el("td", { text: entry.exception ? `${entry.status}, exception: ${entry.exception}` : entry.status })))))),
     el("p", { class: "muted", text: receipt.meaning }),
+    // How the readings were made, so a printed keyless receipt is never mistaken for a model run (BUG-015).
+    el("p", { class: "receipt-mode", text: `Readings: ${{ model: "read by the visitor's chosen model (code checked every reading)", recorded: `${receipt.extraction?.label}: no model request was used for the readings`, mixed: `partly ${receipt.extraction?.label}, partly read by the visitor's chosen model` }[receipt.extraction?.mode] ?? "not stated"}.` }),
     el("h3", { text: "Signatures" }),
     el("ul", null, ...signatureLines(receipt)),
     el("p", { class: "limits", text: receipt.limits }),
