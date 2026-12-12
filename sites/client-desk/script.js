@@ -555,21 +555,22 @@ function renderChecklist() {
     const served = result ? fetchedVersion(item.code, result.version) : latestFetched(item.code);
     const checks = result?.checks ?? [];
     const canExcept = result?.needsException && !item.critical;
-    return el("tr", null,
-      el("th", { scope: "row" },
+    // data-label: below 66rem each row is a card and each cell shows its column name (BUG-021).
+    return el("tr", { role: "row" },
+      el("th", { scope: "row", role: "rowheader" },
         el("span", { class: "item-title", text: `${item.code} ${TITLES[item.id]}` }),
         el("span", { class: "item-critical", text: item.critical ? "Critical: must be Verified" : "Non-critical" })),
-      el("td", null, badge(result?.status ?? "Not checked"), result?.passes ? el("span", { class: "passes", text: " Passes" }) : null, canExcept
+      el("td", { role: "cell", "data-label": "Status" }, badge(result?.status ?? "Not checked"), result?.passes ? el("span", { class: "passes", text: " Passes" }) : null, canExcept
         ? el("button", { class: "button quiet small", type: "button", "data-key": `exception-${item.id}`, disabled: busy !== "", onclick: () => runExceptionDialog(item.id), text: "Accept as exception" })
         : null),
-      el("td", null, el("code", { text: served ? `v${served.version} ${short(served.hash)}` : "not read" })),
-      el("td", null, testBasis(item, served)),
-      el("td", null, signedBy(item, served)),
-      el("td", null, checks.length
+      el("td", { role: "cell", "data-label": "Version and hash" }, el("code", { text: served ? `v${served.version} ${short(served.hash)}` : "not read" })),
+      el("td", { role: "cell", "data-label": "Test basis" }, testBasis(item, served)),
+      el("td", { role: "cell", "data-label": "Signed by" }, signedBy(item, served)),
+      el("td", { role: "cell", "data-label": "Checks" }, checks.length
         ? el("details", null, el("summary", { text: `${checks.filter((c) => c.pass).length} of ${checks.length} checks pass` }),
             el("ul", { class: "checks" }, ...checks.map((c) => el("li", { class: c.pass ? "pass" : "fail", text: `${c.pass ? "Pass" : "Fail"}: ${c.reason}` }))))
         : el("span", { class: "muted", text: "Not checked" })),
-      el("td", null, result?.quote ? el("blockquote", { class: "quote", text: result.quote }) : null));
+      el("td", { role: "cell", "data-label": "Quote checked in code" }, result?.quote ? el("blockquote", { class: "quote", text: result.quote }) : null));
   }));
   const mode = [...new Set(Object.values(desk.state.results).map((r) => r.extractionMode))];
   document.querySelector("#reading-mode").textContent = mode.length === 0

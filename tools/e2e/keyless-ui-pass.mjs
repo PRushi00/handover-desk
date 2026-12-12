@@ -174,6 +174,14 @@ const file = path.join(OUT, "receipt-ui-download.json");
 await download.saveAs(file);
 check("receipt downloaded", true, path.relative(process.cwd(), file));
 
+// BUG-021: at phone and tablet widths the checklist has no sideways scroller and the quote sits inside its panel.
+for (const width of [390, 768, 1024]) {
+  await page.setViewportSize({ width, height: 900 });
+  const t = await page.evaluate(() => { const wrap = document.querySelector("#checklist .table-wrap"); const panel = document.querySelector("#checklist").getBoundingClientRect(); const q = document.querySelector("#items-table .quote").getBoundingClientRect(); return { client: wrap.clientWidth, scroll: wrap.scrollWidth, quoteInside: q.left >= panel.left && q.right <= panel.right }; });
+  check(`checklist at ${width} has no hidden columns: rows stack as cards (BUG-021)`, t.scroll <= t.client && t.quoteInside, JSON.stringify(t));
+}
+await page.setViewportSize({ width: 1440, height: 900 });
+
 check("no page errors or failed requests (dev mock probe excluded)", errors.length === 0 && failedUrls.length === 0, [...errors, ...failedUrls].slice(0, 3).join(" | "));
 writeFileSync(path.join(OUT, "keyless-ui-pass.json"), JSON.stringify({ at: new Date().toISOString(), reference, results, errors }, null, 2));
 await context.close();

@@ -189,6 +189,27 @@ td code { white-space: normal; overflow-wrap: anywhere; }
 #items-table td:last-child, #items-table thead th:last-child { width: 24%; }
 #items-table td .button.small { display: block; overflow-wrap: normal; }
 #items-table .quote { margin: 0; }
+/* Below 66rem (where the 60rem table would scroll) each item is a card and each proof field a
+   labelled line, so nothing hides in a sideways scroller (BUG-021). The header stays for
+   screen readers; the roles keep the table semantics that display:block drops in some browsers. */
+@media (max-width: 66rem) {
+  #checklist .table-wrap { overflow: visible; border: 0; border-radius: 0; }
+  #items-table { min-width: 0; }
+  #items-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #items-table, #items-table tbody, #items-table tr, #items-table th, #items-table td { display: block; }
+  #items-table tbody { display: grid; gap: var(--s3); }
+  #items-table tr { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); }
+  #items-table :is(th, td):nth-child(n) { width: auto; padding: var(--s2) var(--s3); }
+  #items-table tbody th { background: var(--paper); border-radius: var(--radius) var(--radius) 0 0; }
+  #items-table td::before { content: attr(data-label); display: block; color: var(--muted); font-weight: 600; }
+  #items-table td:last-child { border-bottom: 0; }
+  #items-table td:empty { display: none; }
+}
+/* Tablet: the short fields sit two to a line inside the card; the item and quote span it. */
+@media (min-width: 40rem) and (max-width: 66rem) {
+  #items-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #items-table tbody th, #items-table td:last-child { grid-column: 1 / -1; }
+}
 
 /* diff and receipt */
 .diff, .receipt-table { width: 100%; }

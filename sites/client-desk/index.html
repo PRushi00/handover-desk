@@ -80,20 +80,20 @@
       <p class="muted">Claim: the provider says so. Evidence: a dated, signed provider record whose quote and date are found in the provider’s own text. Verified: a second source confirms it, such as the incoming provider’s own test of that exact version, or the bank’s own records. A critical item must be Verified. A non-critical item at Claim can be accepted only as a named exception.</p>
       <p id="reading-mode" class="mode-line"></p>
       <div class="table-wrap">
-        <table id="items-table">
+        <table id="items-table" role="table">
           <caption class="sr-only">Required items, their status, test basis and signatures</caption>
-          <thead>
-            <tr>
-              <th scope="col">Item</th>
-              <th scope="col">Status</th>
-              <th scope="col">Version and hash</th>
-              <th scope="col">Test basis</th>
-              <th scope="col">Signed by</th>
-              <th scope="col">Checks</th>
-              <th scope="col">Quote checked in code</th>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Item</th>
+              <th scope="col" role="columnheader">Status</th>
+              <th scope="col" role="columnheader">Version and hash</th>
+              <th scope="col" role="columnheader">Test basis</th>
+              <th scope="col" role="columnheader">Signed by</th>
+              <th scope="col" role="columnheader">Checks</th>
+              <th scope="col" role="columnheader">Quote checked in code</th>
             </tr>
           </thead>
-          <tbody id="items-body"></tbody>
+          <tbody id="items-body" role="rowgroup"></tbody>
         </table>
       </div>
       <p id="readiness" class="readiness" role="status"></p>
