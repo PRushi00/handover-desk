@@ -93,6 +93,9 @@ await openBtn.first().waitFor({ timeout: 120000 });
 const [popup] = await Promise.all([context.waitForEvent("page", { timeout: 60000 }), openBtn.first().click()]);
 await popup.waitForLoadState("domcontentloaded");
 await popup.getByText("Request corrected runbook evidence").waitFor({ timeout: 30000 });
+// BUG-019/020: the provider window is styled like its site and lays out at the device width.
+const win = await popup.evaluate(() => ({ title: document.title, viewport: document.querySelector('meta[name="viewport"]')?.content ?? null, masthead: !!document.querySelector("header.masthead"), buttons: [...document.querySelectorAll("form button")].map((b) => [Math.round(b.getBoundingClientRect().height), b.className]) }));
+check("provider window has its own title, viewport meta, masthead and 44 px site buttons (BUG-019, BUG-020)", win.title !== "Action bridge" && /width=device-width/.test(win.viewport ?? "") && win.masthead && win.buttons.length === 2 && win.buttons.every(([h, c]) => h >= 44 && /\bbutton\b/.test(c)), JSON.stringify(win));
 await popup.getByLabel("Your name").fill("Demo client service manager");
 await popup.getByRole("button", { name: "Send the request to the provider" }).click();
 await popup.waitForEvent("close", { timeout: 30000 }).catch(() => {});

@@ -100,11 +100,15 @@ export class WriteWindow {
     state.form.elements.requester.focus();
   }
 
+  // The vendored bridge page has no viewport meta or stylesheet, so this window adds its own.
   static addHead() {
+    const viewport = document.createElement("meta");
+    viewport.name = "viewport";
+    viewport.content = "width=device-width, initial-scale=1";
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
     sheet.href = new URL("../styles.css", import.meta.url).href;
-    document.head.append(sheet);
+    document.head.append(viewport, sheet);
   }
 
   // The same masthead as the provider's home page.
