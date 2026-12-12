@@ -131,6 +131,8 @@ await shot("ui-03-receipt.png");
 const sigText = await page.locator("#receipt-body ul").first().textContent();
 check("receipt names bank and approver signatures", /Bank organisation: approval signed by/.test(sigText) && /Approver: /.test(sigText), sigText.slice(0, 160));
 
+check("receipt panel shows no stray \"null\" before Verify (BUG-001)", !/\bnull\b/.test(await page.locator("#receipt-body").innerText()));
+
 // Verify this receipt: every check PASS.
 await page.getByRole("button", { name: "Verify this receipt", exact: true }).click();
 await page.locator(".verify").waitFor({ timeout: 30000 });

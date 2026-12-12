@@ -501,7 +501,8 @@ function renderReceipt() {
       el("button", { class: "button", type: "button", "data-key": "download", onclick: download, text: "Download the receipt (JSON)" }),
       el("button", { class: "button quiet", type: "button", "data-key": "print", onclick: () => window.print(), text: "Print or save as PDF" }),
       el("button", { class: "button", type: "button", "data-key": "verify", onclick: verifyStoredReceipt, text: "Verify this receipt" })),
-    verification ? renderVerification(verification) : null,
+    // replaceChildren() prints null as text, so the check result is spread in only when it exists.
+    ...(verification ? [renderVerification(verification)] : []),
   );
 }
 
