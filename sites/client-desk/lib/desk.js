@@ -15,6 +15,7 @@ import { watchConsent } from "./keep-warm.js";
 import { CLIENT_DEMO } from "./demo-handover.js";
 
 const REFERENCE = /^REQ-[0-9A-F]{6}$/;
+export const STALE_CASE = "This case changed in another tab. This tab now shows the latest case; nothing from this tab was saved. Run the step again if it still applies.";
 
 function refuse(reason, field) {
   return { ok: false, reason, field };
@@ -77,8 +78,10 @@ export class Desk {
   // ----- state -----
 
   load() {
+    // What this tab last read or wrote: a different stored value means another tab saved since.
+    this.storedText = this.storage.getItem(STORAGE_KEY);
     try {
-      const saved = JSON.parse(this.storage.getItem(STORAGE_KEY) ?? "null");
+      const saved = JSON.parse(this.storedText ?? "null");
       if (saved?.handoverId) {
         saved.drills ??= {};
         return saved;
@@ -89,8 +92,28 @@ export class Desk {
     return this.fresh(CLIENT_DEMO);
   }
 
+  /**
+   * Write the case, unless another tab saved it since this tab read it: then keep the other
+   * tab's case, take it, write nothing and set staleWrite for the page (two tabs, BUG-011).
+   *
+   * :return: True when written.
+   */
   save() {
-    this.storage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+    if (this.storage.getItem(STORAGE_KEY) !== this.storedText) {
+      this.state = this.load();
+      this.staleWrite = true;
+      return false;
+    }
+    this.storedText = JSON.stringify(this.state);
+    this.storage.setItem(STORAGE_KEY, this.storedText);
+    return true;
+  }
+
+  /** At the start of an action: when another tab saved since, take its case and refuse this action. */
+  staleRefusal() {
+    if (this.storage.getItem(STORAGE_KEY) === this.storedText) return null;
+    this.state = this.load();
+    return refuse(STALE_CASE, "stale");
   }
 
   fresh(input) {
@@ -152,6 +175,8 @@ export class Desk {
         accessLog: structuredClone(accessLog),
       },
     });
+    // Creating a case replaces whatever is stored, deliberately, as in a single tab.
+    this.storedText = this.storage.getItem(STORAGE_KEY);
     this.save();
     return { ok: true, handoverId: this.state.handoverId };
   }
@@ -159,6 +184,7 @@ export class Desk {
   /** "Start over": forget this browser's case and load the demo pre-fill again. */
   reset() {
     this.storage.removeItem(STORAGE_KEY);
+    this.storedText = null;
     this.state = this.fresh(CLIENT_DEMO);
     this.save();
     return { ok: true, handoverId: this.state.handoverId };
@@ -228,6 +254,10 @@ export class Desk {
     if (args.reference !== undefined && !REFERENCE.test(args.reference)) {
       return refuse("The reference looks like REQ-XXXXXX.", "reference");
     }
+    const stale = this.staleRefusal();
+    if (stale) {
+      return stale;
+    }
     const origin = this.state.outgoing.origin;
     const what = args.reference ? `the evidence published for ${args.reference}` : "the current handover evidence";
     if (!(await this.ask(origin, this.state.outgoing.name, `Read ${what}: ${ids.length === ITEMS.length ? "all six items" : ids.join(", ")}. No client data is sent.`))) {
@@ -282,6 +312,10 @@ export class Desk {
   async runDrill(args = {}) {
     if (args.code !== "R-07") {
       return refuse("The recovery drill covers R-07 only.", "code");
+    }
+    const stale = this.staleRefusal();
+    if (stale) {
+      return stale;
     }
     const served = this.state.fetched[`R-07@v${args.version}`];
     if (!served) {
@@ -342,6 +376,10 @@ export class Desk {
    * :return: {ok: true, matches: true, evidenceRequest, routeTo} or a Refusal naming the field.
    */
   checkIncomingRequest(args = {}, mode = "model") {
+    const stale = this.staleRefusal();
+    if (stale) {
+      return stale;
+    }
     const drill = this.state.drills?.[`R-07@v${args.runbookVersion}`];
     const signed = drill?.evidenceRequest;
     if (!signed) {
@@ -370,6 +408,10 @@ export class Desk {
    * :return: {results: ItemResult[], readiness} or a Refusal.
    */
   async checkEvidence(args = {}, mode = "model") {
+    const stale = this.staleRefusal();
+    if (stale) {
+      return stale;
+    }
     if (this.state.receipt) {
       return refuse("This handover is already approved. Start over for a new check.", "extractions");
     }
@@ -442,6 +484,10 @@ export class Desk {
    * :return: {ok: true, exception} or a Refusal.
    */
   addException(args) {
+    const stale = this.staleRefusal();
+    if (stale) {
+      return stale;
+    }
     const review = reviewException(this.state, args);
     if (!review.ok) {
       return review;
@@ -474,6 +520,10 @@ export class Desk {
    * :return: {ok: true, handoverId, decidedAt, verified: true} or a Refusal.
    */
   async approve(args) {
+    const stale = this.staleRefusal();
+    if (stale) {
+      return stale;
+    }
     const review = reviewApproval(this.state, args);
     if (!review.ok) {
       return review;
@@ -482,6 +532,7 @@ export class Desk {
       return refuse("This approval is already being signed.", "acceptedVersions");
     }
     this.approving = true;
+    const handover = this.state;
     try {
       const decidedAt = new Date(this.now()).toISOString();
       const unsigned = buildReceipt(this.state, review.acceptedVersions, decidedAt);
@@ -509,8 +560,14 @@ export class Desk {
       if (!verified.ok) {
         return refuse(`The signed receipt did not verify: ${verified.checks.filter((entry) => !entry.ok).map((entry) => entry.reason).join(" ")} Nothing was approved.`, "signature");
       }
+      // Another tab's case may have been loaded while this was signing: never attach the receipt to it.
+      if (this.state !== handover) {
+        return refuse(STALE_CASE, "stale");
+      }
       this.state.receipt = receipt;
-      this.save();
+      if (!this.save()) {
+        return refuse(STALE_CASE, "stale");
+      }
       return { ok: true, handoverId: this.state.handoverId, decidedAt, verified: true, receipt: "The signed receipt is on the page, with a JSON download." };
     } catch {
       return refuse("Signing the approval failed in this browser. Nothing was approved.", "signature");

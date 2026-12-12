@@ -60,7 +60,7 @@ function newDesk(options = {}) {
   const providers = fakeProviders(options.published);
   const consents = [];
   const desk = new Desk({
-    storage: memory(),
+    storage: options.storage ?? memory(),
     fetch: providers.fetch,
     now: () => NOW,
     consent: async (info) => { consents.push(info); return options.decline ? "decline" : "allow"; },
@@ -219,6 +219,27 @@ test("create and reset: private terms stay in storage, summary never shows them"
   assert.equal(desk.state.outgoing.origin, ORIGINS.outgoing, "provider origins are fixed");
   desk.reset();
   assert.equal(desk.state.bank, CLIENT_DEMO.bank);
+});
+
+test("two tabs: a stale tab never overwrites another tab's case; it reloads the latest (BUG-011)", async () => {
+  const storage = memory();
+  const tabA = newDesk({ storage }).desk;
+  tabA.save();
+  const tabB = newDesk({ storage }).desk;
+  const created = tabA.create({ bank: "B", service: "Tab A service", outgoingName: "O", incomingName: "I", cutoverDate: "2027-02-28", maxTestAgeDays: 90 });
+  assert.equal(created.ok, true);
+  const stale = await tabB.fetchEvidence();
+  assert.equal(stale.ok, false, "the stale tab's write is refused");
+  assert.equal(stale.field, "stale");
+  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).service, "Tab A service", "tab A's case survives");
+  assert.equal(tabB.state.service, "Tab A service", "the stale tab now holds the latest case");
+  assert.equal((await tabB.fetchEvidence()).items.length, ITEMS.length, "after the reload the tab works again");
+  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).service, "Tab A service");
+  tabA.reset();
+  const resetText = storage.getItem(STORAGE_KEY);
+  assert.equal(tabB.save(), false, "a write after another tab's reset is refused (the in-flight case)");
+  assert.equal(storage.getItem(STORAGE_KEY), resetText, "the reset case is kept");
+  assert.equal(tabB.staleWrite, true, "the page is told the write was refused");
 });
 
 test("drill refusals are returned and nothing is stored: unread version, tampered text, unpinned result key", async () => {

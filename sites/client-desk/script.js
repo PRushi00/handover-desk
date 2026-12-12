@@ -4,8 +4,8 @@
 // fires on every save, so the checklist updates after an approval or an assistant action too.
 // The private terms stay in this browser: they are held in localStorage, checked in code,
 // and never sent.
-import { desk } from "./lib/desk.js";
-import { ITEMS, LIMITS_LINE, RECORDED_EXTRACTION_LABEL } from "./lib/handover-contract.js";
+import { STALE_CASE, desk } from "./lib/desk.js";
+import { ITEMS, LIMITS_LINE, RECORDED_EXTRACTION_LABEL, STORAGE_KEY } from "./lib/handover-contract.js";
 import { RECORDED_INCOMING_REPLY, keyless } from "./lib/keyless.js";
 import { recordedExtraction } from "./lib/recorded-extraction.js";
 import { readiness } from "./lib/validate.js";
@@ -201,6 +201,12 @@ async function run(label, work, step = "") {
   renderAll();
   try {
     const result = await work();
+    if (desk.staleWrite) {
+      // Another tab saved the case while this step ran: its write was refused and the latest case loaded.
+      desk.staleWrite = false;
+      setMessage(STALE_CASE, "error", step);
+      return null;
+    }
     if (result && result.ok === false) {
       // Refusals are written for the assistant too ("The visitor declined..."); here the visitor reads them.
       setMessage(result.reason.replace(/^The visitor declined/, "You declined"), "error", step);
@@ -697,6 +703,23 @@ document.querySelector("#reset").addEventListener("click", () => {
 });
 
 document.querySelector("#keyless-switch").addEventListener("change", (event) => setKeyless(event.currentTarget.checked));
+
+// Two tabs share this browser's case: show another tab's save at once (a running step's own save
+// is refused instead, by desk.save, and says so).
+window.addEventListener("storage", (event) => {
+  if (event.key === "handover-desk:keyless") return renderAll();
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  if (busy) return;
+  const before = desk.state.handoverId;
+  desk.state = desk.load();
+  if (desk.state.handoverId !== before) {
+    passages = [];
+    verification = null;
+    delete document.querySelector("#create-form").dataset.filled;
+  }
+  setMessage("This case changed in another tab. This tab now shows the latest version.", "ok");
+  renderAll();
+});
 
 // A card a page step opened (consent or provider window) is brought into view while the step waits.
 new MutationObserver((records) => {
