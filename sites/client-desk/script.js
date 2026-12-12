@@ -154,6 +154,8 @@ function confirmDialog({ title, body, args = "", confirmLabel, reason = false })
   dialog.dataset.reason = reason ? "1" : "";
   showReasonError(false);
   document.querySelector("#dialog-confirm").textContent = confirmLabel;
+  // Escape closes without a new returnValue; an earlier "confirm" must never carry over.
+  dialog.returnValue = "";
   dialog.showModal();
   return new Promise((resolve) => {
     dialog.addEventListener("close", () => {

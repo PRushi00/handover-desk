@@ -139,6 +139,12 @@ check("REC-03 exception stored with status Refused", exceptions.some((e) => e.id
 // Step 8: approve (bank signature + approver key), receipt stored.
 await step("Approve the versioned handover").click();
 await page.locator("#dialog-title").filter({ hasText: "Approve the versioned handover" }).waitFor({ timeout: 10000 });
+// Escape after the earlier confirmed exception dialog must not approve (BUG-009: the assistant's approval uses this dialog too).
+await page.keyboard.press("Escape");
+await page.waitForTimeout(1500);
+check("Escape on the approve dialog approves nothing", (await page.locator("#receipt-body .receipt-line").count()) === 0 && !(await page.locator("#confirm-dialog").evaluate((d) => d.open)));
+await step("Approve the versioned handover").click();
+await page.locator("#dialog-title").filter({ hasText: "Approve the versioned handover" }).waitFor({ timeout: 10000 });
 await page.locator("#dialog-confirm").click();
 await page.getByText("Approved.").first().waitFor({ timeout: 120000 }).catch(() => {});
 await page.locator("#receipt-body .receipt-line").waitFor({ timeout: 120000 });
