@@ -91,6 +91,15 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
   .facts { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* The test runs and keys arrive after a fetch: reserve their smallest loaded height per width
+   band (measured on the deployed page), so the drill section does not jump (BUG-026, CLS). */
+#runs { min-height: 31.5625rem; }
+#keys { min-height: 4.125rem; }
+@media (max-width: 639px) { #runs { min-height: 35.875rem; } }
+@media (max-width: 598px) { #keys { min-height: 7.0625rem; } }
+@media (max-width: 480px) { #runs { min-height: 49rem; } }
+@media (max-width: 412px) { #runs { min-height: 50.25rem; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
