@@ -90,6 +90,9 @@ code { background: var(--paper); border: 1px solid var(--rule); border-radius: 4
 main { display: grid; gap: var(--s6); padding-top: var(--s6); padding-bottom: var(--s7); }
 .intro { display: grid; gap: var(--s3); }
 .lede { font-size: var(--text-lg); color: var(--ink-2); max-width: 60ch; margin: 0; }
+.intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s2); }
+.intro-actions p { margin: 0; }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }
 
 .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--s5); min-width: 0; }
 .panel > h2 + p { margin-bottom: var(--s4); }

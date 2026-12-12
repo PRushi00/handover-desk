@@ -36,13 +36,17 @@
       <h1 id="intro-heading">Independent agents. Verifiable evidence. Accountable handovers.</h1>
       <p class="lede">Northgate Savings Bank moves its backup service to a new provider. Each provider’s evidence is tested before the bank accepts it.</p>
       <p class="demo-label" role="note">Simulated demo data. Northgate Savings Bank, Ridgeline IT Services and Keystone Managed Ops are fictional.</p>
+      <div class="intro-actions">
+        <a class="button primary" href="#steps">Start the check at step 1</a>
+        <p class="muted">The demo case is already loaded. No AI key? Turn on <a href="#keyless-switch">Keyless mode</a> above step 1: recorded AI turns, live checks.</p>
+      </div>
     </section>
 
     <p id="message" class="message" role="status" aria-live="polite" hidden></p>
 
     <section id="case" class="panel" aria-labelledby="case-heading">
       <h2 id="case-heading">1. Create the handover</h2>
-      <p class="muted">The bank enters the case once. The cutover date, acceptance rules, exit terms and access log stay in this browser. They are checked in code and never sent to a provider or a model.</p>
+      <p class="muted">The demo case is ready below; edit it only to try your own. The bank enters the case once. The cutover date, acceptance rules, exit terms and access log stay in this browser. They are checked in code and never sent to a provider or a model.</p>
       <form id="create-form" class="create-form" novalidate>
         <div class="field-grid">
           <label>Bank<input name="bank" required maxlength="120" autocomplete="organization"></label>
@@ -54,7 +58,7 @@
         </div>
         <label class="wide">Exit terms <span class="hint">Private</span><textarea name="exitTerms" rows="2" maxlength="500"></textarea></label>
         <div class="form-actions">
-          <button type="submit" class="button primary">Create handover</button>
+          <button type="submit" class="button">Create handover</button>
           <button type="button" id="reset" class="button quiet nowrap">Start over with the demo case</button>
         </div>
         <p id="create-error" class="error" role="alert" hidden></p>
