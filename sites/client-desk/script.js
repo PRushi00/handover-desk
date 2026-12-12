@@ -438,7 +438,7 @@ function renderSteps() {
       body: [
         el("p", { text: INCIDENT_NOTE }),
         el("button", { class: "button", type: "button", "data-key": "passage", disabled: busy !== "" || !checked, onclick: findPassage, text: "Route the need to the outgoing provider" }),
-        keyless.active ? el("p", { class: "muted", text: "Click the button, then click Open Outgoing provider in the chat below. The provider window opens from that click; confirm the write there." }) : null,
+        keyless.active ? el("p", { class: "muted", text: `Click the button, then click "Open ${desk.state.outgoing.name}" in the assistant panel; the page scrolls to it. The provider's window opens from that click; confirm the request there.` }) : null,
         keyless.active ? el("button", { class: "button", type: "button", "data-key": "correction", disabled: busy !== "" || !checked, onclick: requestCorrection, text: "Send the correction request (keyless)" }) : null,
         passages.length ? renderPassages() : null,
       ],
