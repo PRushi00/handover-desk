@@ -141,6 +141,7 @@ input:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); o
 .step-body p { margin: 0; }
 @media (max-width: 560px) { .step-body { padding-left: var(--s4); } .step-head { grid-template-columns: auto minmax(0, 1fr); } .step-state { grid-column: 2; text-align: left; } }
 .consent-hint { font-size: var(--text-sm); color: var(--warn-ink); background: var(--warn-bg); border-radius: 4px; padding: var(--s2) var(--s3); }
+.recorded-output { color: var(--warn-ink); background: var(--warn-bg); border-radius: 4px; padding: var(--s2) var(--s3); }
 .callout { border-radius: 4px; padding: var(--s3) var(--s4); }
 .callout.fail { background: var(--fail-bg); color: var(--fail-ink); }
 .callout p { margin: 0 0 var(--s1); }

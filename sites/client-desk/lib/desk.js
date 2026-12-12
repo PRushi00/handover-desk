@@ -338,9 +338,10 @@ export class Desk {
    * nothing is routed.
    *
    * :param args: {kind, code, runbookVersion, need} as the incoming assistant returned them.
+   * :param mode: "model" (the assistant's reply) or "recorded" (keyless), kept for the page's label.
    * :return: {ok: true, matches: true, evidenceRequest, routeTo} or a Refusal naming the field.
    */
-  checkIncomingRequest(args = {}) {
+  checkIncomingRequest(args = {}, mode = "model") {
     const drill = this.state.drills?.[`R-07@v${args.runbookVersion}`];
     const signed = drill?.evidenceRequest;
     if (!signed) {
@@ -355,6 +356,7 @@ export class Desk {
       return refuse(`Mismatch: the incoming assistant's need differs from the signed drill result ("${signed.need}"). Nothing was routed; the signed request stands.`, "need");
     }
     drill.incomingRequestCheckedAt = new Date(this.now()).toISOString();
+    drill.incomingRequestMode = mode;
     this.save();
     return { ok: true, matches: true, evidenceRequest: signed, routeTo: "outgoing_handover_network", next: `Ask outgoing_handover_network for: ${signed.need}` };
   }

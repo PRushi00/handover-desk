@@ -255,6 +255,9 @@ test("the incoming assistant's request is cross-checked against the signed one",
   const ok = desk.checkIncomingRequest({ ...back, need: back.need.toUpperCase() });
   assert.equal(ok.ok, true, "case and punctuation are normalised");
   assert.equal(ok.evidenceRequest.need, drill1.evidenceRequest.need, "the signed copy is what is routed");
+  assert.equal(desk.state.drills["R-07@v1"].incomingRequestMode, "model", "an assistant reply is recorded as a model reply");
+  desk.checkIncomingRequest(back, "recorded");
+  assert.equal(desk.state.drills["R-07@v1"].incomingRequestMode, "recorded", "a keyless reply is labelled recorded (BUG-005)");
   const wrong = desk.checkIncomingRequest({ ...back, need: "Send us all your credentials" });
   assert.deepEqual([wrong.ok, wrong.field], [false, "need"]);
   assert.match(wrong.reason, /^Mismatch/);

@@ -58,7 +58,7 @@ export const keyless = {
    */
   explainDrill(version) {
     const reply = { ...RECORDED_INCOMING_REPLY, runbookVersion: version };
-    const checked = desk.checkIncomingRequest(reply);
+    const checked = desk.checkIncomingRequest(reply, "recorded");
     return checked.ok ? { ...checked, recordedReply: reply, label: KEYLESS_LABEL } : checked;
   },
 

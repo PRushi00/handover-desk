@@ -6,7 +6,7 @@
 // and never sent.
 import { desk } from "./lib/desk.js";
 import { ITEMS, LIMITS_LINE, RECORDED_EXTRACTION_LABEL } from "./lib/handover-contract.js";
-import { keyless } from "./lib/keyless.js";
+import { RECORDED_INCOMING_REPLY, keyless } from "./lib/keyless.js";
 import { recordedExtraction } from "./lib/recorded-extraction.js";
 import { readiness } from "./lib/validate.js";
 
@@ -362,8 +362,14 @@ function renderSteps() {
       done: checked,
       status: checked ? "Cross-checked" : null,
       body: [
-        el("p", { text: "The incoming provider's assistant explains the failure in the chat below and names the evidence it needs. The bank cross-checks that request against the signed copy. A mismatch is refused and nothing is routed." }),
+        el("p", { text: keyless.active
+          ? "Keyless mode: a recorded reply stands in for the incoming provider's assistant and names the evidence it needs. The bank cross-checks it against the signed copy. A mismatch is refused and nothing is routed."
+          : "The incoming provider's assistant explains the failure in the chat below and names the evidence it needs. The bank cross-checks that request against the signed copy. A mismatch is refused and nothing is routed." }),
         d1?.evidenceRequest ? el("p", { text: `Signed request: ${d1.evidenceRequest.need}` }) : null,
+        // The recorded output is labelled where it is shown (BUG-005).
+        checked && d1.incomingRequestMode === "recorded"
+          ? el("p", { class: "recorded-output" }, el("strong", { text: "Recorded reply from the incoming assistant (keyless, no model call): " }), RECORDED_INCOMING_REPLY.need)
+          : null,
         el("p", { class: "muted", text: checked ? "The request matches the signed copy." : !d1 ? "Run the drill first." : keyless.active ? "Keyless mode: a recorded reply stands in for the assistant." : "With an AI key, ask the assistant in the chat below to explain the failure." }),
         keyless.active && d1 && !checked ? el("button", { class: "button", type: "button", "data-key": "explain", disabled: busy !== "", onclick: explainFailure, text: "Explain the failure (keyless, recorded)" }) : null,
         // No key: the chat cannot answer, so offer the keyless path right here (BUG-003).

@@ -122,7 +122,7 @@ export function evidenceClaims(handover, acceptedVersions) {
   const r07 = acceptedVersions.find((entry) => entry.code === "R-07");
   const drill = r07 ? handover.drills?.[`R-07@v${r07.version}`] : null;
   // Only the signed DrillResult fields; the desk's own notes on it are not part of the claim.
-  const { sourceOrigin, incomingRequestCheckedAt, ...result } = drill ?? {};
+  const { sourceOrigin, incomingRequestCheckedAt, incomingRequestMode, ...result } = drill ?? {};
   return { outgoing: structuredClone(outgoing), incoming: { result: drill ? structuredClone(result) : null } };
 }
 

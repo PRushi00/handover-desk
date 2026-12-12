@@ -80,6 +80,7 @@ check("step 3 offers Keyless mode when it is off, and the offer turns it on", aw
 await step("Explain the failure (keyless, recorded)").click();
 await page.getByText("Cross-checked", { exact: true }).first().waitFor({ timeout: 60000 });
 check("step 3 keyless explain cross-checked against the signed request", true);
+check("step 3 labels the recorded reply where it is shown, no \"chat below\" promise (BUG-005)", await page.locator("#step-3 .recorded-output").filter({ hasText: "Recorded reply from the incoming assistant" }).isVisible() && !/chat below/.test(await page.locator("#step-3").innerText()));
 
 // Step 4: search, then the correction request through the provider's own window.
 await step("Route the need to the outgoing provider").click();
