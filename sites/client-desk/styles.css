@@ -175,6 +175,17 @@ tbody th { font-weight: 600; min-width: 13rem; }
 details summary { cursor: pointer; color: var(--ink-2); }
 details summary:focus-visible { outline: 3px solid var(--focus); }
 td code { white-space: normal; overflow-wrap: anywhere; }
+/* The checklist has seven columns: at 1440 they must fit its panel, the quote column most of all.
+   Long hosts and key ids may break anywhere; below ~60rem the table scrolls inside .table-wrap. */
+#items-table { min-width: 60rem; }
+#items-table th, #items-table td { min-width: 0; overflow-wrap: anywhere; }
+#items-table thead th { overflow-wrap: normal; }
+#items-table tbody th { width: 11rem; }
+#items-table th:nth-child(3), #items-table td:nth-child(3) { width: 7.5rem; }
+#items-table th:nth-child(6), #items-table td:nth-child(6) { width: 6.5rem; }
+#items-table td:last-child, #items-table thead th:last-child { width: 24%; }
+#items-table td .button.small { display: block; overflow-wrap: normal; }
+#items-table .quote { margin: 0; }
 
 /* diff and receipt */
 .diff, .receipt-table { width: 100%; }
