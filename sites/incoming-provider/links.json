@@ -1,6 +1,6 @@
 {
   "version": 1,
   "networks": {
-    "<network_name>": {}
+    "incoming_handover_network": {}
   }
 }
