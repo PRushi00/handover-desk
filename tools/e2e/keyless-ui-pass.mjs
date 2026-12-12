@@ -143,6 +143,7 @@ await page.locator("#dialog-confirm").click();
 await page.getByText("Approved.").first().waitFor({ timeout: 120000 }).catch(() => {});
 await page.locator("#receipt-body .receipt-line").waitFor({ timeout: 120000 });
 check("step 8 approval recorded, receipt shown", true);
+check("step 7 says the approval is done, no refusal (BUG-011 save wrapper)", (await page.locator("#step-7 #message").innerText()) === "Approving the handover: done.", await page.locator("#message").innerText());
 await page.locator("#receipt").scrollIntoViewIfNeeded();
 await shot("ui-03-receipt.png");
 const sigText = await page.locator("#receipt-body ul").first().textContent();
