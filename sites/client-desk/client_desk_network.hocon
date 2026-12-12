@@ -98,6 +98,13 @@ How to work. AI interprets, code validates, humans approve:
 {cruse_rules}
 """,
             "tools": [
+                "website_get_checklist",
+                "website_fetch_evidence",
+                "website_run_drill",
+                "website_check_incoming_request",
+                "website_check_evidence",
+                "website_accept_exception",
+                "website_approve_handover",
                 "evidence_reader",
                 "https://handover-outgoing-provider.vercel.app/outgoing_handover_network",
                 "https://handover-incoming-provider.vercel.app/incoming_handover_network"

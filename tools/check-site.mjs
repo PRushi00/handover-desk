@@ -1,7 +1,8 @@
-// Local consistency check for each site's actions.json, manifest and action modules.
-// It fails when the hand-written actions.json drifts from the manifest's actions.agentTools,
-// when an agentTools name is registered nowhere, or when a key-like secret appears in a
-// published file. Run it with: node tools/check-site.mjs
+// Local consistency check for each site's manifest actions block and action modules.
+// The manifest's "actions" block is the only actions declaration (upstream template; the
+// organiser's forum reply of 12 Dec says no actions.json is needed). It fails when the block
+// lacks a template key, when an agentTools name is registered nowhere, or when a key-like
+// secret appears in a published file. Run it with: node tools/check-site.mjs
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,15 +43,9 @@ for (const site of readdirSync(sitesDir)) {
   }
   const manifest = JSON.parse(readFileSync(path.join(dir, "agent-manifest.json"), "utf8"));
   const agentTools = manifest.actions?.agentTools || [];
-  const actionsFile = path.join(dir, "actions.json");
-  if (!existsSync(actionsFile)) {
-    problems.push(`${site}: actions.json is missing (organiser rule C8).`);
-  } else {
-    const declared = JSON.parse(readFileSync(actionsFile, "utf8")).actions.map((a) => a.name).sort();
-    const want = [...agentTools].sort();
-    if (JSON.stringify(declared) !== JSON.stringify(want)) {
-      problems.push(`${site}: actions.json lists [${declared}] but manifest agentTools are [${want}].`);
-    }
+  const a = manifest.actions || {};
+  if (a.version !== 1 || a.module !== "./site-actions.js" || a.bridge !== "./bridge/action-bridge.html" || !agentTools.length) {
+    problems.push(`${site}: agent-manifest.json "actions" needs version 1, module "./site-actions.js", bridge "./bridge/action-bridge.html" and agentTools, as in the upstream template.`);
   }
   const sources = [path.join(dir, "site-actions.js"), path.join(dir, "bridge", "bridge-actions.js"), path.join(dir, "bridge", "write-window.js")]
     .filter((f) => existsSync(f))
@@ -75,4 +70,4 @@ if (problems.length) {
   console.error(problems.map((p) => `PROBLEM ${p}`).join("\n"));
   process.exit(1);
 }
-console.log("check-site: actions.json, agentTools and action modules agree; no key-like strings found.");
+console.log("check-site: manifest actions blocks and action modules agree; no key-like strings found.");

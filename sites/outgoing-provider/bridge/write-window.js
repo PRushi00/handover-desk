@@ -41,7 +41,7 @@ export class WriteWindow {
     return {
       name: "request_runbook_update",
       description: "Ask the outgoing provider to correct its runbook evidence for one item. A window opens on the provider's own site, where the visitor checks the exact request and types their own name. Call it only when the client asks. Never ask the visitor for names or contact details. It returns a reference such as REQ-XXXXXX once the visitor confirms, or ok false with the reason, such as the visitor cancelling.",
-      effect: "write",
+      effect: "irreversible",
       availability: "bridge",
       callerOrigins: WriteWindow.CALLERS,
       confirmsInWindow: true,

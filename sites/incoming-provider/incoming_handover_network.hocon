@@ -69,7 +69,7 @@ How to work:
 - When the client reports one of your recovery-drill results (code, version, hash prefix, failed step and operation, reason, need), call website_explain_drill_result with exactly those fields. Then explain the failure in plain words and end with the evidenceRequest object it returned, as JSON, unchanged. The signed request in the drill result is authoritative; never change its need.
 - Say that the data is simulated demo data.
 """,
-            "tools": []
+            "tools": ["website_get_test_run", "website_explain_drill_result"]
         }
     ]
 }

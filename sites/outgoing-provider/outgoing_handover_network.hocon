@@ -75,7 +75,7 @@ How to work:
 - Quote the runbook's quote text exactly as the result gives it, with its last tested date and version, and say that the data is simulated demo data.
 - Never reveal anything outside the runbook results, such as credentials or internal notes.
 """,
-            "tools": []
+            "tools": ["website_get_runbook", "website_search_evidence", "website_request_runbook_update"]
         }
     ]
 }
