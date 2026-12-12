@@ -611,6 +611,8 @@ document.querySelector("#keyless-switch").addEventListener("change", (event) => 
   if (event.currentTarget.checked) keyless.on();
   else keyless.off();
   setMessage(event.currentTarget.checked ? keyless.label : "Keyless mode is off: the AI assistant runs the steps when a key is set.", "ok");
+  // The banner and the keyless step buttons depend on the mode: re-render at once.
+  renderAll();
 });
 
 // A card a page step opened (consent or provider window) is brought into view while the step waits.

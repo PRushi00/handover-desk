@@ -51,6 +51,13 @@ const shot = (file) => page.screenshot({ path: path.join(OUT, file), fullPage: t
 await page.locator("#keyless-banner:not([hidden])").waitFor();
 check("keyless banner visible", true, await page.locator("#keyless-banner").textContent());
 await shot("ui-01-keyless-on.png");
+// BUG-004: the switch re-renders at once, both ways (banner and keyless step buttons).
+const keylessView = () => page.evaluate(() => ({ banner: !document.querySelector("#keyless-banner").hidden, button: [...document.querySelectorAll("button")].some((b) => b.textContent === "Send the correction request (keyless)") }));
+await page.locator("#keyless-switch").uncheck();
+const viewOff = await keylessView();
+await page.locator("#keyless-switch").check();
+const viewOn = await keylessView();
+check("keyless switch re-renders at once (off: no banner or keyless button; on: both)", !viewOff.banner && !viewOff.button && viewOn.banner && viewOn.button, JSON.stringify({ viewOff, viewOn }));
 
 // Step 1: the evidence arrives, signed.
 await step("Read the outgoing provider's evidence").click();
