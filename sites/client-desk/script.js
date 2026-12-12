@@ -747,8 +747,9 @@ new MutationObserver((records) => {
 // Every save (page button, assistant action, approval) re-renders the whole page.
 const save = desk.save.bind(desk);
 desk.save = () => {
-  save();
+  const written = save();
   renderAll();
+  return written;
 };
 
 if (typeof document !== "undefined") {
