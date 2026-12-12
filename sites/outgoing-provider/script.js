@@ -100,8 +100,8 @@ function renderRequests(requests) {
   list.replaceChildren(...requests.map((request) => el("div", { class: "request" },
     el("p", null,
       el("strong", { text: request.reference }),
-      ` for ${request.itemId}, ${request.status}`,
-      request.publishedVersion ? `, published as version ${request.publishedVersion}` : ""),
+      // The status word and "published as version N" said the same thing twice.
+      ` for ${request.itemId}: ${request.publishedVersion ? `published as version ${request.publishedVersion}` : request.status}`),
     el("p", { class: "muted", text: `Note: ${request.note}` }),
     request.status === "open"
       ? el("button", { class: "button primary", type: "button", onclick: () => publishRequest(request.reference), text: `Publish runbook version 2 for ${request.reference}` })
