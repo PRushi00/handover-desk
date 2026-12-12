@@ -209,6 +209,8 @@ function returnToStep() {
 
 async function run(label, work, step = "") {
   busy = label;
+  // A stale save flagged during an assistant action belongs to that action, not to this step.
+  desk.staleWrite = false;
   message.at = step;
   origin.step = step;
   origin.away = false;
