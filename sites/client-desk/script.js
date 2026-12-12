@@ -139,8 +139,37 @@ function confirmDialog({ title, body, args = "", confirmLabel, reason = false })
 
 // ---------- actions (each calls one desk method, then the page re-renders) ----------
 
-async function run(label, work) {
+// ---------- runtime cards: a page step can open a consent card or a provider-window prompt in the
+// assistant panel far below the step. Bring the card into view, then bring the visitor back. ----------
+
+/** The step (li id) the running page action started from, and whether a card took the visitor away. */
+const origin = { step: "", away: false };
+
+function bringCardIntoView(card) {
+  const title = card.querySelector(".ns-consent-title");
+  card.setAttribute("role", "group");
+  if (title) {
+    card.setAttribute("aria-label", title.textContent);
+    // tabIndex -1: the title takes focus, and a stray Enter cannot answer the card.
+    title.tabIndex = -1;
+  }
+  card.scrollIntoView({ block: "center" });
+  title?.focus({ preventScroll: true });
+  origin.away = true;
+}
+
+function returnToStep() {
+  if (!origin.away) return;
+  origin.away = false;
+  const heading = document.querySelector(`#${origin.step} h3`);
+  heading?.closest("li").scrollIntoView({ block: "center" });
+  heading?.focus({ preventScroll: true });
+}
+
+async function run(label, work, step = "") {
   busy = label;
+  origin.step = step;
+  origin.away = false;
   renderAll();
   try {
     const result = await work();
@@ -159,15 +188,16 @@ async function run(label, work) {
   } finally {
     busy = "";
     renderAll();
+    returnToStep();
   }
 }
 
 function readEvidence() {
-  return run("Reading the outgoing provider's evidence", () => desk.fetchEvidence({}));
+  return run("Reading the outgoing provider's evidence", () => desk.fetchEvidence({}), "step-1");
 }
 
 function runDrill(version) {
-  return run(`Incoming drill on R-07 v${version}`, () => desk.runDrill({ code: "R-07", version }));
+  return run(`Incoming drill on R-07 v${version}`, () => desk.runDrill({ code: "R-07", version }), version === 1 ? "step-2" : "step-6");
 }
 
 /** Route the need of a checked drill failure to the outgoing provider, read the cited passage. */
@@ -180,7 +210,7 @@ async function findPassage() {
       if (!Array.isArray(found?.results)) return found;
       passages = found.results;
       return { ok: true };
-    });
+    }, "step-4");
   }
   return run("Asking the outgoing provider for the passage", async () => {
     const consent = await desk.ask(desk.state.outgoing.origin, desk.state.outgoing.name, `Search this provider's evidence for: ${request.need}. Sends that text only, no client data.`);
@@ -192,7 +222,7 @@ async function findPassage() {
     if (status !== 200 || !Array.isArray(body?.results)) return { ok: false, reason: `The outgoing provider answered ${status}.` };
     passages = body.results;
     return { ok: true };
-  });
+  }, "step-4");
 }
 
 /** Search results of the last step-4 call, kept in memory for the page. */
@@ -203,18 +233,18 @@ async function checkReadings() {
     const served = latestFetched(item.code);
     return served ? recordedExtraction(item.code, served.version) : null;
   }).filter(Boolean);
-  if (keyless.active) return run("Checking the readings (keyless)", () => keyless.checkAll());
-  return run("Checking the readings (recorded, no key used)", () => desk.checkEvidence({ extractions }, "recorded"));
+  if (keyless.active) return run("Checking the readings (keyless)", () => keyless.checkAll(), "step-7");
+  return run("Checking the readings (recorded, no key used)", () => desk.checkEvidence({ extractions }, "recorded"), "step-7");
 }
 
 /** Keyless step 3: the recorded incoming reply, cross-checked in code against the signed request. */
 function explainFailure() {
-  return run("Explaining the failure (keyless, recorded)", () => keyless.explainDrill(1));
+  return run("Explaining the failure (keyless, recorded)", () => keyless.explainDrill(1), "step-3");
 }
 
 /** Keyless step 4: the correction request, sent through the outgoing provider's own window. */
 function requestCorrection() {
-  return run("Sending the correction request (keyless)", () => keyless.requestCorrection(1));
+  return run("Sending the correction request (keyless)", () => keyless.requestCorrection(1), "step-4");
 }
 
 function runExceptionDialog(id) {
@@ -241,7 +271,7 @@ function approve() {
     confirmLabel: "Approve handover",
   }).then(({ ok }) => {
     if (!ok) return null;
-    return run("Approving the handover", () => (keyless.active ? keyless.approve() : desk.approve(args)));
+    return run("Approving the handover", () => (keyless.active ? keyless.approve() : desk.approve(args)), "step-7");
   });
 }
 
@@ -299,7 +329,7 @@ function renderSteps() {
       done: fetchedAll,
       body: [
         el("p", { text: "Ridgeline's own site serves six evidence documents. Each is hashed, and the runbook carries the provider's signature. The bank reads them after a consent card." }),
-        fetchedAll ? null : el("p", { class: "consent-hint", text: "The assistant asks for consent on a card. Click Always allow on card 1 (outgoing provider) to continue." }),
+        fetchedAll ? null : el("p", { class: "consent-hint", text: "A consent card opens in the assistant panel below, and the page scrolls to it. Click Always allow on card 1 (outgoing provider); the page then brings you back here." }),
         el("button", { class: "button", type: "button", "data-key": "read", disabled: busy !== "", onclick: readEvidence, text: fetchedAll ? "Read the evidence again" : "Read the outgoing provider's evidence" }),
       ],
     },
@@ -308,7 +338,7 @@ function renderSteps() {
       done: Boolean(d1),
       status: d1 ? (d1.result === "pass" ? "Passed" : "Failed") : null,
       body: [
-        d1 ? null : el("p", { class: "consent-hint", text: "Click Always allow on card 2 (incoming provider) so the drill can run. The drill is code: it replays each allowed step on a fresh test database." }),
+        d1 ? null : el("p", { class: "consent-hint", text: "The page scrolls to card 2 (incoming provider) in the assistant panel: click Always allow so the drill can run. The drill is code: it replays each allowed step on a fresh test database." }),
         d1 && d1.result === "fail"
           ? el("div", { class: "callout fail" },
               el("p", { text: `Drill failed at step ${d1.failure.step} (${d1.failure.op}): ${d1.failure.reason}.` }),
@@ -376,10 +406,10 @@ function renderSteps() {
 
   list.replaceChildren(...steps.map((step, index) => {
     const current = !step.done && steps.slice(0, index).every((prior) => prior.done);
-    return el("li", { class: `step ${step.done ? "done" : current ? "current" : "todo"}` },
+    return el("li", { id: `step-${index + 1}`, class: `step ${step.done ? "done" : current ? "current" : "todo"}` },
       el("div", { class: "step-head" },
         el("span", { class: "step-number", "aria-hidden": "true", text: String(index + 1) }),
-        el("h3", { text: step.title }),
+        el("h3", { tabindex: "-1", text: step.title }),
         el("span", { class: "step-state", text: step.status ?? (step.done ? "Done" : current ? "Next" : "Waiting") })),
       el("div", { class: "step-body" }, step.body));
   }));
@@ -398,7 +428,7 @@ async function readPublished() {
     setMessage("Enter the request reference, for example REQ-A1B2C3, from the outgoing provider.", "error");
     return;
   }
-  const result = await run("Reading the published version 2", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })));
+  const result = await run("Reading the published version 2", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })), "step-5");
   // The provider answers with its current version when the reference is not published yet.
   if (result?.items && !result.items.some((entry) => entry.version === 2)) {
     setMessage(`${reference} has no published version 2 yet. The outgoing provider has to publish it first.`, "error");
@@ -582,6 +612,14 @@ document.querySelector("#keyless-switch").addEventListener("change", (event) => 
   else keyless.off();
   setMessage(event.currentTarget.checked ? keyless.label : "Keyless mode is off: the AI assistant runs the steps when a key is set.", "ok");
 });
+
+// A card a page step opened (consent or provider window) is brought into view while the step waits.
+new MutationObserver((records) => {
+  if (!busy) return;
+  for (const node of records.flatMap((record) => [...record.addedNodes])) {
+    if (node.nodeType === 1 && node.matches(".ns-consent") && node.querySelector(".ns-consent-actions")) bringCardIntoView(node);
+  }
+}).observe(document.querySelector("#agent-app"), { childList: true, subtree: true });
 
 // Every save (page button, assistant action, approval) re-renders the whole page.
 const save = desk.save.bind(desk);
