@@ -70,6 +70,7 @@ await step("Run the drill on R-07 version 1").click();
 await allowIfAsked();
 await page.getByText("Drill failed at step").waitFor({ timeout: 120000 });
 check("step 2 drill v1 fails with a named step", true);
+check("step 2 result message shows inside step 2, not at the top (BUG-006)", await page.locator("#step-2 #message").filter({ hasText: "the drill failed" }).isVisible());
 
 // BUG-003: with keyless off, step 3 offers the keyless path itself (no dead end for a visitor without a key).
 await page.locator("#keyless-switch").uncheck();

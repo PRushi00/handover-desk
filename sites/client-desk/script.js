@@ -25,8 +25,13 @@ const TITLES = {
 };
 const INCIDENT_NOTE = "INC-2026-041 is a separate incident record (a WAL-replay hotfix post-mortem). It is not part of the runbook.";
 
-/** Show the runtime-independent status of a pending action, and keep the last refusal readable. */
-const message = { text: "", kind: "" };
+/**
+ * Show the runtime-independent status of a pending action, and keep the last refusal readable.
+ * at: where it shows, next to what the visitor clicked: a step's li id ("step-3"), "checklist",
+ * or "" (below the intro). One persistent live region (#message) is moved there.
+ */
+const message = { text: "", kind: "", at: "" };
+const messageNode = document.querySelector("#message");
 let busy = "";
 
 // ---------- small DOM helpers (text is always set with textContent) ----------
@@ -97,17 +102,23 @@ function testBasis(item, served) {
   return "Stored demo run from the incoming provider (simulated, not a live drill)";
 }
 
-function setMessage(text, kind = "") {
+function setMessage(text, kind = "", at = "") {
   message.text = text;
   message.kind = kind;
+  message.at = at;
   renderMessage();
 }
 
 function renderMessage() {
-  const node = document.querySelector("#message");
-  node.hidden = !message.text;
+  const node = messageNode;
+  node.hidden = !message.text && !busy;
   node.textContent = busy ? `Working: ${busy}` : message.text;
   node.className = `message ${busy ? "busy" : message.kind}`.trim();
+  // Steps re-render on every save, so the node is placed again after each render.
+  const step = message.at.startsWith("step-") ? document.querySelector(`#${message.at} .step-body`) : null;
+  if (step) step.append(node);
+  else if (message.at === "checklist") document.querySelector("#readiness").after(node);
+  else document.querySelector(".intro").after(node);
 }
 
 // ---------- dialogs: the bank confirms every irreversible step ----------
@@ -168,22 +179,24 @@ function returnToStep() {
 
 async function run(label, work, step = "") {
   busy = label;
+  message.at = step;
   origin.step = step;
   origin.away = false;
   renderAll();
   try {
     const result = await work();
     if (result && result.ok === false) {
-      setMessage(result.reason, "error");
+      // Refusals are written for the assistant too ("The visitor declined..."); here the visitor reads them.
+      setMessage(result.reason.replace(/^The visitor declined/, "You declined"), "error", step);
     } else if (result && result.result) {
       // A drill that fails is a finished drill: say what it found, not that it "succeeded".
-      setMessage(`${label}: the drill ${result.result === "pass" ? "passed" : "failed"}.`, result.result === "pass" ? "ok" : "error");
+      setMessage(`${label}: the drill ${result.result === "pass" ? "passed" : "failed"}.`, result.result === "pass" ? "ok" : "error", step);
     } else {
-      setMessage(`${label}: done.`, "ok");
+      setMessage(`${label}: done.`, "ok", step);
     }
     return result;
   } catch (error) {
-    setMessage(`${label} failed: ${error.message}`, "error");
+    setMessage(`${label} failed: ${error.message}`, "error", step);
     return null;
   } finally {
     busy = "";
@@ -257,7 +270,7 @@ function runExceptionDialog(id) {
     reason: true,
   }).then(async ({ ok, reason }) => {
     if (!ok) return null;
-    return run(`Exception for ${item.code}`, () => desk.addException({ id, reason, status }));
+    return run(`Exception for ${item.code}`, () => desk.addException({ id, reason, status }), "checklist");
   });
 }
 
@@ -282,10 +295,10 @@ async function verifyStoredReceipt() {
 }
 
 /** Turn keyless mode on or off from the switch or a step's "No key?" button. */
-function setKeyless(on) {
+function setKeyless(on, at = "") {
   if (on) keyless.on();
   else keyless.off();
-  setMessage(on ? keyless.label : "Keyless mode is off: the AI assistant runs the steps when a key is set.", "ok");
+  setMessage(on ? keyless.label : "Keyless mode is off: the AI assistant runs the steps when a key is set.", "ok", at);
   // The banner and the keyless step buttons depend on the mode: re-render at once.
   renderAll();
 }
@@ -373,7 +386,7 @@ function renderSteps() {
         el("p", { class: "muted", text: checked ? "The request matches the signed copy." : !d1 ? "Run the drill first." : keyless.active ? "Keyless mode: a recorded reply stands in for the assistant." : "With an AI key, ask the assistant in the chat below to explain the failure." }),
         keyless.active && d1 && !checked ? el("button", { class: "button", type: "button", "data-key": "explain", disabled: busy !== "", onclick: explainFailure, text: "Explain the failure (keyless, recorded)" }) : null,
         // No key: the chat cannot answer, so offer the keyless path right here (BUG-003).
-        !keyless.active && d1 && !checked ? el("button", { class: "button quiet", type: "button", "data-key": "explain", disabled: busy !== "", onclick: () => setKeyless(true), text: "No AI key? Turn on Keyless mode" }) : null,
+        !keyless.active && d1 && !checked ? el("button", { class: "button quiet", type: "button", "data-key": "explain", disabled: busy !== "", onclick: () => setKeyless(true, "step-3"), text: "No AI key? Turn on Keyless mode" }) : null,
       ],
     },
     {
@@ -442,13 +455,13 @@ function renderPassages() {
 async function readPublished() {
   const reference = document.querySelector("#reference")?.value.trim() ?? "";
   if (!/^REQ-[0-9A-F]{6}$/.test(reference)) {
-    setMessage("Enter the request reference, for example REQ-A1B2C3, from the outgoing provider.", "error");
+    setMessage("Enter the request reference, for example REQ-A1B2C3, from the outgoing provider.", "error", "step-5");
     return;
   }
   const result = await run("Reading the published version 2", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })), "step-5");
   // The provider answers with its current version when the reference is not published yet.
   if (result?.items && !result.items.some((entry) => entry.version === 2)) {
-    setMessage(`${reference} has no published version 2 yet. The outgoing provider has to publish it first.`, "error");
+    setMessage(`${reference} has no published version 2 yet. The outgoing provider has to publish it first.`, "error", "step-5");
   }
   return result;
 }
