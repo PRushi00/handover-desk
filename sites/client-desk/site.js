@@ -24,6 +24,10 @@ export class AssistantMount {
       const { watchConsent } = await import("./lib/keep-warm.js");
       RunErrors.mount(booted.trace, document.querySelector("#agent-app"));
       desk.consent = (info) => booted.engine.requestConsent(info);
+      // The page's own irreversible actions get the desk's dialog; others keep the runtime's.
+      const { reviewAssistantActions } = await import("./script.js");
+      const runtimeReview = booted.engine.onActionConfirm;
+      booted.engine.onActionConfirm = (items) => reviewAssistantActions(items, runtimeReview);
       // Keep-warm starts only when the visitor allows a provider (idempotent; set on this engine).
       watchConsent(booted.engine);
       const needsKey = !booted.engine.mockLLM

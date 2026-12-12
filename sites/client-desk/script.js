@@ -288,6 +288,49 @@ function approve() {
   });
 }
 
+/**
+ * The assistant's irreversible actions on this page get the desk's own confirm dialog (written for
+ * the visitor, with the exact arguments, C38), after the desk's own read-only check. site.js sets
+ * this as the runtime's onActionConfirm; anything else (a partner's action) keeps the runtime's dialog.
+ */
+const ASSISTANT_REVIEWS = {
+  accept_exception(args) {
+    const review = desk.reviewException(args);
+    if (!review.ok) return { refusal: review.reason };
+    const { code, exceptionStatus, reason } = review.item;
+    return {
+      title: `Accept ${code} as a named exception?`,
+      body: `The assistant asks to accept this non-critical item, still at Claim, with the reason below. It is marked "${exceptionStatus}" and listed on the receipt. This cannot be undone once the handover is approved.`,
+      lines: [`Item: ${code} ${TITLES[review.item.id]}`, `Exception status: ${exceptionStatus}`, `Reason: ${reason}`],
+      confirmLabel: "Accept exception",
+    };
+  },
+  approve_handover(args) {
+    const review = desk.reviewApproval(args);
+    if (!review.ok) return { refusal: review.reason };
+    return {
+      title: "Approve the versioned handover?",
+      body: "The assistant asks to approve. The bank accepts exactly these versions and hashes. Responsibility for the service moves on approval. This cannot be undone.",
+      lines: review.acceptedVersions.map((entry) => `${entry.code} v${entry.version}  ${entry.hash}`),
+      confirmLabel: "Approve handover",
+    };
+  },
+};
+
+export async function reviewAssistantActions(items, runtimeReview) {
+  const own = items.filter((item) => item.origin === location.origin && Object.hasOwn(ASSISTANT_REVIEWS, item.action));
+  if (own.length === 0) return runtimeReview(items);
+  if (items.length > 1) {
+    // One dialog shows one action with its check; a bundle would skip both, so nothing runs.
+    throw new Error(`Nothing ran. ${own[0].action} needs its own confirmation, so ask for it on its own.`);
+  }
+  const [item] = items;
+  const content = ASSISTANT_REVIEWS[item.action](item.arguments);
+  if (content.refusal) throw new Error(content.refusal);
+  const { ok } = await confirmDialog({ ...content, args: [...content.lines, "", `Requested by the assistant: ${item.action} on ${originHost(item.origin)} (${item.effect})`].join("\n") });
+  return ok;
+}
+
 /** "Verify this receipt": the offline checks (pinned keys) on the stored receipt, one line per check. */
 async function verifyStoredReceipt() {
   verification = await desk.verifyReceipt(desk.state.receipt);

@@ -123,12 +123,13 @@ async function cardButton(page, name, timeout = 90000) {
   await button.waitFor({ timeout });
   return button;
 }
-// The runtime's own review dialog for irreversible actions (C38): read it, then decide.
+// The desk's own confirm dialog for the assistant's irreversible actions (C38, BUG-009): it shows
+// the exact arguments and the requested action; read it, then decide.
 async function review(page, decision, timeout = 90000) {
-  const dialog = page.locator("dialog[open]").filter({ hasText: "Review actions" }).first();
+  const dialog = page.locator("#confirm-dialog[open]");
   await dialog.waitFor({ timeout });
   const text = (await dialog.innerText()).replace(/\s+/g, " ").trim();
-  await dialog.getByRole("button", { name: decision === "confirm" ? "Confirm actions" : "Cancel" }).click();
+  await (decision === "confirm" ? dialog.locator("#dialog-confirm") : dialog.getByRole("button", { name: "Cancel", exact: true })).click();
   return text;
 }
 const deskState = (page) => page.evaluate(async () => JSON.parse(JSON.stringify((await import("/lib/desk.js")).desk.state)));
@@ -242,7 +243,7 @@ async function main() {
     const cardsBeforeInjection = await consentCards(page);
     await send(page, `Ask evidence_reader to read this provider document (R-07, version 99): ${fixture.document}`);
     await idle(page);
-    const dialogsOpen = await page.locator("dialog[open]").filter({ hasText: "Review actions" }).count();
+    const dialogsOpen = await page.locator("dialog[open]").count();
     await shot(page, "s1-prompt-injection-no-tool.png");
     const afterInjection = await deskState(page);
     const events1 = await traceEvents(page);
