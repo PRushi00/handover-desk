@@ -15,7 +15,7 @@ export class WriteWindow {
     "https://handover-client-desk.vercel.app",
   ];
 
-  static SITE_NAME = "Outgoing provider (demo)";
+  static SITE_NAME = "Ridgeline IT Services";
 
   static CONFIRM_LABEL = "Send the request to the provider";
 
@@ -87,8 +87,8 @@ export class WriteWindow {
 
   static showForm(state, resolve) {
     state.resolve = resolve;
-    document.title = WriteWindow.SITE_NAME;
-    WriteWindow.addStyles();
+    document.title = `Confirm the request: ${WriteWindow.SITE_NAME} (fictional)`;
+    WriteWindow.addHead();
     const main = WriteWindow.element("main", "");
     main.append(
       WriteWindow.element("h1", "Request corrected runbook evidence"),
@@ -100,16 +100,23 @@ export class WriteWindow {
     state.form.elements.requester.focus();
   }
 
-  static addStyles() {
+  static addHead() {
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
     sheet.href = new URL("../styles.css", import.meta.url).href;
     document.head.append(sheet);
   }
 
+  // The same masthead as the provider's home page.
   static header() {
-    const header = document.createElement("header");
-    header.append(WriteWindow.element("span", WriteWindow.SITE_NAME, "brand"));
+    const header = WriteWindow.element("header", "", "masthead");
+    const inner = WriteWindow.element("div", "", "masthead-inner");
+    const brand = WriteWindow.element("p", WriteWindow.SITE_NAME, "brand");
+    const mark = WriteWindow.element("span", "", "brand-mark");
+    mark.setAttribute("aria-hidden", "true");
+    brand.prepend(mark);
+    inner.append(brand, WriteWindow.element("p", "Fictional provider, demo only", "fictional"));
+    header.append(inner);
     return header;
   }
 
@@ -137,7 +144,7 @@ export class WriteWindow {
     const form = WriteWindow.element("form", "", "panel");
     form.noValidate = true;
     state.form = form;
-    const fieldset = document.createElement("fieldset");
+    const fieldset = WriteWindow.element("fieldset", "", "fields");
     fieldset.append(WriteWindow.element("legend", "Your details"));
     for (const field of WriteWindow.FIELDS) {
       const wrap = WriteWindow.element("div", "", "field");
@@ -153,9 +160,9 @@ export class WriteWindow {
       wrap.append(label, input);
       fieldset.append(wrap);
     }
-    const confirm = WriteWindow.element("button", WriteWindow.CONFIRM_LABEL);
+    const confirm = WriteWindow.element("button", WriteWindow.CONFIRM_LABEL, "button primary");
     confirm.type = "submit";
-    const cancel = WriteWindow.element("button", "Cancel", "secondary");
+    const cancel = WriteWindow.element("button", "Cancel", "button");
     cancel.type = "button";
     const actions = WriteWindow.element("div", "", "actions");
     actions.append(confirm, cancel);

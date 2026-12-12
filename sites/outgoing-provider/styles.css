@@ -85,6 +85,16 @@ main { display: grid; gap: var(--s6); padding-top: var(--s6); padding-bottom: va
 .button.primary:hover { background: var(--accent-deep); }
 .button:active { transform: translateY(1px); }
 
+/* The provider's own write window (bridge/write-window.js). */
+.fields { border: 0; margin: 0 0 var(--s4); padding: 0; min-width: 0; }
+.fields legend { font-family: var(--font-brand); font-size: 1.1rem; font-weight: 600; padding: 0; margin-bottom: var(--s3); }
+.field { display: grid; gap: var(--s1); }
+.field label { font-weight: 600; }
+.field input { font: inherit; min-height: 44px; width: 100%; max-width: 28rem; padding: var(--s2) var(--s3); border: 1px solid var(--muted); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.panel summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 600; }
+.panel pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--text-sm); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--s3); margin: 0; }
+
 .assistant .assistant-note { color: var(--muted); font-size: var(--text-sm); }
 .assistant-panels { display: grid; gap: var(--s4); }
 .run-errors { border: 2px solid var(--fail-ink); background: var(--fail-bg); color: var(--fail-ink); border-radius: var(--radius); padding: var(--s3) var(--s4); font-weight: 500; }
