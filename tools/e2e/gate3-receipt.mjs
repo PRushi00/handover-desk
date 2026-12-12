@@ -105,8 +105,11 @@ async function partA() {
   const shot = (p, name) => p.screenshot({ path: path.join(EVIDENCE, name), fullPage: true });
   let receipt = null;
   try {
+    page.on("dialog", (d) => { log(`  [native dialog, dismissed] ${d.message().slice(0, 120)}`); d.dismiss().catch(() => {}); });
     await page.goto(CLIENT);
-    await page.waitForFunction(() => Boolean(window.__nsweb?.engine), null, { timeout: 60000 });
+    // Wait for site.js to finish wiring (desk.consent = the runtime's card), not just the engine:
+    // before that, desk falls back to the browser's confirm(), which headless dismisses as a decline.
+    await page.waitForFunction(() => /^Assistant (needs|connected)/.test(document.querySelector("#assistant-status")?.textContent || ""), null, { timeout: 60000 });
     const mode = await keyless(page, "on");
     let ok = check("keyless mode switched on, with its label", mode.active === true && mode.label === KEYLESS_LABEL, mode.label);
 
