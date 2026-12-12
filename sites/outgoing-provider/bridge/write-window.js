@@ -89,7 +89,7 @@ export class WriteWindow {
     state.resolve = resolve;
     document.title = `Confirm the request: ${WriteWindow.SITE_NAME} (fictional)`;
     WriteWindow.addHead();
-    const main = WriteWindow.element("main", "");
+    const main = WriteWindow.element("main", "", "write-window");
     main.append(
       WriteWindow.element("h1", "Request corrected runbook evidence"),
       WriteWindow.element("p", `The assistant on ${state.caller} asks on behalf of a client. Check the request below. Type your name here, not in the chat. When you confirm, the chat gets only a reference.`),
