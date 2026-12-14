@@ -33,9 +33,16 @@ page.on("dialog", (d) => d.accept()); // only the provider's own publish confirm
 
 await page.addInitScript(() => localStorage.setItem("handover-desk:keyless", "on"));
 await page.goto(CLIENT);
-// BUG-024 probe (QA's method), installed before the first step: is the live region ever detached,
-// and does its text change? Not an init script: that would also run in the keep-warm's sandboxed
-// frames, where Chrome logs "Blocked script execution" for it.
+await page.getByRole("button", { name: "AI model settings" }).or(page.getByText("AI model settings", { exact: false })).first().click();
+await page.getByText("Advanced settings", { exact: false }).first().click();
+await page.locator("#ns-router").fill("http://127.0.0.1:9999/v1");
+await page.locator("#ns-model").fill("alibaba/qwen3.8-flash");
+await page.locator("#ns-key").fill("test-mock-key-local-only");
+await page.getByRole("button", { name: "Save and start" }).click();
+await page.waitForTimeout(2500);
+// BUG-024 probe (QA's method), installed after "Save and start" (which reloads the page) and before
+// the first step: is the live region ever detached, and does its text change? Not an init script:
+// that would also run in the keep-warm's sandboxed frames, where Chrome logs "Blocked script execution".
 await page.evaluate(() => {
   const live = { node: null, detached: 0, texts: [] };
   window.__live = live;
@@ -47,13 +54,6 @@ await page.evaluate(() => {
     if (live.texts.at(-1) !== node.textContent) live.texts.push(node.textContent);
   }).observe(document, { childList: true, subtree: true, characterData: true });
 });
-await page.getByRole("button", { name: "AI model settings" }).or(page.getByText("AI model settings", { exact: false })).first().click();
-await page.getByText("Advanced settings", { exact: false }).first().click();
-await page.locator("#ns-router").fill("http://127.0.0.1:9999/v1");
-await page.locator("#ns-model").fill("alibaba/qwen3.8-flash");
-await page.locator("#ns-key").fill("test-mock-key-local-only");
-await page.getByRole("button", { name: "Save and start" }).click();
-await page.waitForTimeout(2500);
 
 const allowIfAsked = async (ms = 60000) => {
   const allow = page.getByRole("button", { name: "Always allow", exact: true }).first();
@@ -178,7 +178,8 @@ check("step 8 approval recorded, receipt shown", true);
 const afterApprove = await focusAt();
 check("focus after approval stays in step 7, not on <body> (BUG-023)", /step-7$/.test(afterApprove), afterApprove);
 check("step 7 says the approval is done, no refusal (BUG-011 save wrapper)", (await page.locator("#step-7 .message").innerText()) === "Approving the handover: done.", await page.locator("#step-7 .message").innerText());
-const live = await page.evaluate(() => ({ same: window.__live.node === document.getElementById("message"), connected: window.__live.node?.isConnected, hidden: window.__live.node?.hidden, detached: window.__live.detached, texts: window.__live.texts.filter(Boolean) }));
+// A reload after the probe was installed leaves no __live: the check then fails, it does not pass.
+const live = await page.evaluate(() => { const probe = window.__live ?? { node: null, detached: -1, texts: [] }; return { same: probe.node === document.getElementById("message"), connected: probe.node?.isConnected, hidden: probe.node?.hidden, detached: probe.detached, texts: probe.texts.filter(Boolean) }; });
 check("one live region, never detached or hidden, its text changes with each step (BUG-024)", live.same && live.connected && !live.hidden && live.detached === 0 && live.texts.some((t) => t.startsWith("Working: ")) && live.texts.includes("Approving the handover: done."), JSON.stringify({ ...live, texts: live.texts.length }));
 await page.locator("#receipt").scrollIntoViewIfNeeded();
 await shot("ui-03-receipt.png");
