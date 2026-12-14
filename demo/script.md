@@ -1,6 +1,6 @@
 # Handover Desk: demo script (narration, timed)
 
-Target: under 2:00 (C11). Aim: 1:50. Current cut: 104.8 s. The narration is read aloud by the user, in their own voice (C12). No AI voice, no TTS, no third-party music. The cut is silent: the user's narration goes on the audio track when it is recorded.
+Target: under 2:00 (C11). Aim: 1:50. Current cut: 104.5 s (ffprobe). The narration is read aloud by the user, in their own voice (C12). No AI voice, no TTS, no third-party music. The cut is silent: the user's narration goes on the audio track when it is recorded.
 
 All data on screen is synthetic demo data. Ridgeline IT Services, Keystone Managed Ops and Northgate Savings Bank are fictional (C23).
 

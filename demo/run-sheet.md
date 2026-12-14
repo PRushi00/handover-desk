@@ -29,7 +29,7 @@ Budget column = seconds of the 120 s limit for that step. The cut's timing (demo
 | 9 | "Verify this receipt"; show the offline command output | "Anyone can check the receipt offline. Fifteen checks pass." | 9 | [90.8 to 98.8] |
 | 10 | Close on the end card (or the live URL) | "An evidence check, not an audit. All data is synthetic." | 6 | [98.8 to 104.8] |
 
-Total budget: 107 s, which is inside the 108 s target. The cut itself runs 104.8 s. If a live step runs long, cut in this order (never by talking faster):
+Total budget: 107 s, which is inside the 108 s target. The cut itself runs 104.5 s (ffprobe container; segment plan totals 104.8 s). If a live step runs long, cut in this order (never by talking faster):
 - drop the step 9 offline check (about 8 s) and say the receipt is verifiable;
 - shorten the step 7 dialog (no typing: pre-fill the reason, then confirm);
 - skip the popup text read-out (keep the click).
@@ -39,7 +39,7 @@ Total budget: 107 s, which is inside the 108 s target. The cut itself runs 104.8
 | Date | Run | Time to the last step | Against the 120 s limit | Result |
 |---|---|---|---|---|
 | 14 Dec 2026 | Scripted keyless run (`node demo/record.mjs`), beats from the first screen to the offline check, no narration | 107.7 s | 10.2% spare (passes, but only just: cut steps before the live run) | PASS, 0 page errors |
-| 14 Dec 2026 | Edited cut (`demo/out/final/handover-desk-screen-cut.mp4`) | 104.8 s | 12.7% spare | Passes the 10% rule |
+| 14 Dec 2026 | Edited cut (`demo/out/final/handover-desk-screen-cut.mp4`) | 104.5 s | 12.9% spare | Passes the 10% rule |
 | Not yet | Live talk with the user's narration, timed with a stopwatch | — | — | Needs the user; do this before 23 Dec |
 
 ## Fallbacks
