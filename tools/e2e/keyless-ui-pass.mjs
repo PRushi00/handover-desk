@@ -214,6 +214,10 @@ for (const width of [390, 768, 1024]) {
     const small = await page.evaluate(() => [...document.querySelectorAll("#agent-app :is(button, select, summary, input:not([type=checkbox], [type=radio]))")].filter((n) => n.getClientRects().length && n.getBoundingClientRect().height < 44).map((n) => `${(n.textContent || n.placeholder || n.tagName).trim().slice(0, 24)} ${Math.round(n.getBoundingClientRect().height)}`));
     check("assistant panel controls at 390 are at least 44 px tall (BUG-022)", small.length === 0, small.slice(0, 4).join(" | "));
   }
+  if (width === 768) {
+    const linkH = await page.evaluate(() => Math.round(document.querySelector("#steps a.touch-link")?.getBoundingClientRect().height ?? 0));
+    check("step-5 provider link at 768 is at least 44 px tall (BUG-029)", linkH >= 44, `${linkH} px`);
+  }
 }
 await page.setViewportSize({ width: 1440, height: 900 });
 // BUG-025: the runtime panel's grey text uses the site's AA muted ink (#56606c, 6.3:1 on white).

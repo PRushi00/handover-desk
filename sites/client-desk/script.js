@@ -496,7 +496,7 @@ function renderSteps() {
       body: [
         el("p", { text: "The outgoing operator publishes the corrected runbook on its own site. The bank reads the published version with its request reference." }),
         el("p", { text: "Open the outgoing provider's page to publish:" }),
-        el("p", null, el("a", { href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${originHost(desk.state.outgoing.origin)} (opens in a new tab)` })),
+        el("p", null, el("a", { class: "touch-link", href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${originHost(desk.state.outgoing.origin)} (opens in a new tab)` })),
         el("label", { class: "inline-field" }, "Request reference",
           el("input", { id: "reference", name: "reference", value: reference, placeholder: "REQ-XXXXXX", pattern: "REQ-[0-9A-F]{6}", autocomplete: "off", maxlength: 10 })),
         el("button", { class: "button", type: "button", "data-key": "published", disabled: busy !== "" || assistant === "loading", onclick: () => readPublished(), text: "Read the published version 2" }),
