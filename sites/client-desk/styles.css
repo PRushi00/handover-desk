@@ -246,6 +246,9 @@ dialog p { margin: 0; }
 }
 
 /* motion: reduced motion gets no transitions, content stays visible */
+/* The runtime panel's grey text (#777-#999) reads --ns-muted: the site's AA muted ink instead (BUG-025). */
+#agent-app { --ns-muted: var(--muted); }
+
 /* Phones and tablets: the assistant panel's controls are at least 44 px tall and its text at
    least 14 px (BUG-022). The runtime's own CSS stays untouched; #agent-app outranks it. */
 @media (max-width: 66rem), (pointer: coarse) {
