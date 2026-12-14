@@ -160,8 +160,8 @@ check("empty exception reason keeps the dialog open with an inline error (BUG-00
 await page.locator("#dialog-reason").fill("Provider refused the incident register for this demo; accepted as a named exception.");
 await page.locator("#dialog-confirm").click();
 await page.waitForTimeout(1500);
-const afterException = await focusAt();
-check("focus after the exception dialog lands on the checklist result line (BUG-023)", afterException === "P#readiness", afterException);
+const afterException = await page.evaluate(() => `${document.activeElement.dataset.key ?? ""} ${document.activeElement.textContent.trim().slice(0, 40)}`);
+check("focus after the exception dialog lands on Approve, the next action, not <body> (BUG-023, BUG-031)", afterException.startsWith("approve "), afterException);
 const exceptions = await page.evaluate(() => JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").exceptions || []);
 check("REC-03 exception stored with status Refused", exceptions.some((e) => e.id === "incident-register" && e.status === "Refused"), JSON.stringify(exceptions.map((e) => e.status)));
 

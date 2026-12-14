@@ -315,7 +315,10 @@ function runExceptionDialog(id) {
     reason: true,
   }).then(async ({ ok, reason }) => {
     if (!ok) return null;
-    return run(`Exception for ${item.code}`, () => desk.addException({ id, reason, status }), "checklist");
+    const result = await run(`Exception for ${item.code}`, () => desk.addException({ id, reason, status }), "checklist");
+    // When the exception opens approval, the next action is Approve, far above the checklist: focus it (BUG-031).
+    if (desk.summary().readiness.ready) document.querySelector('[data-key="approve"]:not(:disabled)')?.focus();
+    return result;
   });
 }
 
