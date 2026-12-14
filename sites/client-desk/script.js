@@ -240,6 +240,8 @@ async function run(label, work, step = "") {
     busy = "";
     renderAll();
     returnToStep();
+    // A dialog that closed onto a re-rendered opener leaves focus on <body>: bring it back here (BUG-023).
+    if (step && (!document.activeElement || document.activeElement === document.body)) document.querySelector(step === "checklist" ? "#readiness" : `#${step} h3`)?.focus();
   }
 }
 
@@ -520,7 +522,7 @@ function renderSteps() {
     return el("li", { id: `step-${index + 1}`, class: `step ${step.done ? "done" : current ? "current" : "todo"}` },
       el("div", { class: "step-head" },
         el("span", { class: "step-number", "aria-hidden": "true", text: String(index + 1) }),
-        el("h3", { tabindex: "-1", text: step.title }),
+        el("h3", { tabindex: "-1", "data-key": `heading-${index + 1}`, text: step.title }),
         el("span", { class: "step-state", text: step.status ?? (step.done ? "Done" : current ? "Next" : "Waiting") })),
       el("div", { class: "step-body" }, step.body));
   }));
@@ -684,7 +686,10 @@ function renderKeyless() {
 
 function renderAll() {
   // Keep keyboard focus on the control the visitor just used: a re-render replaces the buttons.
+  // When that control is gone or disabled (a busy or finished step), focus goes to its step's
+  // heading, or the checklist's result line, never to <body> (BUG-023).
   const focusKey = document.activeElement?.dataset?.key;
+  const focusHome = document.activeElement?.closest?.("li.step, #checklist")?.id;
   renderKeyless();
   document.querySelector("#steps-wait").hidden = assistant !== "loading";
   renderForm();
@@ -694,7 +699,12 @@ function renderAll() {
   renderDiff();
   renderReceipt();
   renderMessage();
-  if (focusKey) document.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+  if (focusKey) {
+    const same = document.querySelector(`[data-key="${CSS.escape(focusKey)}"]:not(:disabled)`);
+    if (same) same.focus({ preventScroll: true });
+    // The checklist's result line sits under the row the visitor used; it is scrolled into view if needed.
+    else document.querySelector(focusHome === "checklist" ? "#readiness" : `#${focusHome} h3`)?.focus();
+  }
 }
 
 // ---------- wiring ----------

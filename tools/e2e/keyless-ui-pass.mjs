@@ -10,6 +10,7 @@ const CLIENT = "https://handover-client-desk.vercel.app/";
 const OUT = path.resolve("tools/.tmp/evidence/integration");
 mkdirSync(OUT, { recursive: true });
 const results = [];
+const focusAt = () => page.evaluate(() => `${document.activeElement.tagName}#${document.activeElement.id}${document.activeElement.closest("li.step")?.id ?? ""}`);
 const check = (name, ok, detail = "") => { results.push({ name, ok: Boolean(ok), detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` :: ${detail}` : ""}`); };
 
 const context = await chromium.launchPersistentContext(mkdtempSync(path.join(os.tmpdir(), "kl-ui-")), {
@@ -81,12 +82,16 @@ check("step 3 offers Keyless mode when it is off, and the offer turns it on", aw
 await step("Explain the failure (keyless, recorded)").click();
 await page.getByText("Cross-checked", { exact: true }).first().waitFor({ timeout: 60000 });
 check("step 3 keyless explain cross-checked against the signed request", true);
+const afterExplain = await focusAt();
+check("focus after Explain stays in step 3, not on <body> (BUG-023)", /step-3$/.test(afterExplain), afterExplain);
 check("step 3 labels the recorded reply where it is shown, no \"chat below\" promise (BUG-005)", await page.locator("#step-3 .recorded-output").filter({ hasText: "Recorded reply from the incoming assistant" }).isVisible() && !/chat below/.test(await page.locator("#step-3").innerText()));
 
 // Step 4: search, then the correction request through the provider's own window.
 await step("Route the need to the outgoing provider").click();
 await page.locator(".passage").first().waitFor({ timeout: 60000 });
 check("step 4 search returns cited passages", true);
+const afterRoute = await focusAt();
+check("focus after Route stays in step 4, not on <body> (BUG-023)", /step-4$/.test(afterRoute), afterRoute);
 await step("Send the correction request (keyless)").click();
 const openBtn = page.getByRole("button", { name: /^Open Ridgeline/ });
 await openBtn.first().waitFor({ timeout: 120000 });
@@ -136,6 +141,8 @@ check("empty exception reason keeps the dialog open with an inline error (BUG-00
 await page.locator("#dialog-reason").fill("Provider refused the incident register for this demo; accepted as a named exception.");
 await page.locator("#dialog-confirm").click();
 await page.waitForTimeout(1500);
+const afterException = await focusAt();
+check("focus after the exception dialog lands on the checklist result line (BUG-023)", afterException === "P#readiness", afterException);
 const exceptions = await page.evaluate(() => JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").exceptions || []);
 check("REC-03 exception stored with status Refused", exceptions.some((e) => e.id === "incident-register" && e.status === "Refused"), JSON.stringify(exceptions.map((e) => e.status)));
 
@@ -152,6 +159,8 @@ await page.locator("#dialog-confirm").click();
 await page.getByText("Approved.").first().waitFor({ timeout: 120000 }).catch(() => {});
 await page.locator("#receipt-body .receipt-line").waitFor({ timeout: 120000 });
 check("step 8 approval recorded, receipt shown", true);
+const afterApprove = await focusAt();
+check("focus after approval stays in step 7, not on <body> (BUG-023)", /step-7$/.test(afterApprove), afterApprove);
 check("step 7 says the approval is done, no refusal (BUG-011 save wrapper)", (await page.locator("#step-7 #message").innerText()) === "Approving the handover: done.", await page.locator("#message").innerText());
 await page.locator("#receipt").scrollIntoViewIfNeeded();
 await shot("ui-03-receipt.png");
