@@ -286,6 +286,14 @@ export class Desk {
   }
 
   /**
+   * The correction request already recorded for one item's version, or null (a second is refused, BUG-027).
+   * An entry without a version was recorded from the provider's published reply: it answered the item's request.
+   */
+  correctionRequest(itemId, version) {
+    return this.state.providerResponses.find((entry) => entry.kind === "correction-request" && entry.itemId === itemId && (entry.version ?? version) === version) ?? null;
+  }
+
+  /**
    * Record what a provider did for the client (receipt: providerResponses). Deduplicated.
    */
   noteResponse(response) {

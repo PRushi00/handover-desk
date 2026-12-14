@@ -87,6 +87,10 @@ export const keyless = {
     if (!need) {
       return refuse("Run the drill first: there is no signed evidence request to send.", "version");
     }
+    const sent = desk.correctionRequest("backup-restore", version);
+    if (sent) {
+      return refuse(`The correction request for R-07 version ${version} was already sent (${sent.reference}). Nothing was sent again.`, "duplicate");
+    }
     const { ActionBridgeClient } = await import("../runtime/action-transport.js");
     const client = new ActionBridgeClient(new URL(OUTGOING_BRIDGE, `${desk.state.outgoing.origin}/`).href, desk.state.outgoing.name);
     try {
@@ -99,7 +103,7 @@ export const keyless = {
       if (!answer?.ok || !answer.reference) {
         return refuse(answer?.reason ?? "The provider's window returned no reference.", "provider");
       }
-      desk.noteResponse({ origin: desk.state.outgoing.origin, kind: "correction-request", reference: answer.reference, itemId: "backup-restore" });
+      desk.noteResponse({ origin: desk.state.outgoing.origin, kind: "correction-request", reference: answer.reference, itemId: "backup-restore", version });
       return { ok: true, reference: answer.reference, summary: answer.summary ?? null };
     } catch (error) {
       return refuse(`${String(error?.message ?? error)} Nothing was sent.`, "provider");

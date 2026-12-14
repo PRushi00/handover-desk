@@ -432,6 +432,7 @@ function renderSteps() {
   const approved = Boolean(desk.state.receipt);
   const reference = desk.state.providerResponses.findLast?.((entry) => entry.reference)?.reference
     ?? desk.state.providerResponses.filter((entry) => entry.reference).pop()?.reference ?? "";
+  const correction = desk.correctionRequest("backup-restore", 1);
 
   const steps = [
     {
@@ -484,7 +485,7 @@ function renderSteps() {
         el("p", { text: INCIDENT_NOTE }),
         el("button", { class: "button", type: "button", "data-key": "passage", disabled: busy !== "" || assistant === "loading" || !checked, onclick: findPassage, text: "Route the need to the outgoing provider" }),
         keyless.active ? el("p", { class: "muted", text: `Click the button, then click "Open ${desk.state.outgoing.name}" in the assistant panel; the page scrolls to it. The provider's window opens from that click; confirm the request there.` }) : null,
-        keyless.active ? el("button", { class: "button", type: "button", "data-key": "correction", disabled: busy !== "" || assistant === "loading" || !checked, onclick: requestCorrection, text: "Send the correction request (keyless)" }) : null,
+        keyless.active ? el("button", { class: "button", type: "button", "data-key": "correction", disabled: busy !== "" || assistant === "loading" || !checked || Boolean(correction), onclick: requestCorrection, text: correction ? `Correction request sent: ${correction.reference}` : "Send the correction request (keyless)" }) : null,
         passages.length ? renderPassages() : null,
       ],
     },

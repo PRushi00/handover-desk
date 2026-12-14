@@ -4,6 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Desk } from "../sites/client-desk/lib/desk.js";
+import { desk as pageDesk } from "../sites/client-desk/lib/desk.js";
+import { keyless } from "../sites/client-desk/lib/keyless.js";
 import { recordedExtraction } from "../sites/client-desk/lib/recorded-extraction.js";
 import { CLIENT_DEMO } from "../sites/client-desk/lib/demo-handover.js";
 import { getVersion } from "../sites/outgoing-provider/lib/evidence.js";
@@ -284,6 +286,21 @@ test("the incoming assistant's request is cross-checked against the signed one",
   assert.match(wrong.reason, /^Mismatch/);
   assert.equal(desk.checkIncomingRequest({ ...back, runbookVersion: 2 }).ok, false, "v2 passed: no signed failure to match");
   assert.equal(desk.checkIncomingRequest({ ...back, code: "R-03" }).field, "code");
+});
+
+test("a correction request is sent once per version; a second is refused before any window opens (BUG-027)", async () => {
+  const { desk } = newDesk();
+  await desk.fetchEvidence();
+  await desk.runDrill({ code: "R-07", version: 1 });
+  assert.equal(desk.correctionRequest("backup-restore", 1), null);
+  desk.noteResponse({ origin: ORIGINS.outgoing, kind: "correction-request", reference: REF, itemId: "backup-restore", version: 1 });
+  assert.equal(desk.correctionRequest("backup-restore", 1)?.reference, REF);
+  assert.equal(desk.correctionRequest("backup-restore", 2), null, "a later version can still be corrected");
+  // Keyless mode uses the page's desk; it refuses before it loads the bridge client or opens the provider's window.
+  pageDesk.state = desk.state;
+  const again = await keyless.requestCorrection(1);
+  assert.deepEqual([again.ok, again.field], [false, "duplicate"]);
+  assert.match(again.reason, new RegExp(REF));
 });
 
 // ---------------------------------------------------------------------------------------

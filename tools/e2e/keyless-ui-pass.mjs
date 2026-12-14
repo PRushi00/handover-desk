@@ -119,6 +119,8 @@ await popup.waitForEvent("close", { timeout: 30000 }).catch(() => {});
 await page.waitForTimeout(2500);
 const reference = await page.evaluate(() => (JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").providerResponses || []).filter((e) => e.reference).pop()?.reference ?? null);
 check("step 4 correction request recorded through the provider window", /^REQ-[0-9A-F]{6}$/.test(reference ?? ""), reference ?? "no reference");
+const sentButton = page.locator('[data-key="correction"]');
+check("after a recorded request the send button is disabled and names it (BUG-027)", await sentButton.isDisabled() && (await sentButton.textContent()) === `Correction request sent: ${reference}`, await sentButton.textContent());
 
 // Step 5: the operator publishes v2 on the provider's own site (a separate page of this context).
 const provider = await context.newPage();
