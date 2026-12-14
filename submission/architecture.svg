@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" font-family="system-ui, Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Handover Desk architecture: three origins, hub-and-spoke calls (synthetic demo data)</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3c4753"/>
+    </marker>
+  </defs>
+  <rect width="960" height="520" fill="#f5f4ef"/>
+  <text x="32" y="40" font-size="20" font-weight="600" fill="#16202b">Handover Desk: three origins, one scenario</text>
+  <text x="32" y="62" font-size="13" fill="#56606c">All providers, clients and data are fictional synthetic demo data.</text>
+
+  <!-- Client desk -->
+  <rect x="32" y="110" width="280" height="330" rx="6" fill="#fffefb" stroke="#d6d1c3"/>
+  <text x="48" y="138" font-size="15" font-weight="600" fill="#0e5257">Client desk (bank, fictional)</text>
+  <text x="48" y="156" font-size="12" fill="#56606c">handover-client-desk.vercel.app</text>
+  <rect x="48" y="172" width="248" height="52" rx="4" fill="#dcebea" stroke="#0e5257"/>
+  <text x="62" y="194" font-size="13" fill="#16202b">Agent runtime in the browser</text>
+  <text x="62" y="212" font-size="12" fill="#3c4753">consent cards, code checks, receipt</text>
+  <rect x="48" y="240" width="248" height="52" rx="4" fill="#fffefb" stroke="#d6d1c3"/>
+  <text x="62" y="262" font-size="13" fill="#16202b">api/sign-approval.js</text>
+  <text x="62" y="280" font-size="12" fill="#3c4753">signs the bank approval event only</text>
+  <rect x="48" y="308" width="248" height="112" rx="4" fill="#fbf3dc" stroke="#d6d1c3"/>
+  <text x="62" y="330" font-size="12" font-weight="600" fill="#5e4500">Stays in this browser</text>
+  <text x="62" y="350" font-size="12" fill="#3c4753">cutover date, exit terms,</text>
+  <text x="62" y="368" font-size="12" fill="#3c4753">access log: never in a request,</text>
+  <text x="62" y="386" font-size="12" fill="#3c4753">prompt, URL or peer call</text>
+
+  <!-- Outgoing provider -->
+  <rect x="640" y="110" width="288" height="150" rx="6" fill="#fffefb" stroke="#d6d1c3"/>
+  <text x="656" y="138" font-size="15" font-weight="600" fill="#8a3f1b">Outgoing provider (fictional)</text>
+  <text x="656" y="156" font-size="12" fill="#56606c">handover-outgoing-provider.vercel.app</text>
+  <text x="656" y="182" font-size="12" fill="#3c4753">runbooks with versions, signed manifest</text>
+  <text x="656" y="200" font-size="12" fill="#3c4753">api/evidence/search.js: ranked passages</text>
+  <text x="656" y="218" font-size="12" fill="#3c4753">api/publish.js: version 2, after confirm</text>
+  <text x="656" y="242" font-size="11" fill="#56606c">state: one private Vercel Blob object</text>
+
+  <!-- Incoming provider -->
+  <rect x="640" y="290" width="288" height="150" rx="6" fill="#fffefb" stroke="#d6d1c3"/>
+  <text x="656" y="318" font-size="15" font-weight="600" fill="#24577f">Incoming provider (fictional)</text>
+  <text x="656" y="336" font-size="12" fill="#56606c">handover-incoming-provider.vercel.app</text>
+  <text x="656" y="362" font-size="12" fill="#3c4753">api/drill.js: recovery drill, one</text>
+  <text x="656" y="380" font-size="12" fill="#3c4753">in-memory node:sqlite per request</text>
+  <text x="656" y="398" font-size="12" fill="#3c4753">allow-listed operations only</text>
+  <text x="656" y="418" font-size="12" fill="#3c4753">signs the result, bound to version hash</text>
+
+  <!-- Calls from the client (hub) -->
+  <path d="M312,240 L636,185" stroke="#3c4753" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <text x="340" y="176" font-size="12" fill="#3c4753">1. read evidence (after consent)</text>
+  <path d="M312,330 L636,350" stroke="#3c4753" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <text x="418" y="322" font-size="12" fill="#3c4753">2. run drill (after consent)</text>
+  <path d="M636,220 L312,262" stroke="#8a3f1b" stroke-width="1.5" fill="none" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+  <text x="418" y="262" font-size="12" fill="#8a3f1b">3. evidence request routed by client</text>
+
+  <!-- Note -->
+  <text x="32" y="480" font-size="12" fill="#56606c">Hub-and-spoke: every call starts at the client desk. The providers never call each other, so there are no cycles.</text>
+  <text x="32" y="500" font-size="12" fill="#56606c">Each origin publishes its public keys at /.well-known/handover-keys.json. Demo trust anchors, not production keys.</text>
+</svg>

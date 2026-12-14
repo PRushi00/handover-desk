@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handover Desk: pitch deck (synthetic demo data)</title>
+<style>
+  :root { --paper:#f5f4ef; --surface:#fffefb; --ink:#16202b; --ink2:#3c4753; --muted:#56606c; --rule:#d6d1c3; --accent:#0e5257; --accent-soft:#dcebea; --warn-bg:#fbf3dc; --warn-ink:#5e4500; --serif: Iowan Old Style, Palatino, Georgia, serif; --sans: system-ui, Segoe UI, Helvetica, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); }
+  .slide { width:100vw; min-height:100vh; padding:6vh 8vw; display:none; flex-direction:column; justify-content:center; }
+  .slide.active { display:flex; }
+  h1 { font-family:var(--serif); font-size:clamp(2rem,4.6vw,3.4rem); line-height:1.12; margin:0 0 .4em; font-weight:500; max-width:24ch; }
+  h2 { font-family:var(--serif); font-size:clamp(1.6rem,3vw,2.3rem); margin:0 0 .5em; font-weight:500; }
+  p, li { font-size:clamp(1rem,1.7vw,1.25rem); line-height:1.5; color:var(--ink2); max-width:60ch; }
+  ul { padding-left:1.2em; margin:.4em 0; }
+  .note { font-size:.95rem; color:var(--muted); margin-top:1.5em; }
+  .limits { background:var(--warn-bg); color:var(--warn-ink); padding:.75em 1em; border-radius:4px; font-size:.95rem; max-width:70ch; margin-top:1.5em; }
+  .pair { display:grid; grid-template-columns: 1fr 1fr; gap:3vw; align-items:start; }
+  figure { margin:0; background:var(--surface); border:1px solid var(--rule); border-radius:6px; padding:.6em; }
+  figure img { width:100%; height:auto; display:block; border:1px solid var(--rule); }
+  figcaption { font-size:.9rem; color:var(--muted); margin-top:.5em; }
+  table { border-collapse:collapse; width:100%; background:var(--surface); font-size:clamp(.85rem,1.3vw,1rem); }
+  th, td { border:1px solid var(--rule); padding:.5em .6em; text-align:left; vertical-align:top; color:var(--ink2); }
+  th { color:var(--ink); background:var(--accent-soft); }
+  .hook { font-family:var(--serif); font-size:clamp(2.2rem,5.4vw,4.2rem); line-height:1.1; color:var(--ink); max-width:20ch; }
+  .tagline { font-size:1.1rem; color:var(--accent); margin-top:1.2em; }
+  .counter { position:fixed; right:2vw; bottom:2vh; font-size:.85rem; color:var(--muted); }
+  @media (max-width: 800px) { .pair { grid-template-columns:1fr; } .slide { padding:5vh 6vw; } }
+  @media print { .slide { display:flex !important; page-break-after:always; min-height:auto; height:100vh; } .counter { display:none; } }
+</style>
+</head>
+<body>
+
+<section class="slide active" data-title="Hook">
+  <div class="hook">A service changed hands. Was the runbook ever tested?</div>
+  <p class="tagline"><strong>Handover Desk.</strong> Independent agents. Verifiable evidence. Accountable handovers.</p>
+  <p class="note">Open Agentic Web Challenge. All providers, clients and data are fictional synthetic demo data. Live: handover-client-desk.vercel.app</p>
+</section>
+
+<section class="slide" data-title="Problem">
+  <h2>The handover is a pile of documents</h2>
+  <ul>
+    <li>When a service moves from one IT provider to another, the runbooks, access records and credential-rotation records usually arrive as documents.</li>
+    <li>The client checks the dates by hand. A document that says "tested" is still a claim.</li>
+    <li>Outside-in scans and questionnaires do not run the outgoing provider's runbook.</li>
+  </ul>
+  <p class="note">Regulatory context: DORA Article 28(8) asks financial entities to put exit strategies in place for ICT services that support critical or important functions. Article 30(3)(f) asks for "exit strategies, in particular the establishment of a mandatory adequate transition period". Source: EUR-Lex, Regulation (EU) 2022/2554.</p>
+</section>
+
+<section class="slide" data-title="Who it is for">
+  <h2>Built for the client's IT service or vendor manager</h2>
+  <ul>
+    <li>A bank's IT service or vendor manager runs the exit: the outgoing provider leaves, the incoming provider takes over.</li>
+    <li>The desk gives that manager one checklist, the provider evidence after consent, and a receipt to approve against.</li>
+    <li>The bank's private terms (cutover date, exit terms, access log) stay in the bank's browser.</li>
+  </ul>
+  <p class="note">Scope: IT service-provider transitions only. Not a general vendor or contract tool.</p>
+</section>
+
+<section class="slide" data-title="Solution">
+  <h2>Three independent origins, one scenario</h2>
+  <figure>
+    <img src="img/architecture.svg" alt="Architecture: client desk calls the outgoing and incoming provider sites after consent; the providers never call each other.">
+    <figcaption>Hub-and-spoke: every call starts at the client desk. Architecture diagram checked by rendering (submission/architecture.svg).</figcaption>
+  </figure>
+</section>
+
+<section class="slide" data-title="The fail-then-pass loop">
+  <h2>The incoming provider runs its own drill: version 1 fails</h2>
+  <div class="pair">
+    <figure>
+      <img src="img/03-step2-drill-fails-v1.png" alt="Step 2: the drill on R-07 version 1 fails at step 4; record 103 is missing.">
+      <figcaption>R-07 version 1: "Drill failed at step 4 (ASSERT_ROW_COUNT): missing_record. Expected 3 account records, found 2."</figcaption>
+    </figure>
+    <figure>
+      <img src="img/10-step6-drill-passes-v2.png" alt="Step 6: the same drill on R-07 version 2 passes.">
+      <figcaption>The outgoing provider publishes version 2. The same drill passes, bound to version 2's hash.</figcaption>
+    </figure>
+  </div>
+  <p class="note">Controlled recovery drill on a disposable test database, not a production recovery.</p>
+</section>
+
+<section class="slide" data-title="The receipt">
+  <h2>A receipt that names the exact versions</h2>
+  <div class="pair">
+    <figure>
+      <img src="img/14-receipt.png" alt="Handover receipt with versions, hashes, statuses and signatures.">
+      <figcaption>Each item shows its version, hash and status. REC-02 stays at Evidence. REC-03 is accepted only as a named exception.</figcaption>
+    </figure>
+    <div>
+      <p>The receipt makes three separate signed claims:</p>
+      <ul>
+        <li>the outgoing provider submitted these versions;</li>
+        <li>the incoming provider's drill passed on the accepted R-07 version;</li>
+        <li>the bank accepted the versions.</li>
+      </ul>
+      <p>Anyone can check it offline: <code>node tools/verify-receipt.mjs receipt.json</code> reports 15 checks.</p>
+      <div class="limits">Evidence check, not an audit. Not a compliance statement. Quotes checked verbatim in code. Test runs are simulated demo data.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="What is technically interesting">
+  <h2>What makes it work</h2>
+  <ul>
+    <li>The drill runs in code on a fresh in-memory SQLite database per request. Only allow-listed operations run: no raw SQL.</li>
+    <li>The drill accepts a plan only for a runbook version whose manifest carries a valid signature from the outgoing provider's registered key.</li>
+    <li>The AI reads text into structured fields, and code checks every quote verbatim. A model output cannot set Verified or trigger a tool.</li>
+    <li>Private bank fields are compared in code and never appear in a prompt, URL or peer request.</li>
+    <li>Signatures are Ed25519 through WebCrypto. The keys are demo trust anchors, labelled as such.</li>
+  </ul>
+</section>
+
+<section class="slide" data-title="Measured results">
+  <h2>What the build has been tested on</h2>
+  <table>
+    <tr><th>Check</th><th>Result (automated, on the deployed origins unless stated)</th></tr>
+    <tr><td>Gate 1: seven interoperability behaviours</td><td>7 of 7 pass</td></tr>
+    <tr><td>Gate 2: call-graph steps 1 to 8, injection, tampering, privacy</td><td>11 of 11 pass; privacy: 200 requests, 0 leaks</td></tr>
+    <tr><td>Private context in outbound requests (Gate 1)</td><td>0 of 65 requests contain the private fields</td></tr>
+    <tr><td>Peer requests carrying a key (Gate 1)</td><td>0 of 47</td></tr>
+    <tr><td>Offline receipt verification</td><td>15 of 15 checks pass</td></tr>
+    <tr><td>Keyless UI pass (popup blocking on)</td><td>39 of 39 pass</td></tr>
+    <tr><td>Unit tests (repository)</td><td>60 of 60 pass</td></tr>
+  </table>
+  <p class="note">Lighthouse 100 in all five categories is from QA's own six headless runs (one per preset and site), not the judges' score. The own-key (BYOK) path has not yet been run with a real key.</p>
+</section>
+
+<section class="slide" data-title="Today vs Handover Desk">
+  <h2>Where the existing options stop</h2>
+  <table>
+    <tr><th>Limit</th><th>Elsewhere (source page)</th><th>Handover Desk, as built</th></tr>
+    <tr><td>Where the record lives</td><td>Mitratech: exit procedures and close-out are automated; transfer to an incoming vendor not described (mitratech.com/products/prevalent)</td><td>Each provider publishes on its own site; the client reads it after consent.</td></tr>
+    <tr><td>Who checks the evidence</td><td>Panorays: exit strategies "documented, tested"; a handover between two providers not described (panorays.com DORA exit article)</td><td>The incoming provider runs its own drill; acceptance waits for version 2 to pass.</td></tr>
+    <tr><td>Documents versus tests</td><td>Orbiq: exit-plan template with a testing and review log; no receiving-provider section described (orbiqhq.com)</td><td>A claim alone stays Claim. A critical item must be Verified.</td></tr>
+    <tr><td>Consent and private context</td><td>Drata: the buyer-side agent automates access requests with explicit consent; whether it sends or approves is not described (drata.com news)</td><td>Consent before each provider contact; the bank's private fields stay in the browser.</td></tr>
+  </table>
+  <p class="note">"Not described" means the page does not say so. It does not mean the product cannot do it. Pages checked on 14 Dec 2026.</p>
+</section>
+
+<section class="slide" data-title="Status and next">
+  <h2>What is built, what is not yet</h2>
+  <ul>
+    <li><strong>Built and tested:</strong> the three origins, the step-by-step handover, the drill on R-07, signed receipts, offline verification.</li>
+    <li><strong>Not yet tested:</strong> the own-key (BYOK) path with a real key (planned around 23 Dec); Safari; a real screen reader.</li>
+    <li><strong>Planned, not built:</strong> publishing the checker as a peer-callable tool after the 16 Dec check.</li>
+    <li><strong>Limits:</strong> an evidence check, not an audit; not a compliance statement; all data is synthetic.</li>
+  </ul>
+  <p class="note">Try the live demo at handover-client-desk.vercel.app. No login.</p>
+</section>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.title = 'Handover Desk: ' + slides[i].dataset.title + ' (' + (i + 1) + '/' + slides.length + ')';
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') show(i + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(i - 1);
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('a,button,img')) show(i + 1); });
+  show(0);
+</script>
+</body>
+</html>
