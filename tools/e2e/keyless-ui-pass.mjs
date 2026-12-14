@@ -32,6 +32,18 @@ page.on("console", (m) => { if (m.type() === "error" && !/status of 404/.test(m.
 page.on("dialog", (d) => d.accept()); // only the provider's own publish confirm; the desk's dialogs are HTML
 
 await page.addInitScript(() => localStorage.setItem("handover-desk:keyless", "on"));
+// BUG-024 probe (QA's method): is the live region ever detached, and does its text change?
+await page.addInitScript(() => {
+  const live = { node: null, detached: 0, texts: [] };
+  window.__live = live;
+  new MutationObserver((records) => {
+    const node = document.getElementById("message");
+    if (!node) return;
+    live.node ??= node;
+    for (const record of records) for (const gone of record.removedNodes) if (gone === live.node || gone.contains?.(live.node)) live.detached += 1;
+    if (live.texts.at(-1) !== node.textContent) live.texts.push(node.textContent);
+  }).observe(document, { childList: true, subtree: true, characterData: true });
+});
 await page.goto(CLIENT);
 await page.getByRole("button", { name: "AI model settings" }).or(page.getByText("AI model settings", { exact: false })).first().click();
 await page.getByText("Advanced settings", { exact: false }).first().click();
@@ -71,7 +83,7 @@ await step("Run the drill on R-07 version 1").click();
 await allowIfAsked();
 await page.getByText("Drill failed at step").waitFor({ timeout: 120000 });
 check("step 2 drill v1 fails with a named step", true);
-check("step 2 result message shows inside step 2, not at the top (BUG-006)", await page.locator("#step-2 #message").filter({ hasText: "the drill failed" }).isVisible());
+check("step 2 result message shows inside step 2, not at the top (BUG-006)", await page.locator("#step-2 .message").filter({ hasText: "the drill failed" }).isVisible());
 
 // BUG-003: with keyless off, step 3 offers the keyless path itself (no dead end for a visitor without a key).
 await page.locator("#keyless-switch").uncheck();
@@ -124,7 +136,7 @@ check("step 5 client reads published v2", true);
 // Step 6: drill v2 passes.
 await step("Run the drill on R-07 version 2").click();
 await allowIfAsked(30000).catch(() => {});
-await page.getByText("Incoming drill on R-07 v2: the drill passed.").waitFor({ timeout: 120000 });
+await page.locator("#step-6").getByText("Incoming drill on R-07 v2: the drill passed.").waitFor({ timeout: 120000 });
 check("step 6 drill on v2 passes", true);
 
 // Step 7: readings checked (recorded, labelled); REC-03 needs an exception.
@@ -161,7 +173,9 @@ await page.locator("#receipt-body .receipt-line").waitFor({ timeout: 120000 });
 check("step 8 approval recorded, receipt shown", true);
 const afterApprove = await focusAt();
 check("focus after approval stays in step 7, not on <body> (BUG-023)", /step-7$/.test(afterApprove), afterApprove);
-check("step 7 says the approval is done, no refusal (BUG-011 save wrapper)", (await page.locator("#step-7 #message").innerText()) === "Approving the handover: done.", await page.locator("#message").innerText());
+check("step 7 says the approval is done, no refusal (BUG-011 save wrapper)", (await page.locator("#step-7 .message").innerText()) === "Approving the handover: done.", await page.locator("#step-7 .message").innerText());
+const live = await page.evaluate(() => ({ same: window.__live.node === document.getElementById("message"), connected: window.__live.node?.isConnected, hidden: window.__live.node?.hidden, detached: window.__live.detached, texts: window.__live.texts.filter(Boolean) }));
+check("one live region, never detached or hidden, its text changes with each step (BUG-024)", live.same && live.connected && !live.hidden && live.detached === 0 && live.texts.some((t) => t.startsWith("Working: ")) && live.texts.includes("Approving the handover: done."), JSON.stringify({ ...live, texts: live.texts.length }));
 await page.locator("#receipt").scrollIntoViewIfNeeded();
 await shot("ui-03-receipt.png");
 const sigText = await page.locator("#receipt-body ul").first().textContent();

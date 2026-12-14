@@ -28,7 +28,8 @@ const INCIDENT_NOTE = "INC-2026-041 is a separate incident record (a WAL-replay 
 /**
  * Show the runtime-independent status of a pending action, and keep the last refusal readable.
  * at: where it shows, next to what the visitor clicked: a step's li id ("step-3"), "checklist",
- * or "" (below the intro). One persistent live region (#message) is moved there.
+ * or "" (below the intro). The visible copy is moved there; the live region (#message) never moves
+ * and only has its text changed, so screen readers announce it (BUG-024).
  */
 const message = { text: "", kind: "", at: "" };
 /**
@@ -43,7 +44,8 @@ export function assistantBooted(state) {
   assistant = state;
   renderAll();
 }
-const messageNode = document.querySelector("#message");
+const liveRegion = document.querySelector("#message");
+const messageNode = el("p", { class: "message", hidden: true });
 let busy = "";
 
 // ---------- small DOM helpers (text is always set with textContent) ----------
@@ -123,8 +125,11 @@ function setMessage(text, kind = "", at = "") {
 
 function renderMessage() {
   const node = messageNode;
-  node.hidden = !message.text && !busy;
-  node.textContent = busy ? `Working: ${busy}` : message.text;
+  const text = busy ? `Working: ${busy}` : message.text;
+  node.hidden = !text;
+  node.textContent = text;
+  // renderAll runs on every save: an unchanged text is not set again, so it is not announced again.
+  if (liveRegion.textContent !== text) liveRegion.textContent = text;
   node.className = `message ${busy ? "busy" : message.kind}`.trim();
   // Steps re-render on every save, so the node is placed again after each render.
   const step = message.at.startsWith("step-") ? document.querySelector(`#${message.at} .step-body`) : null;
