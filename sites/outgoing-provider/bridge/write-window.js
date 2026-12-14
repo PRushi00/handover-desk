@@ -88,7 +88,11 @@ export class WriteWindow {
   static showForm(state, resolve) {
     state.resolve = resolve;
     document.title = `Confirm the request: ${WriteWindow.SITE_NAME} (fictional)`;
-    WriteWindow.addHead();
+    // The form shows once the site's stylesheet has loaded (or failed), never unstyled.
+    WriteWindow.addHead().then(() => WriteWindow.renderForm(state));
+  }
+
+  static renderForm(state) {
     const main = WriteWindow.element("main", "", "write-window");
     main.append(
       WriteWindow.element("h1", "Request corrected runbook evidence"),
@@ -108,7 +112,9 @@ export class WriteWindow {
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
     sheet.href = new URL("../styles.css", import.meta.url).href;
+    const loaded = new Promise((done) => { sheet.onload = done; sheet.onerror = done; });
     document.head.append(viewport, sheet);
+    return loaded;
   }
 
   // The same masthead as the provider's home page.
