@@ -5,7 +5,8 @@
 //
 // The request is stored on this origin's own API, so a later read on this origin can see
 // it. A static host with no API would keep the change only in this window.
-import { ITEMS } from "../lib/runbook-store.js";
+// items.js, not runbook-store.js: the store pulls about 75 KB of modules this window never uses.
+import { ITEMS } from "../lib/items.js";
 const ITEMS_FOR_WINDOW = Object.fromEntries(Object.entries(ITEMS).map(([id, item]) => [id, item.title]));
 
 export class WriteWindow {
@@ -20,6 +21,10 @@ export class WriteWindow {
   static CONFIRM_LABEL = "Send the request to the provider";
 
   static API = new URL("../api/requests", import.meta.url);
+
+  // In the confirmation window (not the hidden bridge frame), the stylesheet starts loading
+  // as soon as this module runs, not after the request arrives.
+  static head = window.opener && window.top === window ? WriteWindow.addHead() : null;
 
   // The visitor's own details. The assistant never sees them.
   static FIELDS = [
@@ -89,7 +94,7 @@ export class WriteWindow {
     state.resolve = resolve;
     document.title = `Confirm the request: ${WriteWindow.SITE_NAME} (fictional)`;
     // The form shows once the site's stylesheet has loaded (or failed), never unstyled.
-    WriteWindow.addHead().then(() => WriteWindow.renderForm(state));
+    (WriteWindow.head ??= WriteWindow.addHead()).then(() => WriteWindow.renderForm(state));
   }
 
   static renderForm(state) {

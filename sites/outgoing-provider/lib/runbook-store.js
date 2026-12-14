@@ -18,14 +18,9 @@ import { DEMO_LABEL, EVIDENCE, getVersion } from "./evidence.js";
 
 export { DEMO_LABEL };
 
-// The items a client may request a correction for. Only these can be requested through the
-// write window (createRequest checks this list). Titles are shown in the window.
-export const ITEMS = {
-  "backup-restore": {
-    title: "Backup restore runbook",
-    owner: "Outgoing service lead (demo)",
-  },
-};
+import { ITEMS } from "./items.js";
+
+export { ITEMS };
 
 const BLOB_PATH = "handover-outgoing/state.json";
 const LOCAL = (globalThis.__handoverOutgoing ??= { doc: null });

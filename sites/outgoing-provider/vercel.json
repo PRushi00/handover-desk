@@ -24,6 +24,12 @@
       "headers": [
         { "key": "Cache-Control", "value": "no-store" }
       ]
+    },
+    {
+      "source": "/bridge/action-bridge.html",
+      "headers": [
+        { "key": "Link", "value": "</runtime/action-bridge.js>; rel=modulepreload, </runtime/action-transport.js>; rel=modulepreload, </runtime/actions.js>; rel=modulepreload, </runtime/form-actions.js>; rel=modulepreload, </runtime/discovered-actions.js>; rel=modulepreload, </runtime/web-crypto.js>; rel=modulepreload, </runtime/trusted-types.js>; rel=modulepreload, </bridge/bridge-actions.js>; rel=modulepreload, </bridge/write-window.js>; rel=modulepreload, </lib/items.js>; rel=modulepreload, </bridge/agent-manifest.json>; rel=preload; as=fetch; crossorigin" }
+      ]
     }
   ]
 }
