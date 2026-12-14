@@ -32,8 +32,11 @@ page.on("console", (m) => { if (m.type() === "error" && !/status of 404/.test(m.
 page.on("dialog", (d) => d.accept()); // only the provider's own publish confirm; the desk's dialogs are HTML
 
 await page.addInitScript(() => localStorage.setItem("handover-desk:keyless", "on"));
-// BUG-024 probe (QA's method): is the live region ever detached, and does its text change?
-await page.addInitScript(() => {
+await page.goto(CLIENT);
+// BUG-024 probe (QA's method), installed before the first step: is the live region ever detached,
+// and does its text change? Not an init script: that would also run in the keep-warm's sandboxed
+// frames, where Chrome logs "Blocked script execution" for it.
+await page.evaluate(() => {
   const live = { node: null, detached: 0, texts: [] };
   window.__live = live;
   new MutationObserver((records) => {
@@ -44,7 +47,6 @@ await page.addInitScript(() => {
     if (live.texts.at(-1) !== node.textContent) live.texts.push(node.textContent);
   }).observe(document, { childList: true, subtree: true, characterData: true });
 });
-await page.goto(CLIENT);
 await page.getByRole("button", { name: "AI model settings" }).or(page.getByText("AI model settings", { exact: false })).first().click();
 await page.getByText("Advanced settings", { exact: false }).first().click();
 await page.locator("#ns-router").fill("http://127.0.0.1:9999/v1");
