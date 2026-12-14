@@ -179,6 +179,10 @@ for (const width of [390, 768, 1024]) {
   await page.setViewportSize({ width, height: 900 });
   const t = await page.evaluate(() => { const wrap = document.querySelector("#checklist .table-wrap"); const panel = document.querySelector("#checklist").getBoundingClientRect(); const q = document.querySelector("#items-table .quote").getBoundingClientRect(); return { client: wrap.clientWidth, scroll: wrap.scrollWidth, quoteInside: q.left >= panel.left && q.right <= panel.right }; });
   check(`checklist at ${width} has no hidden columns: rows stack as cards (BUG-021)`, t.scroll <= t.client && t.quoteInside, JSON.stringify(t));
+  if (width === 390) {
+    const small = await page.evaluate(() => [...document.querySelectorAll("#agent-app :is(button, select, summary, input:not([type=checkbox], [type=radio]))")].filter((n) => n.getClientRects().length && n.getBoundingClientRect().height < 44).map((n) => `${(n.textContent || n.placeholder || n.tagName).trim().slice(0, 24)} ${Math.round(n.getBoundingClientRect().height)}`));
+    check("assistant panel controls at 390 are at least 44 px tall (BUG-022)", small.length === 0, small.slice(0, 4).join(" | "));
+  }
 }
 await page.setViewportSize({ width: 1440, height: 900 });
 
