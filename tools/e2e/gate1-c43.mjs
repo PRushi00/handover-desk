@@ -25,7 +25,7 @@ const ROOT = path.join(here, "..", "..");
 const EVIDENCE = path.join(ROOT, "tools", ".tmp", "evidence", "gate1");
 const LOG = path.join(EVIDENCE, "gate1.log");
 const REQUESTS = path.join(EVIDENCE, "requests.jsonl");
-const SKILL = "C:/Users/nanda/dev/_vendor/agentic-web/skills/agentify-website/scripts";
+const SKILL = path.join(ROOT, "..", "_vendor", "agentic-web", "skills", "agentify-website", "scripts");
 mkdirSync(EVIDENCE, { recursive: true });
 writeFileSync(LOG, "");
 writeFileSync(REQUESTS, "");

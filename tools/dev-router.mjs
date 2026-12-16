@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SKILL = "C:/Users/nanda/dev/_vendor/agentic-web/skills/agentify-website";
+const SKILL = path.join(here, "..", "..", "_vendor", "agentic-web", "skills", "agentify-website");
 const SERVE_SITE = path.join(SKILL, "scripts", "serve_site.mjs");
 
 const args = process.argv.slice(2);
