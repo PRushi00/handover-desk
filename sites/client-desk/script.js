@@ -546,7 +546,7 @@ function renderSteps() {
       done: fetchedAll,
       body: [
         el("p", { text: "Ridgeline's own site serves six evidence documents. Each is hashed, and the runbook carries the provider's signature. The bank reads them after a consent card." }),
-        fetchedAll ? null : el("p", { class: "consent-hint", text: "When asked, allow the desk to contact the outgoing provider (choose Always allow)." }),
+        fetchedAll ? null : el("p", { class: "consent-hint", text: "When asked, allow the desk to contact the outgoing provider." }),
         el("button", { class: "button", type: "button", "data-key": "read", disabled: busy !== "" || assistant === "loading", onclick: readEvidence, text: fetchedAll ? "Read the evidence again" : "Read the outgoing provider's evidence" }),
       ],
     },
@@ -590,7 +590,7 @@ function renderSteps() {
       body: [
         el("p", { text: INCIDENT_NOTE }),
         el("button", { class: "button", type: "button", "data-key": "passage", disabled: busy !== "" || assistant === "loading" || !checked, onclick: findPassage, text: "Route the need to the outgoing provider" }),
-        keyless.active ? el("p", { class: "muted", text: `Then choose "Open ${desk.state.outgoing.name}" and confirm the request in the provider's own window.` }) : null,
+        keyless.active ? el("p", { class: "muted", text: `Then send the correction request in the outgoing provider's own window and confirm it there.` }) : null,
         keyless.active ? el("button", { class: "button", type: "button", "data-key": "correction", disabled: busy !== "" || assistant === "loading" || !checked || Boolean(correction), onclick: requestCorrection, text: correction ? `Correction request sent: ${correction.reference}` : "Send the correction request (keyless)" }) : null,
         passages.length ? renderPassages() : null,
       ],
