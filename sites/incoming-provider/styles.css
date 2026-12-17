@@ -161,3 +161,17 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 .ops li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--s3); background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: var(--s2) 0; }
 .ops code { background: none; border: 0; padding: 0; justify-self: start; }
 @media (max-width: 480px) { .ops li { grid-template-columns: minmax(0, 1fr); gap: 0; } .panel { padding: var(--s4) 0 0; } #assistant.panel { padding: var(--s4); } }
+
+/* Round 2: each stored run is one log line at wide widths: runbook, its facts in columns, the stamp. */
+@media (min-width: 48rem) {
+  .run { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s5); }
+  .run-head { display: contents; }
+  .run-head h3 { grid-column: 1; }
+  .run-head .result { grid-column: 2; grid-row: 1; justify-self: end; align-self: baseline; }
+  .run .facts { grid-column: 1 / -1; grid-template-columns: repeat(3, max-content minmax(0, auto)); justify-content: start; column-gap: var(--s3); }
+  .run .facts dd { margin-right: var(--s4); }
+  .run > p { grid-column: 1 / -1; }
+}
+:root { --focus: var(--accent); }
+/* Round 2: runs reservation for the one-line log layout (>= 48rem); narrower bands keep the stacked values. */
+@media (min-width: 48rem) { #runs { min-height: 17.6875rem; } }

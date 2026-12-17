@@ -465,7 +465,7 @@ function renderSteps() {
       done: fetchedAll,
       body: [
         el("p", { text: "Ridgeline's own site serves six evidence documents. Each is hashed, and the runbook carries the provider's signature. The bank reads them after a consent card." }),
-        fetchedAll ? null : el("p", { class: "consent-hint", text: "A consent card opens in the assistant panel below, and the page scrolls to it. Click Always allow on card 1 (outgoing provider); the page then brings you back here." }),
+        fetchedAll ? null : el("p", { class: "consent-hint", text: "When asked, allow the desk to contact the outgoing provider (choose Always allow)." }),
         el("button", { class: "button", type: "button", "data-key": "read", disabled: busy !== "" || assistant === "loading", onclick: readEvidence, text: fetchedAll ? "Read the evidence again" : "Read the outgoing provider's evidence" }),
       ],
     },
@@ -474,7 +474,7 @@ function renderSteps() {
       done: Boolean(d1),
       status: d1 ? (d1.result === "pass" ? "Passed" : "Failed") : null,
       body: [
-        d1 ? null : el("p", { class: "consent-hint", text: "The page scrolls to card 2 (incoming provider) in the assistant panel: click Always allow so the drill can run. The drill is code: it replays each allowed step on a fresh test database." }),
+        d1 ? null : el("p", { class: "consent-hint", text: "When asked, allow the incoming provider. The drill is code: it replays each allowed step on a fresh test database." }),
         d1 && d1.result === "fail"
           ? el("div", { class: "callout fail" },
               el("p", { text: `Drill failed at step ${d1.failure.step} (${d1.failure.op}): ${d1.failure.reason}.` }),
@@ -509,7 +509,7 @@ function renderSteps() {
       body: [
         el("p", { text: INCIDENT_NOTE }),
         el("button", { class: "button", type: "button", "data-key": "passage", disabled: busy !== "" || assistant === "loading" || !checked, onclick: findPassage, text: "Route the need to the outgoing provider" }),
-        keyless.active ? el("p", { class: "muted", text: `Click the button, then click "Open ${desk.state.outgoing.name}" in the assistant panel; the page scrolls to it. The provider's window opens from that click; confirm the request there.` }) : null,
+        keyless.active ? el("p", { class: "muted", text: `Then choose "Open ${desk.state.outgoing.name}" and confirm the request in the provider's own window.` }) : null,
         keyless.active ? el("button", { class: "button", type: "button", "data-key": "correction", disabled: busy !== "" || assistant === "loading" || !checked || Boolean(correction), onclick: requestCorrection, text: correction ? `Correction request sent: ${correction.reference}` : "Send the correction request (keyless)" }) : null,
         passages.length ? renderPassages() : null,
       ],
@@ -580,6 +580,13 @@ async function readPublished() {
   return result;
 }
 
+// Group blocking items by reason, so six "not checked" items read as one line.
+function blockingText(blocking) {
+  const groups = new Map();
+  for (const entry of blocking) groups.set(entry.reason, [...(groups.get(entry.reason) ?? []), entry.code]);
+  return [...groups].map(([reason, codes]) => `${codes.join(", ")} (${reason})`).join("; ");
+}
+
 function renderChecklist() {
   const body = document.querySelector("#items-body");
   const summary = desk.summary();
@@ -614,7 +621,7 @@ function renderChecklist() {
     ? "Approved. The versions below are fixed on the receipt."
     : summary.readiness.ready
     ? "Every required item passes. The bank can approve."
-    : `Blocking approval: ${ready.blocking.map((entry) => `${entry.code} (${entry.reason})`).join(" ")}`;
+    : `Blocking approval: ${blockingText(ready.blocking)}`;
 }
 
 function renderDiff() {

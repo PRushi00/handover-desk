@@ -169,3 +169,20 @@ main { display: grid; gap: var(--s6); padding-top: var(--s6); padding-bottom: va
 #assistant-status a { display: inline-flex; align-items: center; min-height: 44px; }
 #agent-app .ns-key-providers small { font-size: 13px; }
 #agent-app .ns-key-help { border-radius: var(--radius); background: var(--paper); border-color: var(--rule); }
+
+/* Round 2: Ridgeline's page is a published record: ruled sections under the clay masthead, the runbook text set
+   off by a clay rule, no boxed cards. */
+.panel { background: none; border: 0; border-top: 2px solid var(--accent); border-radius: 0; padding: var(--s5) 0 0; }
+#assistant.panel { background: var(--surface); border: 1px solid var(--rule); border-top: 2px solid var(--accent); border-radius: 0 0 var(--radius) var(--radius); padding: var(--s5); }
+.document { background: none; border: 0; border-left: 3px solid var(--accent); border-radius: 0; padding: var(--s1) 0 var(--s1) var(--s4); font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.7; }
+.quote { background: none; border-left: 2px solid var(--rule); border-radius: 0; padding: var(--s1) 0 var(--s1) var(--s3); }
+.request { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: var(--s3) 0; margin: 0; }
+:root { --focus: var(--accent); }
+@media (max-width: 480px) { .panel { padding: var(--s4) 0 0; } #assistant.panel { padding: var(--s4); } }
+/* Round 2: runbook reservations remeasured locally 17 Dec after the record restyle (lower bounds; recheck on the deployed page). */
+#runbook { min-height: 27.75rem; }
+@media (max-width: 767px) { #runbook { min-height: 30.5rem; } }
+@media (max-width: 599px) { #runbook { min-height: 31.875rem; } }
+@media (max-width: 479px) { #runbook { min-height: 42.3125rem; } }
+@media (max-width: 430px) { #runbook { min-height: 42.3125rem; } }
+@media (max-width: 412px) { #runbook { min-height: 47rem; } }
