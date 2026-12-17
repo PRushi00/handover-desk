@@ -83,7 +83,6 @@ function renderRunbook(runbook) {
       el("dt", { text: "Last tested" }), el("dd", { text: longDate(item.lastTestedOn) })),
     el("blockquote", { class: "quote" }, el("p", { text: item.quote }))));
   document.querySelector("#runbook").replaceChildren(
-    el("p", { class: "demo-label", text: runbook.label }),
     el("div", { class: "version-head" },
       el("p", { class: "version", text: `Version ${runbook.version}, published ${longDate(runbook.publishedOn)}` }),
       el("p", { class: "hash" }, "Fingerprint ", el("code", { text: short(runbook.hash) }))),

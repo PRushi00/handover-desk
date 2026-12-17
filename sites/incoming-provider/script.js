@@ -65,7 +65,6 @@ async function renderKeys() {
   const response = await fetch(new URL(".well-known/handover-keys.json", ROOT));
   const body = await response.json();
   document.querySelector("#keys").replaceChildren(
-    el("p", { class: "demo-label", text: body.label }),
     el("ul", { class: "keys" }, ...body.keys.map((key) => el("li", null,
       el("strong", { text: keyName(key.keyId), title: key.keyId }), `: ${key.alg}, signs ${String(key.use).replace(/-/g, " ")}s, created ${longDate(key.createdOn)}`))),
   );
