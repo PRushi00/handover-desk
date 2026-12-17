@@ -2,6 +2,21 @@
 
 Scope: three sites, one scenario. The client desk (Northgate Savings Bank, fictional), the outgoing provider (Ridgeline IT Services, fictional) and the incoming provider (Keystone Managed Ops, fictional). All data is simulated demo data (C23).
 
+## Redesign, 17 Dec 2026 (supersedes the direction and component notes below where they differ)
+
+**Change-control file.** The client desk reads as a bank's change-control file: ruled register paper, typed case numbers, ink stamps, carbon receipts. Character: exact, procedural, unhurried.
+
+- First screen: the case (case number, service, who hands over to whom, cutover) beside a live register of the six exit items with stamps and hashes. No slogan.
+- Sections: a 2px ink rule on top, no boxed cards. Steps are a ruled timeline: mono step number in the margin, the current step marked by the accent rule.
+- Signature: status words are ink stamps (mono, 1.5px border in the status ink, 3px radius; Verified filled, Not checked dashed). Used for statuses only.
+- Receipt: an unsigned draft sheet before approval, the signed receipt after.
+- Assistant (vendored runtime, styled from our CSS only): the site's ink and accent replace the runtime's default blue; sentence-case labels; node emoji hidden; the "⚙ Developer" control shown as an "Execution trace" text link; the settings label without the gear.
+- Focus ring: the accent (#0e5257 on the client), 3px.
+- Ridgeline: a published record: clay masthead, ruled sections, runbook text in mono set off by a clay rule.
+- Keystone: a test log: navy record header (wordmark and rule, not a band), runs as log lines with stamp results, drill operations as a plain ruled table.
+- One page-level demo notice per page (in the masthead or the case line); per-record data labels stay.
+- Records: direction .10x/architect/direction.md, critiques .10x/critique/round-0..3.
+
 ## Direction (recorded before the first build)
 
 **Evidence ledger.** A calm, paper-and-ink document for a bank's audit trail: the page reads like a checked record, not a product landing. The evidence table is the hero visual; there is no illustration.

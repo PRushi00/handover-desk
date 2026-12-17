@@ -341,3 +341,17 @@ dialog p { margin: 0; }
 /* Round 2: the register is a ruled sheet like the rest of the file, no box or shadow; the focus ring uses the ink accent. */
 .register { background: none; border: 0; border-top: 2px solid var(--ink); border-radius: 0; box-shadow: none; padding: var(--s4) 0 0; }
 :root { --focus: var(--accent); }
+
+/* Round 3: section 1 and the assistant are ruled like the rest; the item cards (below 66rem) are ruled rows;
+   case fields wide enough for their values; runtime badge and boxes in the page's ink, rules and radius. */
+#case, #assistant { background: none; border: 0; border-top: 2px solid var(--ink); border-radius: 0; padding: var(--s5) 0 0; }
+@media (max-width: 66rem) {
+  #items-table tbody { gap: 0; border-bottom: 1px solid var(--rule); }
+  #items-table tr { border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; }
+  #items-table tbody th { background: none; border-radius: 0; }
+}
+.field-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+#agent-app .ns-llmbadge.pending { background: var(--paper); color: var(--ink-2); border: 1px solid var(--rule); }
+#agent-app .ns-llmbadge.reported { background: transparent; color: var(--evidence-ink); border: 1px solid currentColor; }
+#agent-app :is(.ns-agents, .ns-chat, .ns-log, .ns-graph, .ns-linker) { border-radius: var(--radius); }
+#agent-app .ns-linker { background: var(--surface); border-color: var(--rule); }

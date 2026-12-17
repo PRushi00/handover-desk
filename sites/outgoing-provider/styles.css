@@ -186,3 +186,7 @@ main { display: grid; gap: var(--s6); padding-top: var(--s6); padding-bottom: va
 @media (max-width: 479px) { #runbook { min-height: 42.3125rem; } }
 @media (max-width: 430px) { #runbook { min-height: 42.3125rem; } }
 @media (max-width: 412px) { #runbook { min-height: 47rem; } }
+/* Round 3: runtime boxes and badge in the page's rules and radius. */
+#agent-app :is(.ns-agents, .ns-chat, .ns-log, .ns-graph, .ns-linker) { border-radius: var(--radius); }
+#agent-app .ns-llmbadge.pending { background: var(--paper); color: var(--ink-2); border: 1px solid var(--rule); }
+#agent-app .ns-linker { background: var(--surface); border-color: var(--rule); }

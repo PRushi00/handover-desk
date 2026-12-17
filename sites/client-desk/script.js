@@ -491,7 +491,7 @@ function renderSteps() {
       body: [
         el("p", { text: keyless.active
           ? "Keyless mode: a recorded reply stands in for the incoming provider's assistant and names the evidence it needs. The bank cross-checks it against the signed copy. A mismatch is refused and nothing is routed."
-          : "The incoming provider's assistant explains the failure in the chat below and names the evidence it needs. The bank cross-checks that request against the signed copy. A mismatch is refused and nothing is routed." }),
+          : "The incoming provider's assistant explains the failure and names the evidence it needs. The bank checks that request against the signed copy; a mismatch is refused and nothing is routed." }),
         d1?.evidenceRequest ? el("p", { text: `Signed request: ${d1.evidenceRequest.need}` }) : null,
         // The recorded output is labelled where it is shown (BUG-005).
         checked && d1.incomingRequestMode === "recorded"
@@ -520,7 +520,7 @@ function renderSteps() {
       status: v2 ? `Version 2 read (${short(v2.hash)})` : null,
       body: [
         el("p", { text: "The outgoing operator publishes the corrected runbook on its own site. The bank reads the published version with its request reference." }),
-        el("p", { text: "Open the outgoing provider's page to publish:" }),
+        el("p", { text: "The outgoing provider publishes the correction on its own page:" }),
         el("p", null, el("a", { class: "touch-link", href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${originHost(desk.state.outgoing.origin)} (opens in a new tab)` })),
         el("label", { class: "inline-field" }, "Request reference",
           el("input", { id: "reference", name: "reference", value: reference, placeholder: "REQ-XXXXXX", pattern: "REQ-[0-9A-F]{6}", autocomplete: "off", maxlength: 10 })),

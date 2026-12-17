@@ -175,3 +175,12 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 :root { --focus: var(--accent); }
 /* Round 2: runs reservation for the one-line log layout (>= 48rem); narrower bands keep the stacked values. */
 @media (min-width: 48rem) { #runs { min-height: 17.6875rem; } }
+/* Round 3: the masthead is a record header (navy rule and wordmark on the page) instead of a full navy band;
+   runtime boxes and badge in the page's rules and radius. */
+.masthead { background: var(--surface); color: var(--ink); border-bottom: 3px solid var(--brand); }
+.brand { color: var(--brand); }
+.brand-mark { background: var(--brand); }
+.fictional { color: var(--muted); opacity: 1; }
+#agent-app :is(.ns-agents, .ns-chat, .ns-log, .ns-graph, .ns-linker) { border-radius: var(--radius); }
+#agent-app .ns-llmbadge.pending { background: var(--paper); color: var(--ink-2); border: 1px solid var(--rule); }
+#agent-app .ns-linker { background: var(--surface); border-color: var(--rule); }
