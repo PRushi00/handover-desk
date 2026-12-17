@@ -431,11 +431,26 @@ const cutoverPart = (name) => document.querySelector(`#create-form [data-date=${
 
 /** The cutover date is three selects (day, month as words, year). Years run from this year for three more. */
 function fillCutoverParts() {
-  if (cutoverPart("day").options.length) return;
-  cutoverPart("day").append(...Array.from({ length: 31 }, (_, i) => new Option(i + 1, i + 1)));
+  if (cutoverPart("month").options.length) return;
   cutoverPart("month").append(...MONTH_NAMES.map((name, i) => new Option(name, i + 1)));
   const year = new Date().getUTCFullYear();
   cutoverPart("year").append(...Array.from({ length: 4 }, (_, i) => new Option(year + i, year + i)));
+  fillCutoverDays();
+}
+
+/** Day options follow the chosen month and year (28 or 29 in February, 30 in short months). Keeps the day if it still fits. */
+function fillCutoverDays() {
+  const day = cutoverPart("day");
+  const count = new Date(Date.UTC(Number(cutoverPart("year").value), Number(cutoverPart("month").value), 0)).getUTCDate();
+  const keep = Math.min(Number(day.value) || 1, count);
+  day.replaceChildren(...Array.from({ length: count }, (_, i) => new Option(i + 1, i + 1)));
+  day.value = String(keep);
+}
+
+/** Month or year changed: the day list follows, then the hidden ISO value. */
+function onCutoverChange() {
+  fillCutoverDays();
+  syncCutover();
 }
 
 /** Sets the selects from a stored ISO date. An impossible day (31 February) is kept and refused on create. */
@@ -446,6 +461,7 @@ function setCutoverParts(iso) {
     if (![...cutoverPart("year").options].some((o) => Number(o.value) === y)) cutoverPart("year").append(new Option(y, y));
     cutoverPart("year").value = String(y);
     cutoverPart("month").value = String(mo);
+    fillCutoverDays();
     cutoverPart("day").value = String(d);
   }
   syncCutover();
@@ -848,7 +864,8 @@ document.querySelector("#reset").addEventListener("click", () => {
   setMessage("The demo case is loaded again. Nothing was sent to a provider.", "ok");
 });
 
-for (const name of ["day", "month", "year"]) cutoverPart(name).addEventListener("change", syncCutover);
+for (const name of ["month", "year"]) cutoverPart(name).addEventListener("change", onCutoverChange);
+cutoverPart("day").addEventListener("change", syncCutover);
 document.querySelector("#keyless-switch").addEventListener("change", (event) => setKeyless(event.currentTarget.checked));
 
 // Two tabs share this browser's case: show another tab's save at once (a running step's own save
