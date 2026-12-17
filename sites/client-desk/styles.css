@@ -289,6 +289,8 @@ dialog p { margin: 0; }
 #agent-app .ns-devtoggle.on::after { content: "Hide execution trace"; }
 #agent-app .ns-llmbadge { border-radius: 3px; font-weight: 500; }
 #agent-app .ns-consent { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--warn-ink); }
+/* The runtime's warn hint (#profile-hint "No key set") was #b45309 on paper: 4.48:1. --warn-ink is about 8:1 on paper. */
+#agent-app .ns-hint.warn { color: var(--warn-ink); }
 
 /* The assistant's controls are at least 44 px tall at every width (BUG-R6). The runtime's own CSS stays untouched; #agent-app outranks it. */
 #agent-app :is(button, select, input:not([type="checkbox"], [type="radio"])) { min-height: 44px; }
