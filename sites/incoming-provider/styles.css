@@ -102,16 +102,14 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 /* The runtime panel's grey text (#777-#999) reads --ns-muted: the site's AA muted ink instead (BUG-025). */
 #agent-app { --ns-muted: var(--muted); }
 
-/* The assistant's controls are at least 44 px tall at every width (BUG-R6). The runtime's own CSS stays untouched; #agent-app outranks it. */
-#agent-app :is(button, select, input:not([type="checkbox"], [type="radio"])) { min-height: 44px; }
-#agent-app summary { min-height: 44px; }
+/* The assistant panel's controls are at least 44 px tall and its text at least 14 px at every width
+   (BUG-R6, BUG-R10). The runtime's own CSS stays untouched; #agent-app outranks it. */
+#agent-app :is(button, select, input:not([type="checkbox"], [type="radio"])) { min-height: 44px; font-size: 16px; }
+#agent-app summary { min-height: 44px; padding-top: 12px; padding-bottom: 12px; }
+code { font-size: max(0.85em, 0.875rem); }
+#agent-app :is(.ns-aname, .ns-arole, .ns-aaddr, .ns-hint, .ns-key-providers small, .ns-agents h3, .ns-settings, .ns-action-status > *, .ns-llmbadge, .ns-consent-sub, .ns-consent-req, .ns-in-use) { font-size: 14px; }
+#agent-app #ns-export { font-size: 14px !important; } /* inline 11px in the runtime markup */
 #agent-app :is(.ns-key-help a, .ns-key-providers a) { display: inline-flex; align-items: center; min-height: 44px; }
-@media (max-width: 66rem), (pointer: coarse) {
-  #agent-app :is(button, select, input:not([type="checkbox"], [type="radio"])) { font-size: 16px; }
-  #agent-app summary { padding-top: 12px; padding-bottom: 12px; }
-  code { font-size: max(0.85em, 0.875rem); }
-  #agent-app :is(.ns-aname, .ns-arole, .ns-aaddr, .ns-hint, .ns-key-providers small, .ns-agents h3, .ns-settings, .ns-action-status > *, .ns-llmbadge, .ns-consent-sub, .ns-consent-req, .ns-in-use) { font-size: 14px; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -144,7 +142,6 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 #agent-app .ns-settings > summary::after { content: "AI model settings"; font-size: 14px; }
 #agent-app .ns-settings > summary::marker { font-size: 14px; }
 #assistant-status a { display: inline-flex; align-items: center; min-height: 44px; }
-#agent-app .ns-key-providers small { font-size: 13px; }
 #agent-app .ns-key-help { border-radius: var(--radius); background: var(--paper); border-color: var(--rule); }
 
 /* Round 1: Keystone reads as its own test log, not a card stack. Sections are ruled under the navy
