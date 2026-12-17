@@ -674,7 +674,7 @@ function renderChecklist() {
       el("td", { role: "cell", "data-label": "Checks" }, checks.length
         ? el("details", null, el("summary", { text: `${checks.filter((c) => c.pass).length} of ${checks.length} checks pass` }),
             el("ul", { class: "checks" }, ...checks.map((c) => el("li", { class: c.pass ? "pass" : "fail", text: `${c.pass ? "Pass" : "Fail"}: ${c.reason}` }))))
-        : el("span", { class: "muted", text: "Not checked" })),
+        : el("span", { class: "not-read", text: "Not checked" })),
       el("td", { role: "cell", "data-label": "Quote checked in code" }, result?.quote ? el("blockquote", { class: "quote", text: result.quote }) : null));
   }));
   const mode = [...new Set(Object.values(desk.state.results).map((r) => r.extractionMode))];
