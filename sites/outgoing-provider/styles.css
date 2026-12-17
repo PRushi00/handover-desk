@@ -202,3 +202,6 @@ code { font-size: max(0.85em, 0.875rem); }
 
 /* Owner, 17 Dec: the agents list shows names only; the raw network address (hyphens, underscores) is hidden. */
 #agent-app .ns-anode .ns-aaddr { display: none; }
+
+/* Boxes and controls in the assistant take the page's 3 px radius and rules (the runtime's 4 to 8 px radii are overridden here). */
+#agent-app :is(input, button, select, .ns-chat, .ns-agents, .ns-log, .ns-graph, .ns-linker, .ns-anode, .ns-key-help, .ns-consent, .ns-modal-card) { border-radius: 3px; }
