@@ -81,7 +81,7 @@ await page.getByText("Done", { exact: true }).first().waitFor({ timeout: 120000 
 check("step 1 evidence read, six items", true);
 
 // Step 2: drill v1 fails.
-await step("Run the drill on R-07 version 1").click();
+await step("Run the drill on R07 version 1").click();
 await allowIfAsked();
 await page.getByText("Drill failed at step").waitFor({ timeout: 120000 });
 check("step 2 drill v1 fails with a named step", true);
@@ -141,17 +141,17 @@ await page.getByText("Version 2 read").first().waitFor({ timeout: 120000 });
 check("step 5 client reads published v2", true);
 
 // Step 6: drill v2 passes.
-await step("Run the drill on R-07 version 2").click();
+await step("Run the drill on R07 version 2").click();
 await allowIfAsked(30000).catch(() => {});
-await page.locator("#step-6").getByText("Incoming drill on R-07 v2: the drill passed.").waitFor({ timeout: 120000 });
+await page.locator("#step-6").getByText("Incoming drill on R07 version 2: the drill passed.").waitFor({ timeout: 120000 });
 check("step 6 drill on v2 passes", true);
 
 // Step 7: readings checked (recorded, labelled); REC-03 needs an exception.
 await step("Check the readings (recorded, no key used)").click();
-await page.getByText("Blocking approval: REC-03").waitFor({ timeout: 60000 });
+await page.getByText("Blocking approval: REC03").waitFor({ timeout: 60000 });
 check("step 7 readings checked, approval blocked only by REC-03", true);
 await page.locator('[data-key="exception-incident-register"]').click();
-await page.locator("#dialog-title").filter({ hasText: "Accept REC-03" }).waitFor({ timeout: 10000 });
+await page.locator("#dialog-title").filter({ hasText: "Accept REC03" }).waitFor({ timeout: 10000 });
 check("REC-03 exception dialog says Refused", (await page.locator("#dialog-body").textContent()).includes('marked "Refused"'));
 await shot("ui-02-rec03-exception-refused.png");
 // BUG-008: an empty reason keeps the dialog open with the error under the field.

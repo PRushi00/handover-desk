@@ -11,6 +11,9 @@ const RUNS = [
 /** Display only: "2026-12-09" reads as "9 December 2026". */
 const longDate = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
 
+/** Display only: "incoming-drill-2026-12" reads "Incoming drill key, December 2026"; the exact id stays in the title. */
+const keyName = (id) => { const m = /^([a-z]+(?:-[a-z]+)*)-(\d{4})-(\d{2})$/.exec(id || ""); if (!m) return id || ""; const w = m[1].split("-").join(" "); return `${w[0].toUpperCase()}${w.slice(1)} key, ${longDate(`${m[2]}-${m[3]}-01`).replace(/^1 /, "")}`; };
+
 function el(tag, props, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props ?? {})) {
@@ -33,12 +36,12 @@ async function loadRun({ code, version, title }) {
   const response = await fetch(url);
   const body = await response.json();
   if (!response.ok) {
-    return el("article", { class: "run" }, el("h3", { text: `${code} ${title}` }), el("p", { class: "error", text: body.reason ?? `No test run (${response.status}).` }));
+    return el("article", { class: "run" }, el("h3", { text: `${code.replace(/-/g, "")} ${title}` }), el("p", { class: "error", text: body.reason ?? `No test run (${response.status}).` }));
   }
   const passed = body.result === "pass";
   return el("article", { class: "run" },
     el("div", { class: "run-head" },
-      el("h3", { text: `${code} ${title}, version ${body.runbookVersion}` }),
+      el("h3", { text: `${code.replace(/-/g, "")} ${title}, version ${body.runbookVersion}` }),
       el("span", { class: passed ? "result pass" : "result fail", text: passed ? "Passed" : "Failed" })),
     el("dl", { class: "facts" },
       el("dt", { text: "Tested on" }), el("dd", { text: longDate(body.testedOn) }),
@@ -64,7 +67,7 @@ async function renderKeys() {
   document.querySelector("#keys").replaceChildren(
     el("p", { class: "demo-label", text: body.label }),
     el("ul", { class: "keys" }, ...body.keys.map((key) => el("li", null,
-      el("code", { text: key.keyId }), ` ${key.alg}, for ${key.use}, created ${key.createdOn}`))),
+      el("strong", { text: keyName(key.keyId), title: key.keyId }), `: ${key.alg}, signs ${String(key.use).replace(/-/g, " ")}s, created ${longDate(key.createdOn)}`))),
   );
 }
 

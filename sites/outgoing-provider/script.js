@@ -46,6 +46,9 @@ export class App {
 /** Display only: "2026-12-09" reads as "9 December 2026". */
 const longDate = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
 
+/** Display only: "incoming-drill-2026-12" reads "Incoming drill key, December 2026"; the exact id stays in the title. */
+const keyName = (id) => { const m = /^([a-z]+(?:-[a-z]+)*)-(\d{4})-(\d{2})$/.exec(id || ""); if (!m) return id || ""; const w = m[1].split("-").join(" "); return `${w[0].toUpperCase()}${w.slice(1)} key, ${longDate(`${m[2]}-${m[3]}-01`).replace(/^1 /, "")}`; };
+
 function el(tag, props, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props ?? {})) {
@@ -83,9 +86,9 @@ function renderRunbook(runbook) {
     el("p", { class: "demo-label", text: runbook.label }),
     el("div", { class: "version-head" },
       el("p", { class: "version", text: `Version ${runbook.version}, published ${longDate(runbook.publishedOn)}` }),
-      el("p", { class: "hash" }, "SHA-256 ", el("code", { text: short(runbook.hash) }))),
+      el("p", { class: "hash" }, "Fingerprint ", el("code", { text: short(runbook.hash) }))),
     signed
-      ? el("p", { class: "signed", text: `Signed by Ridgeline: key ${signed.signature?.keyId ?? "present"}. Public keys are on this site.` })
+      ? el("p", { class: "signed", text: `Signed by Ridgeline with its ${signed.signature?.keyId ? keyName(signed.signature.keyId).replace(/^./, (c) => c.toLowerCase()) : "published key"}. Public keys are on this site.` })
       : el("p", { class: "muted", text: "This version is not signed: this site has no signing key configured." }),
     el("h3", { text: "The runbook text" }),
     el("pre", { class: "document", text: runbook.document }),
@@ -113,7 +116,7 @@ function renderRequests(requests) {
 
 async function publishRequest(reference) {
   // The operator's own decision: a human confirm on this site before anything is published.
-  if (!globalThis.confirm(`Publish runbook R-07 version 2 for ${reference}? It is signed by Ridgeline and the client can read it. This cannot be undone.`)) {
+  if (!globalThis.confirm(`Publish runbook R07 version 2 for ${reference}? It is signed by Ridgeline and the client can read it. This cannot be undone.`)) {
     setPublishStatus(`Not published: ${reference} is still open.`);
     return;
   }

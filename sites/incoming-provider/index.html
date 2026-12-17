@@ -37,14 +37,14 @@
     </section>
 
     <section class="panel" aria-labelledby="drill-heading">
-      <h2 id="drill-heading">The recovery drill (R-07)</h2>
-      <p>The backup restore runbook is tested by a signed drill, not a stored run. The client desk sends the outgoing provider's signed runbook text. Keystone compiles it into a fixed plan, where each step is one of five allowed operations, and runs the plan on a fresh, disposable in-memory database. Nothing reaches a real system.</p>
+      <h2 id="drill-heading">The recovery drill (R07)</h2>
+      <p>The backup restore runbook is tested by a signed drill, not a stored run. The client desk sends the outgoing provider's signed runbook text. Keystone compiles it into a fixed plan, where each step is one of five allowed operations, and runs the plan on a fresh, disposable database held in memory. Nothing reaches a real system.</p>
       <ul class="ops" aria-label="Allowed drill operations">
-        <li><code>SELECT_BACKUP</code> choose a named backup</li>
-        <li><code>VERIFY_INTEGRITY</code> check the backup is intact</li>
-        <li><code>RESTORE_SNAPSHOT</code> restore rows 101 and 102</li>
-        <li><code>APPLY_TX_LOG</code> replay the transaction log (row 103)</li>
-        <li><code>ASSERT_ROW_COUNT</code> check that the expected rows exist</li>
+        <li><span class="op">Backup selection</span> choose a named backup</li>
+        <li><span class="op">Integrity check</span> check the backup is intact</li>
+        <li><span class="op">Snapshot restore</span> restore rows 101 and 102</li>
+        <li><span class="op">Transaction log replay</span> replay the transaction log (row 103)</li>
+        <li><span class="op">Row count check</span> check that the expected rows exist</li>
       </ul>
       <p>A drill that finds a missing record fails and says which one. Keystone's signed result is shown on the client desk, bound to the version it tested. These drill results are not stored on this page.</p>
       <p class="muted">The drill runs on a disposable test database, never on a production system.</p>
@@ -73,7 +73,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>Keystone signs each drill result with the key it publishes at <code>/.well-known/handover-keys.json</code>.</p>
+    <p>Keystone signs each drill result with <a href=".well-known/handover-keys.json">the public key it publishes</a>.</p>
   </footer>
 </body>
 </html>

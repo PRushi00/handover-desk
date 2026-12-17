@@ -80,7 +80,7 @@ await hold(4);
 
 // Step 2: the incoming provider's own drill on version 1 fails.
 beat("step 2: drill on R-07 version 1");
-await step("Run the drill on R-07 version 1").click();
+await step("Run the drill on R07 version 1").click();
 await allowCard("incoming provider drill (step 2)");
 await client.getByText("Drill failed at step").waitFor({ timeout: 120000 });
 beat("step 2 result: the drill fails at step 103 (missing record)");
@@ -146,17 +146,17 @@ await hold(4);
 
 // Step 6: the same drill passes on version 2.
 beat("step 6: drill on R-07 version 2 passes");
-await step("Run the drill on R-07 version 2").click();
-await client.locator("#step-6").getByText("Incoming drill on R-07 v2: the drill passed.").waitFor({ timeout: 120000 });
+await step("Run the drill on R07 version 2").click();
+await client.locator("#step-6").getByText("Incoming drill on R07 version 2: the drill passed.").waitFor({ timeout: 120000 });
 await hold(4);
 
 // Step 7: the readings check; REC-03 blocks approval until a named exception.
 beat("step 7: readings checked (recorded, no key used); REC-03 blocks approval");
 await step("Check the readings (recorded, no key used)").click();
-await client.getByText("Blocking approval: REC-03").waitFor({ timeout: 60000 });
+await client.getByText("Blocking approval: REC03").waitFor({ timeout: 60000 });
 await hold(3);
 await client.locator('[data-key="exception-incident-register"]').click();
-await client.locator("#dialog-title").filter({ hasText: "Accept REC-03" }).waitFor({ timeout: 10000 });
+await client.locator("#dialog-title").filter({ hasText: "Accept REC03" }).waitFor({ timeout: 10000 });
 beat("exception dialog: REC-03 is marked Refused; the visitor names a reason");
 await hold(4);
 await client.locator("#dialog-reason").fill("Provider refused the incident register for this demo; accepted as a named exception.");

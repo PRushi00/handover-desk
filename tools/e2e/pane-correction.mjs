@@ -32,8 +32,8 @@ const allowCard = async () => {
 };
 await page.getByRole("button", { name: "Read the outgoing provider's evidence" }).click();
 await allowCard();
-await page.getByRole("button", { name: "Run the drill on R-07 version 1" }).waitFor({ timeout: 120000 });
-await page.getByRole("button", { name: "Run the drill on R-07 version 1" }).click();
+await page.getByRole("button", { name: "Run the drill on R07 version 1" }).waitFor({ timeout: 120000 });
+await page.getByRole("button", { name: "Run the drill on R07 version 1" }).click();
 await allowCard();
 await page.getByRole("button", { name: "Explain the failure (keyless, recorded)" }).waitFor({ timeout: 120000 });
 await page.getByRole("button", { name: "Explain the failure (keyless, recorded)" }).click();

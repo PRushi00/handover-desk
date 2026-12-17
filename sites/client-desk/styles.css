@@ -375,3 +375,6 @@ dialog p { margin: 0; }
 .reg-code { font-family: var(--font-serif); font-weight: 600; color: var(--ink-2); }
 .not-read { color: var(--muted); font-family: var(--font-serif); font-style: normal; }
 #case-ref { font-family: var(--font-serif); font-weight: 600; }
+
+/* Owner, 17 Dec: the agents list shows names only; the raw network address (hyphens, underscores) is hidden. */
+#agent-app .ns-anode .ns-aaddr { display: none; }

@@ -191,3 +191,7 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 :root { --paper: #f8f1df; --surface: #fffcf4; --rule: #e3d3ad; --brand: #1c4286; --brand-mark: #e2b540; --accent: #1c4286; --focus: #1c4286; --ocher: #e2b540; }
 .masthead { border-bottom: 3px solid var(--brand); box-shadow: 0 3px 0 var(--ocher); }
 .result { font-family: var(--font-brand); font-size: 0.875rem; }
+.ops .op { font-weight: 600; color: var(--ink); }
+
+/* Owner, 17 Dec: the agents list shows names only; the raw network address (hyphens, underscores) is hidden. */
+#agent-app .ns-anode .ns-aaddr { display: none; }

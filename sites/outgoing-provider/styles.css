@@ -200,3 +200,6 @@ main { display: grid; gap: var(--s6); padding-top: var(--s6); padding-bottom: va
 .panel { border-top-color: var(--accent); }
 .signed, .hash { font-family: var(--font-brand); }
 .hash code { font-family: var(--font-mono); }
+
+/* Owner, 17 Dec: the agents list shows names only; the raw network address (hyphens, underscores) is hidden. */
+#agent-app .ns-anode .ns-aaddr { display: none; }

@@ -23,7 +23,7 @@ const TITLES = {
   "credential-rotation": "Credential rotation record (no values)",
   "incident-register": "Incident register",
 };
-const INCIDENT_NOTE = "INC-2026-041 is a separate incident record (a WAL-replay hotfix post-mortem). It is not part of the runbook.";
+const INCIDENT_NOTE = "Incident 2026/041 is a separate incident record (a review written after a log replay fix). It is not part of the runbook.";
 
 /**
  * Show the runtime-independent status of a pending action, and keep the last refusal readable.
@@ -92,13 +92,13 @@ function drill(version) {
 function signedBy(item, served) {
   const parts = [];
   if (served?.signedManifest) {
-    parts.push(`Provider: ${served.signedManifest.signature?.keyId ?? "signed"} (${originHost(desk.state.outgoing.origin)})`);
+    parts.push(`Provider: ${keyName(served.signedManifest.signature?.keyId) || "signed"}`);
   } else if (served) {
     parts.push("Provider: not signed");
   }
   if (item.code === "R-07") {
     const run = drill(served?.version ?? 0);
-    if (run) parts.push(`Drill: ${run.signature?.keyId ?? "signed"}, checked against the pinned key`);
+    if (run) parts.push(`Drill: ${keyName(run.signature?.keyId) || "signed"}, checked against the pinned key`);
   }
   return parts.length ? parts.join("; ") : "Not read yet";
 }
@@ -255,7 +255,7 @@ function readEvidence() {
 }
 
 function runDrill(version) {
-  return run(`Incoming drill on R-07 v${version}`, () => desk.runDrill({ code: "R-07", version }), version === 1 ? "step-2" : "step-6");
+  return run(`Incoming drill on R07 version ${version}`, () => desk.runDrill({ code: "R-07", version }), version === 1 ? "step-2" : "step-6");
 }
 
 /** Route the need of a checked drill failure to the outgoing provider, read the cited passage. */
@@ -309,7 +309,7 @@ function runExceptionDialog(id) {
   const item = ITEMS.find((entry) => entry.id === id);
   const status = EXCEPTION_STATUS_FOR[id] ?? "Unverified";
   return confirmDialog({
-    title: `Accept ${item.code} as a named exception?`,
+    title: `Accept ${dc(item.code)} as a named exception?`,
     body: `This non-critical item stays at Claim. It is accepted with your reason, marked "${status}" and listed on the receipt. This cannot be undone once the handover is approved.`,
     confirmLabel: "Accept exception",
     reason: true,
@@ -347,9 +347,9 @@ const ASSISTANT_REVIEWS = {
     if (!review.ok) return { refusal: review.reason };
     const { code, exceptionStatus, reason } = review.item;
     return {
-      title: `Accept ${code} as a named exception?`,
+      title: `Accept ${dc(code)} as a named exception?`,
       body: `The assistant asks to accept this non-critical item, still at Claim, with the reason below. It is marked "${exceptionStatus}" and listed on the receipt. This cannot be undone once the handover is approved.`,
-      lines: [`Item: ${code} ${TITLES[review.item.id]}`, `Exception status: ${exceptionStatus}`, `Reason: ${reason}`],
+      lines: [`Item: ${dc(code)} ${TITLES[review.item.id]}`, `Exception status: ${exceptionStatus}`, `Reason: ${reason}`],
       confirmLabel: "Accept exception",
     };
   },
@@ -402,6 +402,23 @@ function caseLabel(id) {
   return m ? `Case ${m[4]} · opened ${longDate(`${m[1]}-${m[2]}-${m[3]}`)}` : (id || "Handover case");
 }
 
+/** Display only: "R-07" reads "R07", "REC-03" reads "REC03". Stored codes, the receipt JSON and signed data are unchanged. */
+function dc(code) { return String(code ?? "").replace(/-/g, ""); }
+
+/** Display only: drill operations and failure reasons in plain words. */
+const OP_WORDS = { SELECT_BACKUP: "backup selection", VERIFY_INTEGRITY: "integrity check", RESTORE_SNAPSHOT: "snapshot restore", APPLY_TX_LOG: "transaction log replay", ASSERT_ROW_COUNT: "row count check" };
+const REASON_WORDS = { missing_record: "a record is missing", integrity_failed: "the restored data does not match the backup", no_backup_selected: "no known backup was selected", step_order: "the steps are in an order that cannot work" };
+const opWords = (op) => OP_WORDS[op] ?? String(op ?? "").toLowerCase().replace(/_/g, " ");
+const reasonWords = (reason) => REASON_WORDS[reason] ?? String(reason ?? "").replace(/_/g, " ");
+
+/** Display only: "incoming-drill-2026-12" reads "Incoming drill key, December 2026". */
+function keyName(id) {
+  const m = /^([a-z]+(?:-[a-z]+)*)-(\d{4})-(\d{2})$/.exec(id || "");
+  if (!m) return id || "";
+  const words = m[1].split("-").join(" ");
+  return `${words[0].toUpperCase()}${words.slice(1)} key, ${longDate(`${m[2]}-${m[3]}-01`).replace(/^1 /, "")}`;
+}
+
 /** Display only: "2027-01-31" reads as "31 January 2027". */
 function longDate(iso) {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`) : null;
@@ -415,8 +432,8 @@ function renderCase() {
     ["Handover", caseLabel(summary.handoverId)],
     ["Service", summary.service],
     ["Bank", summary.organisations.client],
-    ["Outgoing provider", `${summary.organisations.outgoing} (${originHost(summary.links.outgoing)})`],
-    ["Incoming provider", `${summary.organisations.incoming} (${originHost(summary.links.incoming)})`],
+    ["Outgoing provider", summary.organisations.outgoing],
+    ["Incoming provider", summary.organisations.incoming],
     ["Cutover date (private)", longDate(privateTerms.cutoverDate)],
     ["Oldest acceptable test (private)", `${privateTerms.acceptanceRules.maxTestAgeDays} days`],
     ["Readiness", desk.state.receipt ? `Approved on ${desk.state.receipt.decision.decidedAt.slice(0, 10)}. The receipt names each version.` : summary.readiness.ready ? "All six items pass. Approval is open." : `${summary.readiness.blocking.length} item(s) still block approval.`],
@@ -436,7 +453,7 @@ function renderRegister() {
     const result = desk.state.results[item.id];
     const served = result ? fetchedVersion(item.code, result.version) : latestFetched(item.code);
     return el("li", null,
-      el("span", { class: "reg-code", text: item.code }),
+      el("span", { class: "reg-code", text: dc(item.code) }),
       el("span", { class: "reg-title", text: TITLES[item.id] }),
       badge(result?.status ?? "Not checked"),
       served ? el("code", { class: "reg-hash", text: `v${served.version} ${short(served.hash)}` }) : null);
@@ -482,17 +499,17 @@ function renderSteps() {
       ],
     },
     {
-      title: "The incoming provider's drill runs on R-07 version 1",
+      title: "The incoming provider's drill runs on R07 version 1",
       done: Boolean(d1),
       status: d1 ? (d1.result === "pass" ? "Passed" : "Failed") : null,
       body: [
         d1 ? null : el("p", { class: "consent-hint", text: "When asked, allow the incoming provider. The drill is code: it replays each allowed step on a fresh test database." }),
         d1 && d1.result === "fail"
           ? el("div", { class: "callout fail" },
-              el("p", { text: `Drill failed at step ${d1.failure.step} (${d1.failure.op}): ${d1.failure.reason}.` }),
+              el("p", { text: `Drill failed at step ${d1.failure.step}, the ${opWords(d1.failure.op)}: ${reasonWords(d1.failure.reason)}.` }),
               el("p", { class: "muted", text: d1.failure.detail }))
           : d1 ? el("p", { text: "The drill passed on this version." }) : null,
-        el("button", { class: "button", type: "button", "data-key": "drill-1", disabled: busy !== "" || assistant === "loading" || !fetchedVersion("R-07", 1), onclick: () => runDrill(1), text: d1 ? "Run the drill on version 1 again" : "Run the drill on R-07 version 1" }),
+        el("button", { class: "button", type: "button", "data-key": "drill-1", disabled: busy !== "" || assistant === "loading" || !fetchedVersion("R-07", 1), onclick: () => runDrill(1), text: d1 ? "Run the drill on version 1 again" : "Run the drill on R07 version 1" }),
         el("p", { class: "muted", text: fetchedVersion("R-07", 1) ? "" : "Read the evidence first (step 1)." }),
       ],
     },
@@ -516,7 +533,7 @@ function renderSteps() {
       ],
     },
     {
-      title: "The outgoing provider finds the INC-2026-041 passage",
+      title: "The outgoing provider finds the incident 2026/041 passage",
       done: passages.length > 0,
       body: [
         el("p", { text: INCIDENT_NOTE }),
@@ -533,7 +550,7 @@ function renderSteps() {
       body: [
         el("p", { text: "The outgoing operator publishes the corrected runbook on its own site. The bank reads the published version with its request reference." }),
         el("p", { text: "The outgoing provider publishes the correction on its own page:" }),
-        el("p", null, el("a", { class: "touch-link", href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${originHost(desk.state.outgoing.origin)} (opens in a new tab)` })),
+        el("p", null, el("a", { class: "touch-link", href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${String(desk.state.outgoing.name).replace(/\s*\(fictional\)\s*$/i, "")} page (opens in a new tab)` })),
         el("label", { class: "inline-field" }, "Request reference",
           el("input", { id: "reference", name: "reference", value: reference, placeholder: "REQ-XXXXXX", pattern: "REQ-[0-9A-F]{6}", autocomplete: "off", maxlength: 10 })),
         el("button", { class: "button", type: "button", "data-key": "published", disabled: busy !== "" || assistant === "loading", onclick: () => readPublished(), text: "Read the published version 2" }),
@@ -545,7 +562,7 @@ function renderSteps() {
       status: d2 ? (d2.result === "pass" ? "Passed" : "Failed") : null,
       body: [
         el("p", { text: "The same drill runs on the corrected text. The result is bound to version 2's hash." }),
-        el("button", { class: "button", type: "button", "data-key": "drill-2", disabled: busy !== "" || assistant === "loading" || !v2, onclick: () => runDrill(2), text: d2 ? "Run the drill on version 2 again" : "Run the drill on R-07 version 2" }),
+        el("button", { class: "button", type: "button", "data-key": "drill-2", disabled: busy !== "" || assistant === "loading" || !v2, onclick: () => runDrill(2), text: d2 ? "Run the drill on version 2 again" : "Run the drill on R07 version 2" }),
       ],
     },
     {
@@ -595,7 +612,7 @@ async function readPublished() {
 // Group blocking items by reason, so six "not checked" items read as one line.
 function blockingText(blocking) {
   const groups = new Map();
-  for (const entry of blocking) groups.set(entry.reason, [...(groups.get(entry.reason) ?? []), entry.code]);
+  for (const entry of blocking) groups.set(entry.reason, [...(groups.get(entry.reason) ?? []), dc(entry.code)]);
   return [...groups].map(([reason, codes]) => `${codes.join(", ")} (${reason})`).join("; ");
 }
 
@@ -610,8 +627,8 @@ function renderChecklist() {
     // data-label: below 66rem each row is a card and each cell shows its column name (BUG-021).
     return el("tr", { role: "row" },
       el("th", { scope: "row", role: "rowheader" },
-        el("span", { class: "item-title", text: `${item.code} ${TITLES[item.id]}` }),
-        el("span", { class: "item-critical", text: item.critical ? "Critical: must be Verified" : "Non-critical" })),
+        el("span", { class: "item-title", text: `${dc(item.code)} ${TITLES[item.id]}` }),
+        el("span", { class: "item-critical", text: item.critical ? "Critical: must be Verified" : "Not critical" })),
       el("td", { role: "cell", "data-label": "Status" }, badge(result?.status ?? "Not checked"), result?.passes ? el("span", { class: "passes", text: " Passes" }) : null, canExcept
         ? el("button", { class: "button quiet small", type: "button", "data-key": `exception-${item.id}`, disabled: busy !== "", onclick: () => runExceptionDialog(item.id), text: "Accept as exception" })
         : null),
@@ -646,7 +663,7 @@ function renderDiff() {
   }
   const d1 = drill(1);
   const d2 = drill(2);
-  const cell = (run) => (run ? `${run.result === "pass" ? "Pass" : "Fail"}${run.failure ? ` at step ${run.failure.step} (${run.failure.op}): ${run.failure.reason}` : ""}` : "Not run");
+  const cell = (run) => (run ? `${run.result === "pass" ? "Pass" : "Fail"}${run.failure ? ` at step ${run.failure.step}, the ${opWords(run.failure.op)}: ${reasonWords(run.failure.reason)}` : ""}` : "Not run");
   const rows = [
     ["Version", `v${v1.version}`, `v${v2.version}`],
     ["Hash (SHA-256)", short(v1.hash), short(v2.hash)],
@@ -654,7 +671,7 @@ function renderDiff() {
   ];
   body.replaceChildren(
     el("div", { class: "table-wrap" }, el("table", { class: "diff" },
-      el("caption", { class: "sr-only", text: "Runbook R-07 version 1 against version 2" }),
+      el("caption", { class: "sr-only", text: "Runbook R07 version 1 against version 2" }),
       el("thead", null, el("tr", null, el("th", { scope: "col", text: "" }), el("th", { scope: "col", text: "Version 1" }), el("th", { scope: "col", text: "Version 2" }))),
       el("tbody", null, ...rows.map(([label, a, b]) => el("tr", null, el("th", { scope: "row", text: label }), el("td", { text: a }), el("td", { text: b })))))),
     el("p", { class: "muted", text: INCIDENT_NOTE }),
@@ -669,7 +686,7 @@ function renderReceipt() {
     body.replaceChildren(el("div", { class: "receipt-draft" },
       el("p", { class: "receipt-draft-head" }, el("span", { text: caseLabel(desk.summary().handoverId) }), el("span", { class: "badge badge-not-checked", text: "Not signed" })),
       el("ol", { class: "register-list" }, ...ITEMS.map((item) => el("li", null,
-        el("span", { class: "reg-code", text: item.code }),
+        el("span", { class: "reg-code", text: dc(item.code) }),
         el("span", { class: "reg-title", text: TITLES[item.id] }),
         el("span", { class: "reg-await", text: "awaiting approval" })))),
       el("p", { class: "muted", text: "After approval this sheet names each version, its hash, the test that bound it, and what was not sent, signed by the bank." })));
@@ -690,7 +707,7 @@ function renderReceipt() {
     el("div", { class: "table-wrap" }, el("table", { class: "receipt-table" },
       el("thead", null, el("tr", null, el("th", { scope: "col", text: "Item" }), el("th", { scope: "col", text: "Version" }), el("th", { scope: "col", text: "Hash" }), el("th", { scope: "col", text: "Status" }))),
       el("tbody", null, ...receipt.items.map((entry) => el("tr", null,
-        el("th", { scope: "row", text: `${entry.code} ${TITLES[entry.id]}` }),
+        el("th", { scope: "row", text: `${dc(entry.code)} ${TITLES[entry.id]}` }),
         el("td", { text: `v${entry.version}` }),
         el("td", null, el("code", { text: short(entry.hash) })),
         el("td", { text: entry.exception ? `${entry.status}, exception: ${entry.exception}` : entry.status })))))),
@@ -712,12 +729,12 @@ function renderReceipt() {
 /** The three signed claims, each with its key id (the keys are demo trust anchors). */
 function signatureLines(receipt) {
   const sig = receipt.signatures ?? {};
-  const lines = (sig.outgoing ?? []).map((entry) => `Outgoing provider: ${entry.manifest.code} v${entry.manifest.version} signed by ${entry.signature.keyId} (demo trust anchor).`);
+  const lines = (sig.outgoing ?? []).map((entry) => `Outgoing provider: ${dc(entry.manifest.code)} version ${entry.manifest.version} signed by ${keyName(entry.signature.keyId)} (demo trust anchor).`);
   lines.push(sig.incoming?.result
-    ? `Incoming provider: drill on ${sig.incoming.result.code} v${sig.incoming.result.runbookVersion} ${sig.incoming.result.result}, signed by ${sig.incoming.result.signature.keyId} (demo trust anchor).`
+    ? `Incoming provider: drill on ${dc(sig.incoming.result.code)} version ${sig.incoming.result.runbookVersion} ${sig.incoming.result.result}, signed by ${keyName(sig.incoming.result.signature.keyId)} (demo trust anchor).`
     : "Incoming provider: no signed drill result.");
   lines.push(sig.bankOrganisation
-    ? `Bank organisation: approval signed by ${sig.bankOrganisation.signature.keyId} at ${sig.bankOrganisation.signature.signedAt}.`
+    ? `Bank organisation: approval signed by ${keyName(sig.bankOrganisation.signature.keyId)} on ${longDate(String(sig.bankOrganisation.signature.signedAt).slice(0, 10))}.`
     : "Bank organisation: not signed.");
   lines.push(sig.approver
     ? `Approver: ${sig.approver.label}, key ${sig.approver.event.approverKeyId} (proves this browser only).`
