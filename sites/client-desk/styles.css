@@ -71,7 +71,7 @@ code { background: var(--paper); border: 1px solid var(--rule); border-radius: 4
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-.skip-link { position: absolute; left: var(--s4); top: -4rem; background: var(--surface); padding: var(--s2) var(--s3); z-index: 10; }
+.skip-link { position: absolute; left: var(--s4); top: -4rem; background: var(--surface); padding: var(--s2) var(--s3); min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; z-index: 10; }
 .skip-link:focus { top: var(--s2); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { color: var(--muted); }

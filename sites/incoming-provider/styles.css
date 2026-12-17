@@ -42,7 +42,7 @@ h3 { font-size: 1.05rem; font-weight: 600; }
 p { margin: 0 0 var(--s3); max-width: 68ch; }
 code { font-family: var(--font-mono); font-size: 0.85em; background: var(--paper); border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.3em; overflow-wrap: anywhere; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.skip-link { position: absolute; left: var(--s4); top: -4rem; background: var(--surface); padding: var(--s2) var(--s3); }
+.skip-link { position: absolute; left: var(--s4); top: -4rem; background: var(--surface); padding: var(--s2) var(--s3); min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; }
 .skip-link:focus { top: var(--s2); }
 .muted { color: var(--muted); }
 .error { color: var(--fail-ink); font-weight: 600; }
@@ -84,6 +84,7 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 
 .site-footer { padding-top: var(--s5); padding-bottom: var(--s6); border-top: 1px solid var(--rule); color: var(--muted); }
 .site-footer p { margin: 0; }
+.site-footer a { padding-block: 13px; }
 
 @media (max-width: 480px) {
   .masthead-inner, main, .site-footer { padding-left: var(--s4); padding-right: var(--s4); }
