@@ -290,14 +290,15 @@ dialog p { margin: 0; }
 #agent-app .ns-llmbadge { border-radius: 3px; font-weight: 500; }
 #agent-app .ns-consent { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--warn-ink); }
 
-/* Phones and tablets: the assistant panel's controls are at least 44 px tall and its text at
-   least 14 px (BUG-022), and so is the step-5 provider link (BUG-029). The runtime's own CSS stays untouched; #agent-app outranks it. */
+/* The assistant's controls are at least 44 px tall at every width (BUG-R6). The runtime's own CSS stays untouched; #agent-app outranks it. */
+#agent-app :is(button, select, input:not([type="checkbox"], [type="radio"])) { min-height: 44px; }
+#agent-app summary { min-height: 44px; }
+#agent-app :is(.ns-key-help a, .ns-key-providers a), .touch-link { display: inline-flex; align-items: center; min-height: 44px; }
 @media (max-width: 66rem), (pointer: coarse) {
-  #agent-app :is(button, select, input:not([type="checkbox"], [type="radio"])) { min-height: 44px; font-size: 16px; }
+  #agent-app :is(button, select, input:not([type="checkbox"], [type="radio"])) { font-size: 16px; }
   #agent-app summary { padding-top: 12px; padding-bottom: 12px; }
   code { font-size: max(0.85em, 0.875rem); }
   #agent-app :is(.ns-aname, .ns-arole, .ns-aaddr, .ns-hint, .ns-key-providers small, .ns-agents h3, .ns-settings, .ns-action-status > *, .ns-llmbadge, .ns-consent-sub, .ns-consent-req, .ns-in-use) { font-size: 14px; }
-  #agent-app .ns-key-help a, .touch-link { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
