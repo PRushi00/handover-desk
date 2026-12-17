@@ -66,7 +66,7 @@ async function renderKeys() {
   const body = await response.json();
   document.querySelector("#keys").replaceChildren(
     el("ul", { class: "keys" }, ...body.keys.map((key) => el("li", null,
-      el("strong", { text: keyName(key.keyId), title: key.keyId }), `: ${key.alg}, signs ${String(key.use).replace(/-/g, " ")}s, created ${longDate(key.createdOn)}`))),
+      el("strong", { text: keyName(key.keyId) }), `: ${key.alg}, signs ${String(key.use).replace(/-/g, " ")}s, created ${longDate(key.createdOn)}`))),
   );
 }
 
