@@ -159,3 +159,13 @@ main { display: grid; gap: var(--s6); padding-top: var(--s6); padding-bottom: va
 #agent-app .ns-llmbadge { border-radius: 3px; font-weight: 500; }
 #agent-app .ns-settings { font-size: var(--text-sm); }
 .site-footer code { font-size: 0.85em; }
+
+/* Round 1 fixes: the runtime's gear glyphs hidden at every width (its labels are kept for screen readers),
+   44 px links in the assistant status line, readable provider-list labels. */
+#agent-app .ns-header .ns-devtoggle { font-size: 0 !important; }
+#agent-app .ns-settings > summary { font-size: 0; }
+#agent-app .ns-settings > summary::after { content: "AI model settings"; font-size: 14px; }
+#agent-app .ns-settings > summary::marker { font-size: 14px; }
+#assistant-status a { display: inline-flex; align-items: center; min-height: 44px; }
+#agent-app .ns-key-providers small { font-size: 13px; }
+#agent-app .ns-key-help { border-radius: var(--radius); background: var(--paper); border-color: var(--rule); }

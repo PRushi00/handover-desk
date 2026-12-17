@@ -646,7 +646,14 @@ function renderReceipt() {
   const body = document.querySelector("#receipt-body");
   const { receipt } = desk.state;
   if (!receipt) {
-    body.replaceChildren(el("p", { class: "muted", text: "The receipt appears here after approval. It names each version, its hash, the test that bound it, and what was not sent." }));
+    // Before approval: the receipt as an unsigned draft sheet, so its shape is visible from the start.
+    body.replaceChildren(el("div", { class: "receipt-draft" },
+      el("p", { class: "receipt-draft-head" }, el("span", { text: desk.summary().handoverId || "Handover receipt" }), el("span", { class: "badge badge-not-checked", text: "Not signed" })),
+      el("ol", { class: "register-list" }, ...ITEMS.map((item) => el("li", null,
+        el("span", { class: "reg-code", text: item.code }),
+        el("span", { class: "reg-title", text: TITLES[item.id] }),
+        el("span", { class: "reg-await", text: "awaiting approval" })))),
+      el("p", { class: "muted", text: "After approval this sheet names each version, its hash, the test that bound it, and what was not sent, signed by the bank." })));
     return;
   }
   const json = desk.receiptJson();

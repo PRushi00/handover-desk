@@ -324,3 +324,16 @@ dialog p { margin: 0; }
 .switch { display: flex; align-items: center; gap: var(--s2); margin: var(--s3) 0; font-weight: 600; cursor: pointer; }
 .switch input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
 .verify { margin-top: var(--s4); }
+
+/* Round 1 fixes: the runtime's gear glyphs hidden at every width (its labels are kept for screen readers),
+   44 px links in the assistant status line, readable provider-list labels. */
+#agent-app .ns-header .ns-devtoggle { font-size: 0 !important; }
+#agent-app .ns-settings > summary { font-size: 0; }
+#agent-app .ns-settings > summary::after { content: "AI model settings"; font-size: 14px; }
+#agent-app .ns-settings > summary::marker { font-size: 14px; }
+#assistant-status a { display: inline-flex; align-items: center; min-height: 44px; }
+#agent-app .ns-key-providers small { font-size: 13px; }
+#agent-app .ns-key-help { border-radius: var(--radius); background: var(--paper); border-color: var(--rule); }
+.receipt-draft { background: var(--surface); border: 1px dashed var(--rule); border-radius: var(--radius); padding: var(--s5); max-width: 44rem; }
+.receipt-draft-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-2); max-width: none; }
+.reg-await { grid-area: stamp; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); }

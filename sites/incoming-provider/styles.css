@@ -93,12 +93,11 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 
 /* The test runs and keys arrive after a fetch: reserve their smallest loaded height per width
    band (measured on the deployed page), so the drill section does not jump (BUG-026, CLS). */
-#runs { min-height: 31.5625rem; }
-#keys { min-height: 4.125rem; }
-@media (max-width: 639px) { #runs { min-height: 35.875rem; } }
-@media (max-width: 598px) { #keys { min-height: 7.0625rem; } }
-@media (max-width: 480px) { #runs { min-height: 49rem; } }
-@media (max-width: 412px) { #runs { min-height: 50.25rem; } }
+#runs { min-height: 24.25rem; }
+#keys { min-height: 3.625rem; }
+/* remeasured 17 Dec after the test-log redesign */
+@media (max-width: 480px) { #keys { min-height: 6.5rem; } }
+@media (max-width: 480px) { #runs { min-height: 36.875rem; } }
 
 /* The runtime panel's grey text (#777-#999) reads --ns-muted: the site's AA muted ink instead (BUG-025). */
 #agent-app { --ns-muted: var(--muted); }
@@ -136,3 +135,29 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 #agent-app .ns-llmbadge { border-radius: 3px; font-weight: 500; }
 #agent-app .ns-settings { font-size: var(--text-sm); }
 .site-footer code { font-size: 0.85em; }
+
+/* Round 1 fixes: the runtime's gear glyphs hidden at every width (its labels are kept for screen readers),
+   44 px links in the assistant status line, readable provider-list labels. */
+#agent-app .ns-header .ns-devtoggle { font-size: 0 !important; }
+#agent-app .ns-settings > summary { font-size: 0; }
+#agent-app .ns-settings > summary::after { content: "AI model settings"; font-size: 14px; }
+#agent-app .ns-settings > summary::marker { font-size: 14px; }
+#assistant-status a { display: inline-flex; align-items: center; min-height: 44px; }
+#agent-app .ns-key-providers small { font-size: 13px; }
+#agent-app .ns-key-help { border-radius: var(--radius); background: var(--paper); border-color: var(--rule); }
+
+/* Round 1: Keystone reads as its own test log, not a card stack. Sections are ruled under the navy
+   masthead; runs are rows of the log; results are stamps; the drill operations are a plain table. */
+.panel { background: none; border: 0; border-top: 2px solid var(--brand); border-radius: 0; padding: var(--s5) 0 0; }
+#assistant.panel { background: var(--surface); border: 1px solid var(--rule); border-top: 2px solid var(--brand); border-radius: 0 0 var(--radius) var(--radius); padding: var(--s5); }
+#runs { border-bottom: 1px solid var(--rule); }
+.run { border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; margin: 0; padding: var(--s4) 0; }
+.run .facts { margin: var(--s2) 0; }
+.run p { margin: 0; }
+.result { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; padding: 2px var(--s2); border: 1.5px solid currentColor; border-radius: 3px; background: transparent; }
+.result.pass { background: var(--pass-bg); }
+.result.fail { background: transparent; }
+.ops { gap: 0; border-bottom: 1px solid var(--rule); }
+.ops li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--s3); background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: var(--s2) 0; }
+.ops code { background: none; border: 0; padding: 0; justify-self: start; }
+@media (max-width: 480px) { .ops li { grid-template-columns: minmax(0, 1fr); gap: 0; } .panel { padding: var(--s4) 0 0; } #assistant.panel { padding: var(--s4); } }

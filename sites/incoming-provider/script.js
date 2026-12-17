@@ -47,6 +47,11 @@ async function loadRun({ code, version, title }) {
 
 async function renderRuns() {
   const runs = await Promise.all(RUNS.map(loadRun));
+  // Each stored run carries the same demo label: show it once, on the first run that has it.
+  const seen = new Set();
+  for (const run of runs) for (const label of run.querySelectorAll(".demo-label")) {
+    if (seen.has(label.textContent)) label.remove(); else seen.add(label.textContent);
+  }
   document.querySelector("#runs").replaceChildren(...runs);
 }
 
