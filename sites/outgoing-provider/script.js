@@ -43,6 +43,9 @@ export class App {
   };
 }
 
+/** Display only: "2026-12-09" reads as "9 December 2026". */
+const longDate = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
+
 function el(tag, props, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props ?? {})) {
@@ -74,12 +77,12 @@ function renderRunbook(runbook) {
     el("h3", { text: item.title }),
     el("dl", { class: "facts" },
       el("dt", { text: "Owner" }), el("dd", { text: item.owner }),
-      el("dt", { text: "Last tested" }), el("dd", { text: item.lastTestedOn })),
+      el("dt", { text: "Last tested" }), el("dd", { text: longDate(item.lastTestedOn) })),
     el("blockquote", { class: "quote" }, el("p", { text: item.quote }))));
   document.querySelector("#runbook").replaceChildren(
     el("p", { class: "demo-label", text: runbook.label }),
     el("div", { class: "version-head" },
-      el("p", { class: "version", text: `Version ${runbook.version}, published ${runbook.publishedOn}` }),
+      el("p", { class: "version", text: `Version ${runbook.version}, published ${longDate(runbook.publishedOn)}` }),
       el("p", { class: "hash" }, "SHA-256 ", el("code", { text: short(runbook.hash) }))),
     signed
       ? el("p", { class: "signed", text: `Signed by Ridgeline: key ${signed.signature?.keyId ?? "present"}. Public keys are on this site.` })

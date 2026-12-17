@@ -17,6 +17,11 @@ Scope: three sites, one scenario. The client desk (Northgate Savings Bank, ficti
 - One page-level demo notice per page (in the masthead or the case line); per-record data labels stay.
 - Records: direction .10x/architect/direction.md, critiques .10x/critique/round-0..3.
 
+- Colour (owner, 17 Dec): palettes from Sanzo Wada, *A Dictionary of Color Combinations* (data: ~/.claude/skills/design-loop/references/sanzo-wada-combinations.json). Client #151 (Sulpher Yellow #f5ecc2 paper tint, Vandar Poel's Blue #064f6e accent, Yellow Orange #f99d1b marker rules). Ridgeline #296 (Sulpher Yellow paper, Pale Raw Umber #71502f masthead and accent, Ochraceous Salmon #d8a37b rules, Slate #34454c text). Keystone #126 (Ivory Buff paper tint, Deep Lyons Blue #1c4286 wordmark and rules, Yellow Ocher #e2b540 mark). Marker colours are decoration only (below 3:1); every text pair is AA. Status inks stay semantic.
+- Type (owner, 17 Dec): state labels (stamps, step states, "Not read yet", "awaiting approval") use the serif on the client desk and each provider's own face on the providers, not a monospace. Mono is kept for hashes only.
+- Display (owner, 17 Dec): no hyphenated ids or ISO dates in the interface: "Case 54E0 · opened 17 December 2026", "31 January 2027". Stored ids, dates and the signed receipt are unchanged.
+- The case form keeps the demo case prefilled (owner).
+
 ## Direction (recorded before the first build)
 
 **Evidence ledger.** A calm, paper-and-ink document for a bank's audit trail: the page reads like a checked record, not a product landing. The evidence table is the hero visual; there is no illustration.

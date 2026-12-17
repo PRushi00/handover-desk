@@ -396,16 +396,28 @@ function setKeyless(on, at = "") {
 
 // ---------- rendering ----------
 
+/** Display only: "HD-20261217-54E0" reads as "Case 54E0 · opened 17 December 2026"; the stored id is unchanged. */
+function caseLabel(id) {
+  const m = /^HD-(\d{4})(\d{2})(\d{2})-([0-9A-Z]+)$/.exec(id || "");
+  return m ? `Case ${m[4]} · opened ${longDate(`${m[1]}-${m[2]}-${m[3]}`)}` : (id || "Handover case");
+}
+
+/** Display only: "2027-01-31" reads as "31 January 2027". */
+function longDate(iso) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`) : null;
+  return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
+}
+
 function renderCase() {
   const summary = desk.summary();
   const { private: privateTerms } = desk.state;
   const rows = [
-    ["Handover", summary.handoverId],
+    ["Handover", caseLabel(summary.handoverId)],
     ["Service", summary.service],
     ["Bank", summary.organisations.client],
     ["Outgoing provider", `${summary.organisations.outgoing} (${originHost(summary.links.outgoing)})`],
     ["Incoming provider", `${summary.organisations.incoming} (${originHost(summary.links.incoming)})`],
-    ["Cutover date (private)", privateTerms.cutoverDate],
+    ["Cutover date (private)", longDate(privateTerms.cutoverDate)],
     ["Oldest acceptable test (private)", `${privateTerms.acceptanceRules.maxTestAgeDays} days`],
     ["Readiness", desk.state.receipt ? `Approved on ${desk.state.receipt.decision.decidedAt.slice(0, 10)}. The receipt names each version.` : summary.readiness.ready ? "All six items pass. Approval is open." : `${summary.readiness.blocking.length} item(s) still block approval.`],
   ];
@@ -417,9 +429,9 @@ function renderRegister() {
   const summary = desk.summary();
   const plain = (name) => String(name || "").replace(/\s*\(fictional\)\s*$/i, "");
   const cutover = desk.state.private?.cutoverDate;
-  document.querySelector("#case-ref").textContent = summary.handoverId || "Handover case";
+  document.querySelector("#case-ref").textContent = caseLabel(summary.handoverId);
   document.querySelector("#intro-heading").textContent = `${summary.service} handover`;
-  document.querySelector("#case-lede").textContent = `${plain(summary.organisations.outgoing)} hands the service to ${plain(summary.organisations.incoming)}${cutover ? ` on ${cutover}` : ""}. Six items must pass before ${plain(summary.organisations.client)} signs.`;
+  document.querySelector("#case-lede").textContent = `${plain(summary.organisations.outgoing)} hands the service to ${plain(summary.organisations.incoming)}${cutover ? ` on ${longDate(cutover)}` : ""}. Six items must pass before ${plain(summary.organisations.client)} signs.`;
   document.querySelector("#register-list").replaceChildren(...ITEMS.map((item) => {
     const result = desk.state.results[item.id];
     const served = result ? fetchedVersion(item.code, result.version) : latestFetched(item.code);
@@ -603,7 +615,7 @@ function renderChecklist() {
       el("td", { role: "cell", "data-label": "Status" }, badge(result?.status ?? "Not checked"), result?.passes ? el("span", { class: "passes", text: " Passes" }) : null, canExcept
         ? el("button", { class: "button quiet small", type: "button", "data-key": `exception-${item.id}`, disabled: busy !== "", onclick: () => runExceptionDialog(item.id), text: "Accept as exception" })
         : null),
-      el("td", { role: "cell", "data-label": "Version and hash" }, el("code", { text: served ? `v${served.version} ${short(served.hash)}` : "not read" })),
+      el("td", { role: "cell", "data-label": "Version and hash" }, served ? el("code", { text: `v${served.version} ${short(served.hash)}` }) : el("span", { class: "not-read", text: "Not read yet" })),
       el("td", { role: "cell", "data-label": "Test basis" }, testBasis(item, served)),
       el("td", { role: "cell", "data-label": "Signed by" }, signedBy(item, served)),
       el("td", { role: "cell", "data-label": "Checks" }, checks.length
@@ -655,7 +667,7 @@ function renderReceipt() {
   if (!receipt) {
     // Before approval: the receipt as an unsigned draft sheet, so its shape is visible from the start.
     body.replaceChildren(el("div", { class: "receipt-draft" },
-      el("p", { class: "receipt-draft-head" }, el("span", { text: desk.summary().handoverId || "Handover receipt" }), el("span", { class: "badge badge-not-checked", text: "Not signed" })),
+      el("p", { class: "receipt-draft-head" }, el("span", { text: caseLabel(desk.summary().handoverId) }), el("span", { class: "badge badge-not-checked", text: "Not signed" })),
       el("ol", { class: "register-list" }, ...ITEMS.map((item) => el("li", null,
         el("span", { class: "reg-code", text: item.code }),
         el("span", { class: "reg-title", text: TITLES[item.id] }),

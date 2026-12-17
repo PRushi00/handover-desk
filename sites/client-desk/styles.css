@@ -355,3 +355,23 @@ dialog p { margin: 0; }
 #agent-app .ns-llmbadge.reported { background: transparent; color: var(--evidence-ink); border: 1px solid currentColor; }
 #agent-app :is(.ns-agents, .ns-chat, .ns-log, .ns-graph, .ns-linker) { border-radius: var(--radius); }
 #agent-app .ns-linker { background: var(--surface); border-color: var(--rule); }
+
+/* 17 Dec, owner's changes. Colour: Sanzo Wada, A Dictionary of Color Combinations, #151 (Sulpher Yellow #f5ecc2,
+   Yellow Orange #f99d1b, Vandar Poel's Blue #064f6e). Paper and surface are tinted with the Sulpher Yellow; the
+   Vandar Poel's Blue is the one accent; the Yellow Orange marks the current step and the register (decoration only,
+   the state is always in words). Status inks stay semantic. Every text pair checked at AA. */
+:root {
+  --paper: #f8f2dc; --surface: #fffcf2; --rule: #ddd2b0; --mark: #f5ecc2;
+  --accent: #064f6e; --accent-deep: #043a52; --accent-soft: #dbe9ee; --focus: #064f6e;
+  --signal: #f99d1b;
+}
+.step.current { border-top-color: var(--accent); box-shadow: inset 0 3px 0 -1px var(--signal); }
+.register { border-top: 2px solid var(--ink); box-shadow: inset 0 4px 0 -2px var(--signal); }
+.receipt-draft { background: var(--surface); }
+
+/* Labels that show a state (stamps, step states, "not read", "awaiting approval") use the serif, not a monospace. */
+.badge, .step-state, .reg-await, .receipt-draft-head { font-family: var(--font-serif); font-size: 0.875rem; font-weight: 600; letter-spacing: 0; }
+.step-number { font-family: var(--font-serif); font-size: 1rem; }
+.reg-code { font-family: var(--font-serif); font-weight: 600; color: var(--ink-2); }
+.not-read { color: var(--muted); font-family: var(--font-serif); font-style: normal; }
+#case-ref { font-family: var(--font-serif); font-weight: 600; }

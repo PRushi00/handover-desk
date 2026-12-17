@@ -184,3 +184,10 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 #agent-app :is(.ns-agents, .ns-chat, .ns-log, .ns-graph, .ns-linker) { border-radius: var(--radius); }
 #agent-app .ns-llmbadge.pending { background: var(--paper); color: var(--ink-2); border: 1px solid var(--rule); }
 #agent-app .ns-linker { background: var(--surface); border-color: var(--rule); }
+
+/* 17 Dec, owner's changes. Colour: Sanzo Wada #126 (Ivory Buff #ebd3a2, Yellow Ocher #e2b540, Deep Lyons Blue #1c4286).
+   Ivory-tinted paper, Deep Lyons Blue wordmark, rules and accent, Yellow Ocher mark under the masthead (decoration only).
+   State labels use Keystone's own face, not a monospace. Every text pair checked at AA. */
+:root { --paper: #f8f1df; --surface: #fffcf4; --rule: #e3d3ad; --brand: #1c4286; --brand-mark: #e2b540; --accent: #1c4286; --focus: #1c4286; --ocher: #e2b540; }
+.masthead { border-bottom: 3px solid var(--brand); box-shadow: 0 3px 0 var(--ocher); }
+.result { font-family: var(--font-brand); font-size: 0.875rem; }

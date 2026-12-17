@@ -8,6 +8,9 @@ const RUNS = [
   { code: "R-11", version: 1, title: "Identity recovery runbook" },
 ];
 
+/** Display only: "2026-12-09" reads as "9 December 2026". */
+const longDate = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
+
 function el(tag, props, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props ?? {})) {
@@ -38,7 +41,7 @@ async function loadRun({ code, version, title }) {
       el("h3", { text: `${code} ${title}, version ${body.runbookVersion}` }),
       el("span", { class: passed ? "result pass" : "result fail", text: passed ? "Passed" : "Failed" })),
     el("dl", { class: "facts" },
-      el("dt", { text: "Tested on" }), el("dd", { text: body.testedOn }),
+      el("dt", { text: "Tested on" }), el("dd", { text: longDate(body.testedOn) }),
       el("dt", { text: "Tested text" }), el("dd", null, el("code", { text: `${body.versionHash.slice(0, 12)}…` })),
       el("dt", { text: "Failed step" }), el("dd", { text: body.failedStep ?? "None" })),
     el("p", { class: "muted", text: body.detail }),

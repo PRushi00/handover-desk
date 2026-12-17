@@ -190,3 +190,13 @@ main { display: grid; gap: var(--s6); padding-top: var(--s6); padding-bottom: va
 #agent-app :is(.ns-agents, .ns-chat, .ns-log, .ns-graph, .ns-linker) { border-radius: var(--radius); }
 #agent-app .ns-llmbadge.pending { background: var(--paper); color: var(--ink-2); border: 1px solid var(--rule); }
 #agent-app .ns-linker { background: var(--surface); border-color: var(--rule); }
+
+/* 17 Dec, owner's changes. Colour: Sanzo Wada #296 (Sulpher Yellow #f5ecc2, Ochraceous Salmon #d8a37b,
+   Pale Raw Umber #71502f, Slate Color #34454c). Umber masthead and accent, slate text, salmon rules (decoration only).
+   State labels use Ridgeline's own face, not a monospace. Every text pair checked at AA. */
+:root { --paper: #f8f1dc; --surface: #fffcf3; --ink: #2a363c; --ink-2: #34454c; --muted: #5b544a; --rule: #e2cfae;
+  --accent: #71502f; --accent-deep: #573c22; --accent-soft: #f0dcc8; --focus: #71502f; --salmon: #d8a37b; }
+.document { font-family: var(--font-body); font-size: var(--text-sm); line-height: 1.6; border-left-color: var(--salmon); }
+.panel { border-top-color: var(--accent); }
+.signed, .hash { font-family: var(--font-brand); }
+.hash code { font-family: var(--font-mono); }
