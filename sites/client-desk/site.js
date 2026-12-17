@@ -30,6 +30,8 @@ export class AssistantMount {
       booted.engine.onActionConfirm = (items) => reviewAssistantActions(items, runtimeReview);
       // Keep-warm starts only when the visitor allows a provider (idempotent; set on this engine).
       watchConsent(booted.engine);
+      // The runtime's chat field has only a placeholder; give it a programmatic name.
+      document.querySelector("#ns-input")?.setAttribute("aria-label", "Message to the assistant");
       const needsKey = !booted.engine.mockLLM
         && !booted.engine.publisherFundedLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");

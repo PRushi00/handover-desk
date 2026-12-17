@@ -14,6 +14,8 @@ export class AssistantMount {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
+      // The runtime's chat field has only a placeholder; give it a programmatic name.
+      document.querySelector("#ns-input")?.setAttribute("aria-label", "Message to the assistant");
       const needsKey = !booted.engine.mockLLM
         && !booted.engine.publisherFundedLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
