@@ -425,6 +425,11 @@ function longDate(iso) {
   return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
 }
 
+/** Shows the cutover date in words beside the date control, whose own format follows the browser locale. */
+function showCutoverWords() {
+  document.querySelector("#cutover-words").textContent = longDate(document.querySelector("#create-form [name=cutoverDate]").value);
+}
+
 function renderCase() {
   const summary = desk.summary();
   const { private: privateTerms } = desk.state;
@@ -473,6 +478,7 @@ function renderForm() {
     const input = form.elements[name];
     if (input) input.value = value ?? "";
   }
+  showCutoverWords();
   form.dataset.filled = "1";
 }
 
@@ -807,6 +813,7 @@ document.querySelector("#reset").addEventListener("click", () => {
   setMessage("The demo case is loaded again. Nothing was sent to a provider.", "ok");
 });
 
+document.querySelector("#create-form [name=cutoverDate]").addEventListener("input", showCutoverWords);
 document.querySelector("#keyless-switch").addEventListener("change", (event) => setKeyless(event.currentTarget.checked));
 
 // Two tabs share this browser's case: show another tab's save at once (a running step's own save

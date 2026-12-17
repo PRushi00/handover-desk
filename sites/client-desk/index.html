@@ -60,7 +60,7 @@
           <label>Service<input name="service" required maxlength="120"></label>
           <label>Outgoing provider (leaving)<input name="outgoingName" required maxlength="120"></label>
           <label>Incoming provider (taking over)<input name="incomingName" required maxlength="120"></label>
-          <label>Cutover date <span class="hint">Private</span><input name="cutoverDate" type="date" required></label>
+          <label>Cutover date <span class="hint">Private</span><input name="cutoverDate" type="date" required><span id="cutover-words" class="date-words"></span></label>
           <label>Oldest acceptable test, days <span class="hint">Private</span><input name="maxTestAgeDays" type="number" min="1" max="730" step="1" required></label>
         </div>
         <label class="wide">Exit terms <span class="hint">Private</span><textarea name="exitTerms" rows="2" maxlength="500"></textarea></label>
