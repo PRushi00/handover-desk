@@ -33,12 +33,19 @@
 
   <main id="main">
     <section class="intro" aria-labelledby="intro-heading">
-      <h1 id="intro-heading">Independent agents. Verifiable evidence. Accountable handovers.</h1>
-      <p class="lede">Northgate Savings Bank moves its backup service to a new provider. Each provider’s evidence is tested before the bank accepts it.</p>
-      <p class="demo-label" role="note">Simulated demo data. Northgate Savings Bank, Ridgeline IT Services and Keystone Managed Ops are fictional.</p>
-      <div class="intro-actions">
-        <a class="button primary" href="#steps">Start the check at step 1</a>
-        <p class="muted">The demo case is already loaded. No AI key? Turn on <a href="#keyless-switch">Keyless mode</a> above step 1: recorded AI turns, live checks.</p>
+      <div class="intro-text">
+        <p class="case-ref"><span id="case-ref">Handover case</span> · <span class="demo-label" role="note">Simulated demo data: the bank and both providers are fictional</span></p>
+        <h1 id="intro-heading">Core backup and recovery service handover</h1>
+        <p class="lede" id="case-lede">Ridgeline IT Services hands the service to Keystone Managed Ops. Six items must pass before Northgate Savings Bank signs.</p>
+        <div class="intro-actions">
+          <a class="button primary" href="#steps">Go to step 1</a>
+          <a class="text-link" href="#keyless-switch">No AI key? Use Keyless mode</a>
+        </div>
+      </div>
+      <div class="register" aria-labelledby="register-heading">
+        <h2 id="register-heading" class="register-head">Exit checklist</h2>
+        <ol id="register-list" class="register-list"></ol>
+        <p id="register-state" class="register-state"></p>
       </div>
     </section>
 
@@ -46,7 +53,7 @@
 
     <section id="case" class="panel" aria-labelledby="case-heading">
       <h2 id="case-heading">1. Create the handover</h2>
-      <p class="muted">The demo case is ready below; edit it only to try your own. The bank enters the case once. The cutover date, acceptance rules, exit terms and access log stay in this browser. They are checked in code and never sent to a provider or a model.</p>
+      <p class="muted">The demo case is loaded; edit it only to try your own. Fields marked Private stay in this browser: code checks them, and no provider or model receives them.</p>
       <form id="create-form" class="create-form" novalidate>
         <div class="field-grid">
           <label>Bank<input name="bank" required maxlength="120" autocomplete="organization"></label>
@@ -69,7 +76,6 @@
 
     <section id="steps" class="panel" aria-labelledby="steps-heading">
       <h2 id="steps-heading">2. Check the handover, step by step</h2>
-      <p class="muted">Each step is one visible action. A step that fails says why, and the bank decides what happens next.</p>
       <label class="switch"><input type="checkbox" id="keyless-switch" role="switch"> Keyless mode: no AI key, recorded AI turns (the checks still run live)</label>
       <p id="steps-wait" class="muted" role="status">Connecting to the assistant… The steps start when it is ready.</p>
       <ol id="step-list" class="steps"></ol>
@@ -77,7 +83,12 @@
 
     <section id="checklist" class="panel" aria-labelledby="checklist-heading">
       <h2 id="checklist-heading">What each claim rests on</h2>
-      <p class="muted">Claim: the provider says so. Evidence: a dated, signed provider record whose quote and date are found in the provider’s own text. Verified: a second source confirms it, such as the incoming provider’s own test of that exact version, or the bank’s own records. A critical item must be Verified. A non-critical item at Claim can be accepted only as a named exception.</p>
+      <dl class="legend">
+        <div><dt><span class="badge badge-claim">Claim</span></dt><dd>The provider says so.</dd></div>
+        <div><dt><span class="badge badge-evidence">Evidence</span></dt><dd>A dated, signed provider record whose quote and date are found in the provider’s own text.</dd></div>
+        <div><dt><span class="badge badge-verified">Verified</span></dt><dd>A second source confirms it: the incoming provider’s test of that exact version, or the bank’s own records.</dd></div>
+      </dl>
+      <p class="muted">A critical item must be Verified. A non-critical item at Claim can pass only as a named exception.</p>
       <p id="reading-mode" class="mode-line"></p>
       <div class="table-wrap">
         <table id="items-table" role="table">
@@ -111,8 +122,8 @@
 
     <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask the Handover Desk assistant</h2>
-      <p>The assistant asks each provider’s own assistant for its evidence, only after you agree on a consent card. You confirm anything that changes a provider before it happens.</p>
-      <p class="assistant-note">Your messages and this page's provider text go to the model router you choose in the settings below. Your private terms stay in this browser.</p>
+      <p>It asks each provider’s own assistant for evidence after you agree on a consent card, and you confirm any change to a provider before it happens.</p>
+      <p class="assistant-note">Your messages and this page’s provider text go to the AI provider you choose in the settings below. Your private terms stay in this browser.</p>
       <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the steps above.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -142,7 +153,6 @@
   </dialog>
 
   <footer class="site-footer">
-    <p class="demo-label">Simulated demo data. Fictional bank and providers.</p>
     <p id="limits-line">Evidence check, not an audit; not a compliance statement; quotes checked verbatim; test runs are simulated demo data.</p>
   </footer>
 </body>

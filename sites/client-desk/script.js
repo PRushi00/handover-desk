@@ -412,6 +412,28 @@ function renderCase() {
   document.querySelector("#case-summary").replaceChildren(...rows.flatMap(([term, value]) => [el("dt", { text: term }), el("dd", { text: value })]));
 }
 
+// The first screen: the case in one line and the six items with their status, from the same state as the checklist.
+function renderRegister() {
+  const summary = desk.summary();
+  const plain = (name) => String(name || "").replace(/\s*\(fictional\)\s*$/i, "");
+  const cutover = desk.state.private?.cutoverDate;
+  document.querySelector("#case-ref").textContent = summary.handoverId || "Handover case";
+  document.querySelector("#intro-heading").textContent = `${summary.service} handover`;
+  document.querySelector("#case-lede").textContent = `${plain(summary.organisations.outgoing)} hands the service to ${plain(summary.organisations.incoming)}${cutover ? ` on ${cutover}` : ""}. Six items must pass before ${plain(summary.organisations.client)} signs.`;
+  document.querySelector("#register-list").replaceChildren(...ITEMS.map((item) => {
+    const result = desk.state.results[item.id];
+    const served = result ? fetchedVersion(item.code, result.version) : latestFetched(item.code);
+    return el("li", null,
+      el("span", { class: "reg-code", text: item.code }),
+      el("span", { class: "reg-title", text: TITLES[item.id] }),
+      badge(result?.status ?? "Not checked"),
+      served ? el("code", { class: "reg-hash", text: `v${served.version} ${short(served.hash)}` }) : null);
+  }));
+  document.querySelector("#register-state").textContent = desk.state.receipt
+    ? "Approved. The receipt fixes each version."
+    : summary.readiness.ready ? "Every item passes. The bank can approve." : `${summary.readiness.blocking.length} of 6 items still block approval.`;
+}
+
 function renderForm() {
   // Filled once on load (and after a reset): typing is never overwritten by a re-render.
   const form = document.querySelector("#create-form");
@@ -703,6 +725,7 @@ function renderAll() {
   document.querySelector("#steps-wait").hidden = assistant !== "loading";
   renderForm();
   renderCase();
+  renderRegister();
   renderSteps();
   renderChecklist();
   renderDiff();

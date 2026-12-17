@@ -46,7 +46,7 @@ code { font-family: var(--font-mono); font-size: 0.85em; background: var(--paper
 .skip-link:focus { top: var(--s2); }
 .muted { color: var(--muted); }
 .error { color: var(--fail-ink); font-weight: 600; }
-.demo-label { font-size: var(--text-sm); color: var(--ink-2); background: var(--accent-soft); border-radius: 4px; padding: var(--s1) var(--s3); max-width: fit-content; }
+.demo-label, .note { font-size: var(--text-sm); color: var(--muted); }
 
 .masthead { background: var(--brand); color: var(--accent-ink); }
 .masthead-inner, main, .site-footer { width: 100%; max-width: var(--container); margin: 0 auto; padding-left: var(--s5); padding-right: var(--s5); }
@@ -116,3 +116,23 @@ main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: va
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Redesign 17 Dec: the runtime panel takes this site's ink and accent instead of its default blue,
+   sentence-case labels, no emoji node icons, and a plain "Execution trace" text control.
+   The runtime's own files stay untouched; #agent-app outranks its CSS. */
+#agent-app { --ns-font: var(--font-body); --ns-bg: var(--surface); --ns-fg: var(--ink); --ns-primary: var(--accent); --ns-accent: var(--accent); --ns-border: var(--rule); --ns-panelbg: var(--surface); --ns-msgbg: var(--paper); --ns-radius: var(--radius); }
+#agent-app :is(.ns-agents h3, .ns-graph h3, .ns-log h3, .ns-modal-card h5) { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+#agent-app .ns-header { flex-wrap: wrap; gap: var(--s2) var(--s3); border-bottom: 1px solid var(--rule); }
+#agent-app .ns-title { font-family: var(--font-brand); font-weight: 600; font-size: 1.125rem; }
+#agent-app .ns-breadcrumb { margin-left: auto; }
+#agent-app .ns-anode .ns-aicon { display: none; }
+#agent-app .ns-anode { border-radius: var(--radius); background: var(--surface); transition: border-color var(--dur) var(--ease-out); }
+#agent-app .ns-anode.active { box-shadow: none; }
+#agent-app .ns-anode.active .ns-adot { animation: none; }
+#agent-app .ns-devtoggle { font-size: 0; min-height: 44px; border: 0; padding: 0 var(--s2); background: none; color: var(--muted); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 0.25em; }
+#agent-app .ns-devtoggle::after { content: "Execution trace"; font-size: var(--text-sm); }
+#agent-app .ns-devtoggle.on { background: none; color: var(--ink); }
+#agent-app .ns-devtoggle.on::after { content: "Hide execution trace"; }
+#agent-app .ns-llmbadge { border-radius: 3px; font-weight: 500; }
+#agent-app .ns-settings { font-size: var(--text-sm); }
+.site-footer code { font-size: 0.85em; }
