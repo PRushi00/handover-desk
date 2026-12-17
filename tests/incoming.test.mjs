@@ -59,6 +59,8 @@ test("explain_drill_result: plain words and the structured request from short fi
   assert.match(out.explanation, /failed at step 4 \(ASSERT_ROW_COUNT\)/);
   assert.deepEqual(out.evidenceRequest, { kind: "evidence-request", code: "R-07", runbookVersion: 1, need: args.need });
   assert.equal(explainDrillResult({ ...args, versionHashPrefix: v1.hash }).field, "versionHashPrefix", "no full hash or document");
+  const over = explainDrillResult({ ...args, versionHashPrefix: v1.hash.slice(0, 13) });
+  assert.ok(over.explanation.includes(`(hash ${v1.hash.slice(0, 12)}…)`), "a model's 13-character copy is accepted and cut to 12");
   assert.equal(explainDrillResult({ ...args, failedOp: "RAW_SQL" }).field, "failedOp");
   assert.equal(explainDrillResult({ ...args, need: "" }).field, "need");
 });

@@ -63,7 +63,7 @@ BridgeActions.explainAction = () => ({
     properties: {
       code: { type: "string", enum: ["R-07"], description: "The runbook drilled." },
       runbookVersion: { type: "integer", minimum: 1, maximum: 99, description: "The version drilled." },
-      versionHashPrefix: { type: "string", minLength: 12, maxLength: 12, description: "First 12 hex characters of the version hash." },
+      versionHashPrefix: { type: "string", minLength: 12, maxLength: 16, description: "First 12 hex characters of the version hash (up to 16 accepted; the first 12 are used)." },
       failedStep: { type: "integer", minimum: 1, maximum: 12, description: "The drill step that failed." },
       failedOp: { type: "string", enum: ["SELECT_BACKUP", "VERIFY_INTEGRITY", "RESTORE_SNAPSHOT", "APPLY_TX_LOG", "ASSERT_ROW_COUNT"], description: "The operation that failed." },
       reason: { type: "string", enum: ["missing_record", "integrity_failed", "no_backup_selected", "step_order"], description: "Why it failed." },

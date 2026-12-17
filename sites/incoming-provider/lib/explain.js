@@ -12,7 +12,7 @@ const REASONS = {
 };
 
 /**
- * :param args: {code, runbookVersion, versionHashPrefix (12 hex), failedStep, failedOp, reason, need}.
+ * :param args: {code, runbookVersion, versionHashPrefix (12 hex; up to 16 accepted, first 12 used), failedStep, failedOp, reason, need}.
  * :return: {label, explanation, evidenceRequest {kind, code, runbookVersion, need}, authoritative} or a Refusal.
  */
 export function explainDrillResult(args = {}) {
@@ -20,14 +20,16 @@ export function explainDrillResult(args = {}) {
   const bad = (field, why) => ({ ok: false, reason: why, field });
   if (code !== "R-07") return bad("code", "The drill covers R-07 only.");
   if (!Number.isInteger(runbookVersion) || runbookVersion < 1) return bad("runbookVersion", "runbookVersion is a whole number from 1.");
-  if (typeof versionHashPrefix !== "string" || !/^[0-9a-f]{12}$/.test(versionHashPrefix)) return bad("versionHashPrefix", "versionHashPrefix is the first 12 hex characters of the version hash.");
+  if (typeof versionHashPrefix !== "string" || !/^[0-9a-f]{12,16}$/.test(versionHashPrefix)) return bad("versionHashPrefix", "versionHashPrefix is the first 12 hex characters of the version hash.");
+  // Models often copy one or two extra characters; never the full hash.
+  const prefix = versionHashPrefix.slice(0, 12);
   if (!Number.isInteger(failedStep) || failedStep < 1 || failedStep > 12) return bad("failedStep", "failedStep is the drill step number, 1 to 12.");
   if (!DRILL_OPS.includes(failedOp)) return bad("failedOp", `failedOp is one of ${DRILL_OPS.join(", ")}.`);
   if (!Object.hasOwn(REASONS, reason)) return bad("reason", `reason is one of ${Object.keys(REASONS).join(", ")}.`);
   if (typeof need !== "string" || need.trim().length < 1 || need.length > 200) return bad("need", "need is the signed request's need, 1 to 200 characters.");
   return {
     label: "Simulated demo data. The incoming provider's restatement; the signed EvidenceRequest in the drill result is authoritative.",
-    explanation: `Our recovery drill of ${code} version ${runbookVersion} (hash ${versionHashPrefix}…) failed at step ${failedStep} (${failedOp}): ${REASONS[reason]}. To pass, the outgoing provider's runbook needs: ${need.trim()}.`,
+    explanation: `Our recovery drill of ${code} version ${runbookVersion} (hash ${prefix}…) failed at step ${failedStep} (${failedOp}): ${REASONS[reason]}. To pass, the outgoing provider's runbook needs: ${need.trim()}.`,
     evidenceRequest: { kind: "evidence-request", code, runbookVersion, need: need.trim() },
     authoritative: "signed EvidenceRequest in the DrillResult",
   };
