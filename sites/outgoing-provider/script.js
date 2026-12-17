@@ -43,6 +43,9 @@ export class App {
   };
 }
 
+/** Display only: "REQ-A1B2C3" reads "REQA1B2C3". The provider's own value keeps its hyphen. */
+const shownRef = (ref) => String(ref ?? "").replace(/-/g, "");
+
 /** Display only: "2026-12-09" reads as "9 December 2026". */
 const longDate = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
 
@@ -104,23 +107,23 @@ function renderRequests(requests) {
   }
   list.replaceChildren(...requests.map((request) => el("div", { class: "request" },
     el("p", null,
-      el("strong", { text: request.reference }),
+      el("strong", { text: shownRef(request.reference) }),
       // The status word and "published as version N" said the same thing twice.
       ` for ${request.itemId}: ${request.publishedVersion ? `published as version ${request.publishedVersion}` : request.status}`),
     el("p", { class: "muted", text: `Note: ${request.note}` }),
     request.status === "open"
-      ? el("button", { class: "button primary", type: "button", onclick: () => publishRequest(request.reference), text: `Publish runbook version 2 for ${request.reference}` })
+      ? el("button", { class: "button primary", type: "button", onclick: () => publishRequest(request.reference), text: `Publish runbook version 2 for ${shownRef(request.reference)}` })
       : null)));
 }
 
 async function publishRequest(reference) {
   // The operator's own decision: a human confirm on this site before anything is published.
-  if (!globalThis.confirm(`Publish runbook R07 version 2 for ${reference}? It is signed by Ridgeline and the client can read it. This cannot be undone.`)) {
-    setPublishStatus(`Not published: ${reference} is still open.`);
+  if (!globalThis.confirm(`Publish runbook R07 version 2 for ${shownRef(reference)}? It is signed by Ridgeline and the client can read it. This cannot be undone.`)) {
+    setPublishStatus(`Not published: ${shownRef(reference)} is still open.`);
     return;
   }
   const result = await App.page.publish(reference);
-  setPublishStatus(result.ok ? `Published version 2 for ${reference}.` : `Publish refused: ${result.reason}`, result.ok ? "ok" : "error");
+  setPublishStatus(result.ok ? `Published version 2 for ${shownRef(reference)}.` : `Publish refused: ${result.reason}`, result.ok ? "ok" : "error");
   await render();
 }
 

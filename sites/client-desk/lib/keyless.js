@@ -89,7 +89,7 @@ export const keyless = {
     }
     const sent = desk.correctionRequest("backup-restore", version);
     if (sent) {
-      return refuse(`The correction request for R-07 version ${version} was already sent (${sent.reference}). Nothing was sent again.`, "duplicate");
+      return refuse(`The correction request for R-07 version ${version} was already sent (${sent.reference.replace(/-/g, "")}). Nothing was sent again.`, "duplicate");
     }
     const { ActionBridgeClient } = await import("../runtime/action-transport.js");
     const client = new ActionBridgeClient(new URL(OUTGOING_BRIDGE, `${desk.state.outgoing.origin}/`).href, desk.state.outgoing.name);

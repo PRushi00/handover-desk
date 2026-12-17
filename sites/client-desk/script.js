@@ -9,6 +9,7 @@ import { ITEMS, LIMITS_LINE, RECORDED_EXTRACTION_LABEL, STORAGE_KEY } from "./li
 import { RECORDED_INCOMING_REPLY, keyless } from "./lib/keyless.js";
 import { recordedExtraction } from "./lib/recorded-extraction.js";
 import { readiness } from "./lib/validate.js";
+import { canonRef, shownRef } from "./lib/reference.js";
 
 /** Demo: the incident register is refused by the provider, so its exception carries "Refused". */
 const EXCEPTION_STATUS_FOR = { "incident-register": "Refused" };
@@ -558,7 +559,7 @@ function renderSteps() {
         el("p", { text: "The outgoing provider publishes the correction on its own page:" }),
         el("p", null, el("a", { class: "touch-link", href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${String(desk.state.outgoing.name).replace(/\s*\(fictional\)\s*$/i, "")} page (opens in a new tab)` })),
         el("label", { class: "inline-field" }, "Request reference",
-          el("input", { id: "reference", name: "reference", value: reference, placeholder: "REQ-XXXXXX", pattern: "REQ-[0-9A-F]{6}", autocomplete: "off", maxlength: 10 })),
+          el("input", { id: "reference", name: "reference", value: shownRef(reference), placeholder: "Copy it from the outgoing provider", autocomplete: "off", maxlength: 10 })),
         el("button", { class: "button", type: "button", "data-key": "published", disabled: busy !== "" || assistant === "loading", onclick: () => readPublished(), text: "Read the published version 2" }),
       ],
     },
@@ -602,15 +603,15 @@ function renderPassages() {
 }
 
 async function readPublished() {
-  const reference = document.querySelector("#reference")?.value.trim() ?? "";
-  if (!/^REQ-[0-9A-F]{6}$/.test(reference)) {
-    setMessage("Enter the request reference, for example REQ-A1B2C3, from the outgoing provider.", "error", "step-5");
+  const reference = canonRef(document.querySelector("#reference")?.value);
+  if (!reference) {
+    setMessage("Enter the request reference, for example REQA1B2C3, from the outgoing provider.", "error", "step-5");
     return;
   }
   const result = await run("Reading the published version 2", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })), "step-5");
   // The provider answers with its current version when the reference is not published yet.
   if (result?.items && !result.items.some((entry) => entry.version === 2)) {
-    setMessage(`${reference} has no published version 2 yet. The outgoing provider has to publish it first.`, "error", "step-5");
+    setMessage(`${shownRef(reference)} has no published version 2 yet. The outgoing provider has to publish it first.`, "error", "step-5");
   }
   return result;
 }

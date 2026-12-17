@@ -300,7 +300,8 @@ test("a correction request is sent once per version; a second is refused before 
   pageDesk.state = desk.state;
   const again = await keyless.requestCorrection(1);
   assert.deepEqual([again.ok, again.field], [false, "duplicate"]);
-  assert.match(again.reason, new RegExp(REF));
+  // Shown without the hyphen (BUG-R9): the reference is REQ followed by six characters.
+  assert.match(again.reason, new RegExp(REF.replace("-", "")));
 });
 
 // ---------------------------------------------------------------------------------------
@@ -417,4 +418,15 @@ test("sign-approval: refuses an extra (private) field, failing evidence and a st
   assert.equal((await sign(v1)).status, 409, "the bank never signs v1");
   assert.equal((await signApproval({ event, evidence }, { keyJson: "", pins: RECEIPT_PINS, now: NOW })).status, 503);
   assert.equal(typeof (await receiptHash({ signatures: {} })), "string");
+});
+
+test("request reference: typed with or without the hyphen, shown without it (BUG-R9)", async () => {
+  const { canonRef, shownRef } = await import("../sites/client-desk/lib/reference.js");
+  assert.equal(canonRef("REQ-A1B2C3"), "REQ-A1B2C3");
+  assert.equal(canonRef(" req-a1b2c3 "), "REQ-A1B2C3", "trimmed, any case, hyphen optional");
+  assert.equal(canonRef("REQA1B2C3"), "REQ-A1B2C3");
+  assert.equal(canonRef("REQ-A1B2C"), "", "five characters is not a reference");
+  assert.equal(canonRef("REQ-A1B2C3X"), "", "extra text is refused");
+  assert.equal(canonRef(""), "");
+  assert.equal(shownRef("REQ-A1B2C3"), "REQA1B2C3");
 });

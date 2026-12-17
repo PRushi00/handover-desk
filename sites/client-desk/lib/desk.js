@@ -252,14 +252,14 @@ export class Desk {
       return refuse(`Unknown item id. Known: ${ITEMS.map((item) => item.id).join(", ")}.`, "ids");
     }
     if (args.reference !== undefined && !REFERENCE.test(args.reference)) {
-      return refuse("The reference looks like REQ-XXXXXX.", "reference");
+      return refuse("The reference is REQ followed by six letters or digits.", "reference");
     }
     const stale = this.staleRefusal();
     if (stale) {
       return stale;
     }
     const origin = this.state.outgoing.origin;
-    const what = args.reference ? `the evidence published for ${args.reference}` : "the current handover evidence";
+    const what = args.reference ? `the evidence published for ${args.reference.replace(/-/g, "")}` : "the current handover evidence";
     if (!(await this.ask(origin, this.state.outgoing.name, `Read ${what}: ${ids.length === ITEMS.length ? "all six items" : ids.join(", ")}. No client data is sent.`))) {
       return refuse("The visitor declined contact with the outgoing provider. Nothing was read.", "consent");
     }
