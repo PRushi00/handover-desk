@@ -11,7 +11,7 @@ Scope: three sites, one scenario. The client desk (Northgate Savings Bank, ficti
 - Signature: status words are ink stamps (mono, 1.5px border in the status ink, 3px radius; Verified filled, Not checked dashed). Used for statuses only.
 - Receipt: an unsigned draft sheet before approval, the signed receipt after.
 - Assistant (vendored runtime, styled from our CSS only): the site's ink and accent replace the runtime's default blue; sentence-case labels; node emoji hidden; the "⚙ Developer" control shown as an "Execution trace" text link; the settings label without the gear.
-- Focus ring: the accent (#0e5257 on the client), 3px.
+- Focus ring: the accent (#064f6e on the client), 3px.
 - Ridgeline: a published record: clay masthead, ruled sections, runbook text in mono set off by a clay rule.
 - Keystone: a test log: navy record header (wordmark and rule, not a band), runs as log lines with stamp results, drill operations as a plain ruled table.
 - One page-level demo notice per page (in the masthead or the case line); per-record data labels stay.
@@ -40,11 +40,12 @@ Client desk (`sites/client-desk/styles.css`, `:root`):
 
 | Group | Token | Value |
 |---|---|---|
-| Surface | `--paper` / `--surface` | `#f5f4ef` / `#fffefb` |
+| Surface | `--paper` / `--surface` | `#f8f2dc` / `#fffcf2` |
 | Text | `--ink` / `--ink-2` / `--muted` | `#16202b` / `#3c4753` / `#56606c` |
-| Rule | `--rule` | `#d6d1c3` |
-| Accent | `--accent` / `--accent-deep` / `--accent-soft` | `#0e5257` / `#0a4347` / `#dcebea` |
-| Focus | `--focus` | `#1d5fbf`, 3px outline, 2px offset |
+| Rule | `--rule` | `#ddd2b0` |
+| Marker | `--mark` / `--signal` | `#f5ecc2` / `#f99d1b` (decoration only, below 3:1) |
+| Accent | `--accent` / `--accent-deep` / `--accent-soft` | `#064f6e` / `#043a52` / `#dbe9ee` |
+| Focus | `--focus` | `#064f6e` (= accent), 3px outline, 2px offset |
 | Claim | `--claim-bg` / `--claim-ink` | `#f6ead2` / `#6b4300` |
 | Evidence | `--evidence-bg` / `--evidence-ink` | `#e2ebf7` / `#1d4678` |
 | Verified | `--verified-bg` / `--verified-ink` | `#dff0e5` / `#1b5b38` |
@@ -62,8 +63,8 @@ Client desk (`sites/client-desk/styles.css`, `:root`):
 | Motion | `--dur` / `--ease-out` | 160ms / cubic-bezier(0.2, 0.7, 0.2, 1) |
 
 Provider sites use the same structure with their own brand tokens:
-- Ridgeline (`sites/outgoing-provider/styles.css`): clay accent `#8a3f1b`, paper `#f7f2ea`, brand face Gill Sans, Trebuchet MS.
-- Keystone (`sites/incoming-provider/styles.css`): slate masthead `#1d3a57`, accent `#24577f`, paper `#f2f5f8`, brand face Segoe UI Semibold, Helvetica Neue.
+- Ridgeline (`sites/outgoing-provider/styles.css`, owner palette Sanzo Wada #296): Pale Raw Umber accent and focus `#71502f` (accent-deep `#573c22`, accent-soft `#f0dcc8`), paper `#f8f1dc`, surface `#fffcf3`, ink `#2a363c`, ink-2 `#34454c`, muted `#5b544a`, rule `#e2cfae`, Ochraceous Salmon rules `#d8a37b` (decoration only), brand face Gill Sans, Trebuchet MS.
+- Keystone (`sites/incoming-provider/styles.css`, owner palette Sanzo Wada #126): Deep Lyons Blue `#1c4286` for brand, accent and focus, Yellow Ocher `#e2b540` mark (decoration only), paper `#f8f1df`, surface `#fffcf4`, rule `#e3d3ad`, brand face Segoe UI Semibold, Helvetica Neue.
 
 Brands are fictional and labelled on every page.
 
