@@ -802,6 +802,9 @@ document.querySelector("#create-form").addEventListener("submit", (event) => {
   if (result.ok) {
     delete form.dataset.filled;
     setMessage("Handover created in this browser. Start the steps below.", "ok");
+  } else {
+    // Move focus to the field the desk refused (WCAG 3.3.1): the error is announced and the field is reached.
+    form.elements[result.field]?.focus();
   }
 });
 
