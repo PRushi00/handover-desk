@@ -129,7 +129,10 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 label { display: grid; gap: var(--s1); font-weight: 500; color: var(--ink); min-width: 0; }
 .wide { display: grid; }
 .hint { font-weight: 400; color: var(--muted); font-size: var(--text-sm); margin-left: var(--s2); }
-.date-words { font-weight: 400; color: var(--muted); font-size: var(--text-sm); }
+.date-field { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--s1); font-weight: 500; }
+.date-field legend { padding: 0; margin-bottom: var(--s1); }
+.date-parts { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--s2); }
+.date-parts select { font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--rule); border-radius: 4px; padding: var(--s2) var(--s3); }
 input, textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: var(--s2) var(--s3); min-height: 44px; width: 100%; min-width: 0; }
 textarea { min-height: 4.5rem; resize: vertical; }
 input:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }

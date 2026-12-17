@@ -153,7 +153,7 @@ export class Desk {
       }
     }
     if (parseIsoDate(input.cutoverDate) === null) {
-      return refuse("Enter the cutover date as YYYY-MM-DD.", "cutoverDate");
+      return refuse("Enter a real cutover date, such as 31 January 2027.", "cutoverDate");
     }
     const maxAge = Number(input.maxTestAgeDays);
     if (!Number.isInteger(maxAge) || maxAge < 1 || maxAge > 730) {

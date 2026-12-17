@@ -426,9 +426,37 @@ function longDate(iso) {
   return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
 }
 
-/** Shows the cutover date in words beside the date control, whose own format follows the browser locale. */
-function showCutoverWords() {
-  document.querySelector("#cutover-words").textContent = longDate(document.querySelector("#create-form [name=cutoverDate]").value);
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const cutoverPart = (name) => document.querySelector(`#create-form [data-date=${name}]`);
+
+/** The cutover date is three selects (day, month as words, year). Years run from this year for three more. */
+function fillCutoverParts() {
+  if (cutoverPart("day").options.length) return;
+  cutoverPart("day").append(...Array.from({ length: 31 }, (_, i) => new Option(i + 1, i + 1)));
+  cutoverPart("month").append(...MONTH_NAMES.map((name, i) => new Option(name, i + 1)));
+  const year = new Date().getUTCFullYear();
+  cutoverPart("year").append(...Array.from({ length: 4 }, (_, i) => new Option(year + i, year + i)));
+}
+
+/** Sets the selects from a stored ISO date. An impossible day (31 February) is kept and refused on create. */
+function setCutoverParts(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  if (m) {
+    const [y, mo, d] = m.slice(1).map(Number);
+    if (![...cutoverPart("year").options].some((o) => Number(o.value) === y)) cutoverPart("year").append(new Option(y, y));
+    cutoverPart("year").value = String(y);
+    cutoverPart("month").value = String(mo);
+    cutoverPart("day").value = String(d);
+  }
+  syncCutover();
+}
+
+/** The hidden cutoverDate field (the ISO value that is saved and checked) follows the three selects. */
+function syncCutover() {
+  const year = cutoverPart("year").value;
+  const month = String(cutoverPart("month").value).padStart(2, "0");
+  const day = String(cutoverPart("day").value).padStart(2, "0");
+  document.querySelector("#create-form [name=cutoverDate]").value = `${year}-${month}-${day}`;
 }
 
 function renderCase() {
@@ -479,7 +507,8 @@ function renderForm() {
     const input = form.elements[name];
     if (input) input.value = value ?? "";
   }
-  showCutoverWords();
+  fillCutoverParts();
+  setCutoverParts(state.private.cutoverDate);
   form.dataset.filled = "1";
 }
 
@@ -794,6 +823,7 @@ function renderAll() {
 document.querySelector("#create-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  syncCutover();
   const input = Object.fromEntries(new FormData(form));
   const result = desk.create({ ...input });
   const error = document.querySelector("#create-error");
@@ -804,7 +834,8 @@ document.querySelector("#create-form").addEventListener("submit", (event) => {
     setMessage("Handover created in this browser. Start the steps below.", "ok");
   } else {
     // Move focus to the field the desk refused (WCAG 3.3.1): the error is announced and the field is reached.
-    form.elements[result.field]?.focus();
+    const target = result.field === "cutoverDate" ? cutoverPart("day") : form.elements[result.field];
+    target?.focus();
   }
 });
 
@@ -817,7 +848,7 @@ document.querySelector("#reset").addEventListener("click", () => {
   setMessage("The demo case is loaded again. Nothing was sent to a provider.", "ok");
 });
 
-document.querySelector("#create-form [name=cutoverDate]").addEventListener("input", showCutoverWords);
+for (const name of ["day", "month", "year"]) cutoverPart(name).addEventListener("change", syncCutover);
 document.querySelector("#keyless-switch").addEventListener("change", (event) => setKeyless(event.currentTarget.checked));
 
 // Two tabs share this browser's case: show another tab's save at once (a running step's own save
