@@ -124,7 +124,7 @@ No login is needed.
 1. Open the AI panel on the client desk and enter your own key for an OpenAI-compatible router. The key stays in your browser.
 2. Ask the desk: "Ask the incoming provider whether its test of R-07 version 1 passed."
 3. Compare the answer with the drill result. The drill is code, so it does not depend on the model.
-[USER: this path is not yet tested with a real key. Add the result, or say that it did not run.]
+Tested 17 Dec with a free OpenRouter key (z-ai/glm-5.3:free): real tool calls, consent cards and the cross-origin handoff to the incoming provider's own assistant all worked, and answers quoted the signed drill result exactly. Free models are slow (up to 90 s a call) and sometimes busy (HTTP 429).
 
 Repository setup and limits: see README.md.
 
