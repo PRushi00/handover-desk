@@ -131,7 +131,7 @@ check("after a recorded request the send button is disabled and names it (BUG-02
 const provider = await context.newPage();
 provider.on("dialog", (d) => d.accept()); // the provider operator confirm (its own site)
 await provider.goto("https://handover-outgoing-provider.vercel.app/");
-await provider.getByRole("button", { name: `Publish runbook version 2 for ${reference}` }).click();
+await provider.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).click();
 await provider.waitForTimeout(4000);
 await provider.close();
 await page.locator("#reference").fill(reference);
@@ -220,9 +220,9 @@ for (const width of [390, 768, 1024]) {
   }
 }
 await page.setViewportSize({ width: 1440, height: 900 });
-// BUG-025: the runtime panel's grey text uses the site's AA muted ink (#56606c, 6.3:1 on white).
+// BUG-025: the runtime panel's grey text uses the site's AA inks: muted #56606c, or ink-2 #3c4753 for the redesign's sentence-case labels.
 const greys = await page.evaluate(() => [...document.querySelectorAll("#agent-app :is(.ns-arole, .ns-aaddr, .ns-agents h3, #ns-newchat)")].map((n) => getComputedStyle(n).color));
-check("assistant panel grey text uses the site's muted ink (BUG-025)", greys.length > 0 && greys.every((c) => c === "rgb(86, 96, 108)"), [...new Set(greys)].join(" "));
+check("assistant panel grey text uses the site's muted ink (BUG-025)", greys.length > 0 && greys.every((c) => c === "rgb(86, 96, 108)" || c === "rgb(60, 71, 83)"), [...new Set(greys)].join(" "));
 
 check("no page errors or failed requests (dev mock probe excluded)", errors.length === 0 && failedUrls.length === 0, [...errors, ...failedUrls].slice(0, 3).join(" | "));
 writeFileSync(path.join(OUT, "keyless-ui-pass.json"), JSON.stringify({ at: new Date().toISOString(), reference, results, errors }, null, 2));

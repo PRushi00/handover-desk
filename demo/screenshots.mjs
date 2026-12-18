@@ -70,10 +70,10 @@ if (!/^REQ-[0-9A-F]{6}$/.test(reference ?? "")) throw new Error(`no reference: $
 const operator = await context.newPage();
 operator.on("dialog", (d) => d.accept());
 await operator.goto(PROVIDER, { waitUntil: "load" });
-await operator.getByRole("button", { name: `Publish runbook version 2 for ${reference}` }).waitFor({ timeout: 60000 });
+await operator.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).waitFor({ timeout: 60000 });
 await shot("07-provider-operator-before-publish", operator);
-await operator.getByRole("button", { name: `Publish runbook version 2 for ${reference}` }).click();
-await operator.getByText(`Published version 2 for ${reference}`).waitFor({ timeout: 60000 }).catch(() => {});
+await operator.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).click();
+await operator.getByText(new RegExp(`Published version 2 for ${String(reference).replace("-", "-?")}`)).waitFor({ timeout: 60000 }).catch(() => {});
 await shot("08-provider-operator-published", operator);
 await operator.close();
 

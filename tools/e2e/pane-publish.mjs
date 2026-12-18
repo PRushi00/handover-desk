@@ -12,7 +12,7 @@ const context = await chromium.launchPersistentContext(mkdtempSync(path.join(os.
 const page = context.pages()[0] || (await context.newPage());
 page.on("dialog", (dialog) => dialog.accept());
 await page.goto("https://handover-outgoing-provider.vercel.app/");
-await page.getByRole("button", { name: `Publish runbook version 2 for ${reference}` }).click();
+await page.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).click();
 await page.waitForTimeout(4000);
 const after = await (await fetch(`https://handover-outgoing-provider.vercel.app/api/evidence?id=backup-restore&version=2&reference=${reference}`)).json().catch(() => null);
 console.log(JSON.stringify({ reference, version: after?.version ?? null, hash: after?.hash ?? null, reason: after?.reason ?? null }));

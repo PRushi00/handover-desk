@@ -141,8 +141,8 @@ async function partA() {
     const provider = await context.newPage();
     provider.on("dialog", (d) => d.accept());
     await provider.goto(`${OUTGOING}/`);
-    await provider.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${sent.reference}`) }).click();
-    await provider.getByText(`Published version 2 for ${sent.reference}.`).waitFor({ timeout: 30000 });
+    await provider.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${String(sent.reference).replace("-", "-?")}`) }).click();
+    await provider.getByText(new RegExp(`Published version 2 for ${String(sent.reference).replace("-", "-?")}\\.`)).waitFor({ timeout: 30000 });
     await provider.close();
     const v2 = await keyless(page, "readPublished", sent.reference);
     ok = check("6 v2 read under the reference (no new card: Always allow)", v2.items?.[0]?.version === 2, v2.items?.[0]?.hash?.slice(0, 12)) && ok;

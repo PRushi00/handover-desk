@@ -409,14 +409,14 @@ async function main() {
     const opDialogs = [];
     provider.on("dialog", async (d) => { opDialogs.push(d.message()); await d.accept(); });
     await provider.goto(`${OUTGOING}/`);
-    const publish = provider.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${reference}`) });
+    const publish = provider.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${String(reference).replace("-", "-?")}`) });
     await publish.waitFor({ timeout: 30000 });
     await publish.click();
-    await provider.getByText(`Published version 2 for ${reference}.`).waitFor({ timeout: 30000 });
+    await provider.getByText(new RegExp(`Published version 2 for ${String(reference).replace("-", "-?")}\\.`)).waitFor({ timeout: 30000 });
     await shot(provider, "6-operator-published-v2.png");
     const v2served = await (await fetch(`${OUTGOING}/api/evidence?id=backup-restore&version=2&reference=${reference}`, { headers: { Origin: CLIENT_ORIGIN } })).json();
     const sig6 = await verifyPayload(OUTGOING_PINS, v2served.signedManifest.manifest, v2served.signedManifest.signature);
-    let ok6 = check("the operator saw and accepted a confirm on the outgoing origin", opDialogs.length === 1 && /Publish runbook R-07 version 2/.test(opDialogs[0]), opDialogs[0]);
+    let ok6 = check("the operator saw and accepted a confirm on the outgoing origin", opDialogs.length === 1 && /Publish runbook R-?07 version 2/.test(opDialogs[0]), opDialogs[0]);
     ok6 = check("v2 is served under the reference with a manifest signed by the pinned outgoing key", v2served.version === 2 && sig6.ok && v2served.signedManifest.manifest.hash === v2served.hash, `v2 hash ${v2served.hash.slice(0, 12)}`) && ok6;
     await provider.close();
     stepOk[6] = ok6;

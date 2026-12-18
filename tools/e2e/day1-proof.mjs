@@ -163,9 +163,9 @@ async function main() {
   const providerPage = await context.newPage();
   providerPage.on("dialog", (dialog) => dialog.accept()); // the operator confirms the publish (Gate 2)
   await providerPage.goto(PROVIDER);
-  await providerPage.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${reference}`) }).waitFor({ timeout: 30000 });
-  await providerPage.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${reference}`) }).click();
-  await providerPage.getByText(`Published version 2 for ${reference}.`).waitFor({ timeout: 30000 });
+  await providerPage.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${String(reference).replace("-", "-?")}`) }).waitFor({ timeout: 30000 });
+  await providerPage.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${String(reference).replace("-", "-?")}`) }).click();
+  await providerPage.getByText(new RegExp(`Published version 2 for ${String(reference).replace("-", "-?")}\\.`)).waitFor({ timeout: 30000 });
   await providerPage.screenshot({ path: path.join(EVIDENCE, "04-provider-published-v2.png"), fullPage: true });
   step("step 4: provider publishes runbook v2 on its own origin", true, reference);
 

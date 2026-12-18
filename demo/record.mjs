@@ -130,10 +130,10 @@ videos.operator = operator;
 pageStarts.operator = now();
 operator.on("dialog", async (d) => { await hold(2); await d.accept(); });
 await operator.goto(PROVIDER, { waitUntil: "load" });
-await operator.getByRole("button", { name: `Publish runbook version 2 for ${reference}` }).waitFor({ timeout: 60000 });
+await operator.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).waitFor({ timeout: 60000 });
 await hold(3);
-await operator.getByRole("button", { name: `Publish runbook version 2 for ${reference}` }).click();
-await operator.getByText(`Published version 2 for ${reference}`).waitFor({ timeout: 60000 }).catch(() => {});
+await operator.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).click();
+await operator.getByText(new RegExp(`Published version 2 for ${String(reference).replace("-", "-?")}`)).waitFor({ timeout: 60000 }).catch(() => {});
 await hold(4);
 await operator.close();
 
