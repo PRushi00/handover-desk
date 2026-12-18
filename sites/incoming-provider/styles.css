@@ -200,3 +200,4 @@ code { font-size: max(0.85em, 0.875rem); }
 
 /* The runtime's theme sets --ns-primary inline (green, blue or purple). The site's accent is the assistant's primary colour (BUG-R14). */
 #agent-app { --ns-primary: var(--accent) !important; }
+#agent-app .ns-key-providers a { border-radius: 3px !important; }
