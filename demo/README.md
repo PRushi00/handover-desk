@@ -20,7 +20,23 @@ Outputs (gitignored):
 - `demo/out/titles/`: HyperFrames intro.mp4 and endcard.mp4.
 - `demo/screenshots/1920/` and `demo/screenshots/390/`: 14 deck screenshots per width.
 
-## Order to rebuild
+## Voice-first run (18 Dec, current)
+
+The narrator reads `narration-script.md` (14 lines, 2 s pause after each) into `demo/narration/voice.(m4a|mp3|wav)`. The edit fits the scenes to that voice.
+
+1. `node demo/record.mjs` (demo reset, recording, demo reset; production Blob state).
+2. `cd demo/title-cards && HYPERFRAMES_NO_TELEMETRY=1 npx hyperframes@0.9.52 render -o ../out/titles/intro.mp4` and `... render -c compositions/endcard.html -o ../out/titles/endcard.mp4`.
+3. `node demo/screenshots.mjs 1920`, then `node demo/screenshots.mjs 390`, then `npm run -s demo:reset`.
+4. `node demo/fit-voice.mjs` once `demo/narration/voice.*` exists. Output: `demo/out/final/handover-desk-final.mp4`, `captions.srt`, `captions.ass`, `fit-plan.json`.
+   - Exits 2 and writes nothing if the take does not split into 14 lines (it prints each segment; fix the take, or add `demo/narration/takes.json` with `{"segments":[[start,end] x 14]}`), or if the total is 2:00 or more (it names the longest lines to trim).
+   - `node demo/fit-voice.mjs --provisional` renders the estimate-timed silent cut, labelled PROVISIONAL, as `handover-desk-provisional.mp4`.
+   - `--tag TEST-ONLY- --out <dir>` keeps a test run out of the final folder.
+
+Audio: the voice is loudness-normalised to -14 LUFS with a true peak at -1.5 dBTP, plus a quiet pad made in code (no third-party music). Captions are the script's own sentences, timed to the detected voice segments; no speech-to-text runs.
+
+`edit.mjs` is the older silent cut (pre-voice) and is superseded by `fit-voice.mjs`.
+
+## Order to rebuild (older, silent cut)
 
 1. `FFMPEG=<path to ffmpeg.exe> node demo/record.mjs` (writes production Blob state; starts and ends clean with a reset).
 2. `cd demo/title-cards && npx hyperframes@0.9.52 render -o ../out/titles/intro.mp4` and `... render -c compositions/endcard.html -o ../out/titles/endcard.mp4` (FFmpeg must be on PATH; set `HYPERFRAMES_NO_TELEMETRY=1`).

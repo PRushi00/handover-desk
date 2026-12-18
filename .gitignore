@@ -22,3 +22,6 @@ demo/title-cards/AGENTS.md
 demo/title-cards/CLAUDE.md
 .10x/
 .claude/
+
+# Voice recording (the narrator's own voice; never committed)
+demo/narration/voice.*
