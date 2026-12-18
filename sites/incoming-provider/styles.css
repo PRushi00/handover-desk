@@ -196,7 +196,7 @@ code { font-size: max(0.85em, 0.875rem); }
 #agent-app .ns-anode .ns-aaddr { display: none; }
 
 /* Boxes and controls in the assistant take the page's 3 px radius and rules (the runtime's 4 to 8 px radii are overridden here). */
-#agent-app :is(input, button, select, .ns-chat, .ns-agents, .ns-log, .ns-graph, .ns-linker, .ns-anode, .ns-key-help, .ns-consent, .ns-modal-card) { border-radius: 3px; }
+#agent-app :is(input, button, select, .ns-chat, .ns-agents, .ns-log, .ns-graph, .ns-linker, .ns-anode, .ns-key-help, .ns-consent, .ns-modal-card, .ns-tbox, .ns-msg, .ns-pill, .run-errors) { border-radius: 3px; }
 
 /* The runtime's theme sets --ns-primary inline (green, blue or purple). The site's accent is the assistant's primary colour (BUG-R14). */
 #agent-app { --ns-primary: var(--accent) !important; }
