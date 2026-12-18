@@ -15,35 +15,35 @@ Read this aloud in your own voice. You don't watch any screen: the video is cut 
 
 Tips: speak a little slower than you talk to friends. Codes like "R07" are left out on purpose, so there's nothing awkward to pronounce.
 
-## The lines (about 185 words, about 1 minute 30 seconds with pauses)
+## The lines (182 words, about 1 minute 40 seconds with the pauses)
 
-1. A service is moving to a new provider. Was its recovery plan ever really tested?
+1. A service is moving to a new provider. Was its recovery plan ever tested?
 
-2. Handover Desk checks it across three independent websites: the bank, the provider leaving, and the provider taking over.
+2. Handover Desk checks it across three websites: the bank and both providers.
 
-3. First, the desk asks before it contacts anyone. Then it reads the outgoing provider's signed evidence. The bank's private terms never leave this browser.
+3. The desk asks before contacting anyone, then reads the leaving provider's signed evidence. Private terms stay in this browser.
 
-4. Next, the incoming provider runs its own drill on that exact plan. It fails: a record is missing after the restore. It's a controlled test on a throwaway database, not a real recovery.
+4. The new provider runs its own drill on that plan. It fails: a record is missing.
 
-5. The incoming provider explains why, and asks for one missing procedure. In this demo, that explanation is a recorded reply, so no AI key is needed.
+5. Its assistant explains why. Here it's a recorded reply, so no AI key is needed.
 
-6. The desk searches the outgoing provider's evidence and finds the right passage first.
+6. The desk searches the old provider's evidence and finds the right passage.
 
-7. The outgoing provider's own window asks for confirmation before any request is sent.
+7. The provider's own window asks for confirmation before anything is sent.
 
-8. The provider publishes version two of the plan on its own site.
+8. The provider publishes version two on its own site.
 
-9. The same drill now passes, and the result is signed and tied to that exact version.
+9. The same drill now passes, signed and tied to that exact version.
 
-10. One item is still refused. The bank can't skip it silently: it has to record a named exception, with a reason.
+10. One item is still refused, so the bank must record a named exception.
 
-11. Approval can't be undone, so it asks once more. The signed receipt names every version and every signature.
+11. Approval can't be undone, so it asks once more. The receipt names every version.
 
-12. Anyone can check that receipt offline, with one command. Fifteen checks pass.
+12. Anyone can verify that receipt offline. Fifteen checks pass.
 
-13. Every contact with another site asks first, and a visitor's AI key goes straight to their AI provider, never to our servers.
+13. Every contact asks first, and your AI key goes straight to your AI provider.
 
-14. Handover Desk. Try the live demo. It's an evidence check, not an audit, and all the data is made up.
+14. Handover Desk. Try the live demo. All data here is made up.
 
 ## Notes for the editor (not to be read aloud)
 
