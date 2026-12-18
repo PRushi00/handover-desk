@@ -34,9 +34,10 @@
   <main id="main">
     <section class="intro" aria-labelledby="intro-heading">
       <div class="intro-text">
-        <p class="case-ref"><span id="case-ref">Handover case</span> · <span class="demo-label" role="note">Simulated demo data: the bank and both providers are fictional</span></p>
+        <p class="case-ref"><span id="case-ref">Handover case</span></p>
+        <p class="demo-label case-note" role="note">Simulated demo data: the bank and both providers are fictional</p>
         <h1 id="intro-heading">Core backup and recovery service handover</h1>
-        <p class="lede" id="case-lede">Ridgeline IT Services hands the service to Keystone Managed Ops. Six items must pass before Northgate Savings Bank signs.</p>
+        <p class="lede" id="case-lede">Ridgeline IT Services hands the service to Keystone Managed Ops on 31 January 2027. Six items must pass before Northgate Savings Bank signs.</p>
         <div class="intro-actions">
           <a class="button primary" href="#steps">Go to step 1</a>
           <a class="text-link" href="#keyless-switch">No AI key? Use Keyless mode</a>
@@ -44,8 +45,16 @@
       </div>
       <div class="register" aria-labelledby="register-heading">
         <h2 id="register-heading" class="register-head">Exit checklist</h2>
-        <ol id="register-list" class="register-list"></ol>
-        <p id="register-state" class="register-state"></p>
+        <!-- First paint matches the demo case, so nothing moves when the script renders the live state (Lighthouse CLS). -->
+        <ol id="register-list" class="register-list">
+          <li><span class="reg-code">R07</span><span class="reg-title">Backup restore runbook</span><span class="badge badge-not-checked">Not checked</span></li>
+          <li><span class="reg-code">R03</span><span class="reg-title">Payment failover runbook</span><span class="badge badge-not-checked">Not checked</span></li>
+          <li><span class="reg-code">R11</span><span class="reg-title">Identity recovery runbook</span><span class="badge badge-not-checked">Not checked</span></li>
+          <li><span class="reg-code">REC01</span><span class="reg-title">Service account removal record</span><span class="badge badge-not-checked">Not checked</span></li>
+          <li><span class="reg-code">REC02</span><span class="reg-title">Credential rotation record (no values)</span><span class="badge badge-not-checked">Not checked</span></li>
+          <li><span class="reg-code">REC03</span><span class="reg-title">Incident register</span><span class="badge badge-not-checked">Not checked</span></li>
+        </ol>
+        <p id="register-state" class="register-state">6 of 6 items still block approval.</p>
       </div>
     </section>
 
