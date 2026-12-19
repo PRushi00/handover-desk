@@ -33,15 +33,15 @@ Tips: speak a little slower than you talk to friends. Codes like "R07" are left 
 
 8. The provider publishes version two on its own site.
 
-9. The same drill now passes, signed and tied to that exact version.
+9. The drill now passes, signed and tied to that exact version.
 
 10. One item is still refused, so the bank must record a named exception.
 
 11. Approval can't be undone, so it asks once more. The receipt names every version.
 
-12. Anyone can verify that receipt offline. Fifteen checks pass.
+12. Anyone can verify the receipt offline. Fifteen checks pass.
 
-13. Every contact asks first, and your AI key goes straight to your AI provider.
+13. Every contact asks first, and your AI key goes right to your AI provider.
 
 14. Handover Desk. Try the live demo. All data here is made up.
 
