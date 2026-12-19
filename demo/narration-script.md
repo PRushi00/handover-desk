@@ -23,17 +23,17 @@ Tips: speak a little slower than you talk to friends. Codes like "R07" are left 
 
 3. The desk asks before contacting anyone, then reads the leaving provider's signed evidence. Private terms stay in this browser.
 
-4. The new provider runs its own drill on that plan. It fails: a record is missing.
+4. The new provider runs its own drill on the plan. It fails: a record is missing.
 
 5. Its assistant explains why. Here it's a recorded reply, so no AI key is needed.
 
 6. The desk searches the old provider's evidence and finds the right passage.
 
-7. The provider's own window asks for confirmation before anything is sent.
+7. The provider's own window asks for a confirmation before anything is sent.
 
 8. The provider publishes version two on its own site.
 
-9. The drill now passes, signed and tied to that exact version.
+9. The same drill now passes, signed and tied to the exact version.
 
 10. One item is still refused, so the bank must record a named exception.
 
@@ -41,7 +41,7 @@ Tips: speak a little slower than you talk to friends. Codes like "R07" are left 
 
 12. Anyone can verify the receipt offline. Fifteen checks pass.
 
-13. Every contact asks first, and your AI key goes right to your AI provider.
+13. Every contact asks first, and your AI key goes straight to your AI provider.
 
 14. Handover Desk. Try the live demo. All data here is made up.
 
