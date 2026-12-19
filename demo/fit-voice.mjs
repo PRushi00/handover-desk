@@ -34,6 +34,8 @@ const TAIL = 2.0; // the script's 2-second pause after the last line
 const WORDS_PER_SEC = 2.5; // estimate, provisional mode only
 const LABEL = TAG ? "TEST ONLY, not the final" : PROVISIONAL ? "PROVISIONAL: silent, script captions" : "";
 const NORM = "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0xf8f2dc,setsar=1,fps=30,format=yuv420p";
+// Page footage sits in a 1664x936 area at the top; the bottom 144 px is a dark caption band, so captions never cover UI.
+const NORM_AREA = "scale=1664:936:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:0:color=0x16202b,setsar=1,fps=30,format=yuv420p";
 const POPUP_CROP = "crop=740:670:0:0,";
 const q = (n) => n.toFixed(3);
 
@@ -56,14 +58,14 @@ const pageSrc = (page) => path.join(ROOT, beats.videos[page]);
 
 const SCENES = [
   { n: 1, id: "title", kind: "still", src: path.join(TITLES, "intro.mp4") },
-  { n: 2, id: "first screen", kind: "video", src: pageSrc("client"), from: srcFrom("intro:", -0.3) },
+  { n: 2, id: "first screen", kind: "video", src: pageSrc("client"), from: srcFrom("intro:", -0.3), to: srcFrom("step 1: read", -1.0) },
   { n: 3, id: "step 1 evidence", kind: "video", src: pageSrc("client"), from: srcFrom("step 1: read") },
   { n: 4, id: "step 2 drill fails", kind: "video", src: pageSrc("client"), from: srcFrom("step 2: drill") },
   { n: 5, id: "step 3 explained", kind: "video", src: pageSrc("client"), from: srcFrom("step 3:") },
   { n: 6, id: "step 4 search", kind: "video", src: pageSrc("client"), from: srcFrom("step 4: route") },
   { n: 7, id: "provider window", kind: "video", src: pageSrc("popup"), from: 0.6, crop: true },
   { n: 8, id: "provider publishes", kind: "video", src: pageSrc("operator"), from: 0.5 },
-  { n: 9, id: "steps 5 and 6", kind: "video", src: pageSrc("client"), from: srcFrom("step 5:") },
+  { n: 9, id: "step 6 drill passes on version 2", kind: "video", src: pageSrc("client"), from: srcFrom("step 6:") },
   { n: 10, id: "exception", kind: "video", src: pageSrc("client"), from: srcFrom("step 7:") },
   { n: 11, id: "approval and receipt", kind: "video", src: pageSrc("client"), from: srcFrom("step 8:") },
   { n: 12, id: "verify card (CLI output)", kind: "card" },
@@ -159,19 +161,19 @@ SCENES.forEach((sc, k) => {
     run(["-i", sc.src, "-t", q(slot), "-vf", chain, ...enc]);
     mode = d < slot ? "hold" : "trim";
   } else {
-    const avail = dur(sc.src) - sc.from;
+    const avail = Math.min(dur(sc.src), sc.to ?? Infinity) - sc.from;
     const pre = sc.crop ? POPUP_CROP : "";
-    let chain = pre + NORM;
+    let chain = pre + NORM_AREA;
     if (avail >= slot) {
       mode = "trim";
       if (SPEED_UP_ALLOWED.has(sc.n) && avail > slot * 1.05) { // only waiting screens, labelled
-        chain = `${pre}setpts=${q(slot / avail)}*PTS,${NORM}`; mode = "sped up";
+        chain = `${pre}setpts=${q(slot / avail)}*PTS,${NORM_AREA}`; mode = "sped up";
       }
     } else {
       mode = "hold";
       chain += `,tpad=stop_mode=clone:stop_duration=${q(slot - avail + 1)}`;
     }
-    run(["-ss", String(sc.from), "-i", sc.src, "-t", q(slot), "-vf", chain, ...enc]);
+    run(["-ss", String(sc.from), "-t", q(avail), "-i", sc.src, "-t", q(slot), "-vf", chain, ...enc]);
   }
   parts.push(out);
   // Scene n is narration line n (the line-to-scene map in demo/narration-script.md).
@@ -203,7 +205,7 @@ const ass = [
   "[Script Info]", "ScriptType: v4.00+", "PlayResX: 1920", "PlayResY: 1080", "WrapStyle: 0", "",
   "[V4+ Styles]",
   "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-  "Style: Cap,Arial,54,&H00FFFFFF,&H000000FF,&H00000000,&HB0201620,-1,0,0,0,100,100,0,0,3,10,0,2,140,140,70,1",
+  "Style: Cap,Arial,46,&H00FFFFFF,&H000000FF,&H00000000,&HB0201620,-1,0,0,0,100,100,0,0,3,10,0,2,120,120,22,1",
   "Style: Label,Arial,36,&H00FFFFFF,&H000000FF,&H00000000,&HD06E4F06,-1,0,0,0,100,100,0,0,3,6,0,9,40,40,40,1",
   "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
   ...cues.map((c) => `Dialogue: 0,${assTs(c.start)},${assTs(c.end)},Cap,,0,0,0,,${c.text}`),
@@ -224,10 +226,18 @@ if (PROVISIONAL) {
   run(["-i", picture, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-filter_complex", `${burn};[1:a]anull[a]`, ...encode, finalMp4]);
 } else {
   const pad = `aevalsrc=0.02*(sin(2*PI*220*t)+sin(2*PI*277.18*t)+sin(2*PI*329.63*t))*(0.6+0.4*sin(2*PI*0.1*t)):s=48000:d=${q(total)}:c=stereo`;
-  const fc = `${burn};[1:a]aresample=48000,pan=stereo|c0=c0|c1=c0,atrim=0:${q(total)},apad=whole_dur=${q(total)}[v];` +
-    `[2:a]afade=t=in:d=2,afade=t=out:st=${q(total - 3)}:d=3,volume=0.25[p];` +
-    `[v][p]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.89[a]`;
-  run(["-i", picture, "-i", voiceFile, "-f", "lavfi", "-i", pad, "-filter_complex", fc, ...encode, finalMp4]);
+  // Two-pass loudness: measure the mix, then apply the measured gain linearly (no dynamic squashing).
+  const mixWav = path.join(SEG, "mix.wav");
+  const mixFc = `[0:a]aresample=48000,pan=stereo|c0=c0|c1=c0,atrim=0:${q(total)},apad=whole_dur=${q(total)}[v];` +
+    `[1:a]afade=t=in:d=2,afade=t=out:st=${q(total - 3)}:d=3,volume=0.25[p];` +
+    `[v]acompressor=threshold=0.02:ratio=6:attack=5:release=120:makeup=4,alimiter=limit=0.84:attack=3:release=60:level=disabled[vc];[vc][p]amix=inputs=2:duration=first:normalize=0[a]`;
+  run(["-i", voiceFile, "-f", "lavfi", "-i", pad, "-filter_complex", mixFc, "-map", "[a]", "-c:a", "pcm_s24le", "-ar", "48000", mixWav]);
+  const measureRun = spawnSync(FFMPEG, ["-hide_banner", "-i", mixWav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"], { encoding: "utf8" });
+  const jm = measureRun.stderr.slice(measureRun.stderr.lastIndexOf("{"), measureRun.stderr.lastIndexOf("}") + 1);
+  const m = JSON.parse(jm);
+  const loud = `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`;
+  const fc = `${burn};[1:a]${loud},alimiter=limit=0.84:level=disabled[a]`; // 0.84 linear = -1.5 dBFS ceiling
+  run(["-i", picture, "-i", mixWav, "-filter_complex", fc, ...encode, finalMp4]);
 }
 
 // ---- 6. verify: ffprobe fields and loudness ----
