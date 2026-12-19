@@ -216,7 +216,7 @@ const ass = [
 ].join("\n");
 writeFileSync(path.join(OUT, `${TAG}captions.ass`), ass);
 
-// ---- 5. audio: the voice (or a silent track when provisional), mixed with a quiet code-made pad ----
+// ---- 5. audio: the voice only (or a silent track when provisional); no music or pad (owner, 19 Dec) ----
 const name = `${TAG}handover-desk-${PROVISIONAL ? "provisional" : "final"}.mp4`;
 const finalMp4 = path.join(OUT, name);
 const encode = ["-map", "[vv]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30",
@@ -224,14 +224,10 @@ const encode = ["-map", "[vv]", "-map", "[a]", "-c:v", "libx264", "-preset", "me
 const burn = `[0:v]subtitles=${TAG}captions.ass[vv]`; // cwd is OUT, so the filter needs no path
 if (PROVISIONAL) {
   run(["-i", picture, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-filter_complex", `${burn};[1:a]anull[a]`, ...encode, finalMp4]);
-} else {
-  const pad = `aevalsrc=0.02*(sin(2*PI*220*t)+sin(2*PI*277.18*t)+sin(2*PI*329.63*t))*(0.6+0.4*sin(2*PI*0.1*t)):s=48000:d=${q(total)}:c=stereo`;
-  // Two-pass loudness: measure the mix, then apply the measured gain linearly (no dynamic squashing).
+} else {  // Two-pass loudness: measure the mix, then apply the measured gain linearly (no dynamic squashing).
   const mixWav = path.join(SEG, "mix.wav");
-  const mixFc = `[0:a]aresample=48000,pan=stereo|c0=c0|c1=c0,atrim=0:${q(total)},apad=whole_dur=${q(total)}[v];` +
-    `[1:a]afade=t=in:d=2,afade=t=out:st=${q(total - 3)}:d=3,volume=0.25[p];` +
-    `[v]acompressor=threshold=0.02:ratio=6:attack=5:release=120:makeup=4,alimiter=limit=0.84:attack=3:release=60:level=disabled[vc];[vc][p]amix=inputs=2:duration=first:normalize=0[a]`;
-  run(["-i", voiceFile, "-f", "lavfi", "-i", pad, "-filter_complex", mixFc, "-map", "[a]", "-c:a", "pcm_s24le", "-ar", "48000", mixWav]);
+  const mixFc = `[0:a]aresample=48000,pan=stereo|c0=c0|c1=c0,atrim=0:${q(total)},apad=whole_dur=${q(total)}[v];` +    `[v]acompressor=threshold=0.02:ratio=6:attack=5:release=120:makeup=4,alimiter=limit=0.84:attack=3:release=60:level=disabled[a]`;
+  run(["-i", voiceFile, "-filter_complex", mixFc, "-map", "[a]", "-c:a", "pcm_s24le", "-ar", "48000", mixWav]);
   const measureRun = spawnSync(FFMPEG, ["-hide_banner", "-i", mixWav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"], { encoding: "utf8" });
   const jm = measureRun.stderr.slice(measureRun.stderr.lastIndexOf("{"), measureRun.stderr.lastIndexOf("}") + 1);
   const m = JSON.parse(jm);
