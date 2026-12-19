@@ -25,3 +25,6 @@ demo/title-cards/CLAUDE.md
 
 # Voice recording (the narrator's own voice; never committed)
 demo/narration/voice.*
+# All narration audio (the narrator's own voice; never committed)
+demo/narration/*
+!demo/narration/.gitkeep
