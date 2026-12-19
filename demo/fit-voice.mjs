@@ -56,8 +56,20 @@ const beatT = (prefix) => {
 const srcFrom = (prefix, lead = -0.4) => { const b = beatT(prefix); return +(b.t - beats.pageStarts[b.page] + lead).toFixed(2); };
 const pageSrc = (page) => path.join(ROOT, beats.videos[page]);
 
+// Opening card (owner, 19 Dec): a still built from the end card's last frame with the live-URL line covered,
+// so the opening shows only the name, the tagline and the synthetic-data note while line 1 is read.
+function introStill() {
+  const out = path.join(TITLES, "intro-still.mp4");
+  if (!existsSync(out)) {
+    const png = path.join(TITLES, "intro-still.png");
+    run(["-sseof", "-0.5", "-i", path.join(TITLES, "endcard.mp4"), "-frames:v", "1", "-vf", "drawbox=x=0:y=596:w=1920:h=88:color=0xf9f1dc@1:t=fill", png]);
+    run(["-loop", "1", "-framerate", "30", "-i", png, "-t", "8", "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", out]);
+  }
+  return out;
+}
+
 const SCENES = [
-  { n: 1, id: "title", kind: "still", src: path.join(TITLES, "intro.mp4") },
+  { n: 1, id: "title", kind: "still", src: path.join(TITLES, "intro-still.mp4") }, // a still card (built by introStill below): one calm frame while line 1 is read (owner, 19 Dec)
   { n: 2, id: "first screen", kind: "video", src: pageSrc("client"), from: srcFrom("intro:", -0.3), to: srcFrom("step 1: read", -1.0) },
   { n: 3, id: "step 1 evidence", kind: "video", src: pageSrc("client"), from: srcFrom("step 1: read") },
   { n: 4, id: "step 2 drill fails", kind: "video", src: pageSrc("client"), from: srcFrom("step 2: drill") },
@@ -67,7 +79,7 @@ const SCENES = [
   { n: 8, id: "provider publishes", kind: "video", src: pageSrc("operator"), from: 0.5 },
   { n: 9, id: "step 6 drill passes on version 2", kind: "video", src: pageSrc("client"), from: srcFrom("step 6:") },
   { n: 10, id: "exception", kind: "video", src: pageSrc("client"), from: srcFrom("step 7:") },
-  { n: 11, id: "approval and receipt", kind: "video", src: pageSrc("client"), from: srcFrom("step 8:") },
+  { n: 11, id: "approval and receipt", kind: "video", src: pageSrc("client"), from: srcFrom("step 8:", 0.6) }, // dialog already open, receipt lands while the line names it
   { n: 12, id: "verify card (CLI output)", kind: "card" },
   { n: 13, id: "consent card (reused from scene 3)", kind: "video", src: pageSrc("client"), from: srcFrom("consent card visible: outgoing") },
   { n: 14, id: "end card", kind: "still", src: path.join(TITLES, "endcard.mp4") },
@@ -84,6 +96,8 @@ const probe = (f, entries) => spawnSync(FFPROBE, ["-v", "error", "-show_entries"
 const dur = (f) => +probe(f, "format=duration");
 const ts = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60; return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${sec.toFixed(3).padStart(6, "0")}`; };
 const assTs = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60; return `${h}:${String(m).padStart(2, "0")}:${sec.toFixed(2).padStart(5, "0")}`; };
+
+introStill(); // build the opening card now that run() exists
 
 // ---- 1. the speech segments (one per line) ----
 rmSync(SEG, { recursive: true, force: true });
@@ -118,8 +132,10 @@ if (!PROVISIONAL) {
   segs = LINES.map((l) => { const d = l.split(/\s+/).length / WORDS_PER_SEC + 0.3; const s = { s: cur, e: cur + d }; cur += d + TAIL; return s; });
 }
 
-// Scene boundaries: each scene runs from the middle of the pause before its line to the middle of the pause after it.
-const B = [0, ...segs.slice(1).map((x, i) => (segs[i].e + x.s) / 2), segs[13].e + TAIL];
+// Scene boundaries (owner, 19 Dec): each scene starts just before its line begins (LEAD) and stays on screen
+// through the pause after the line, so the picture never changes ahead of the words.
+const LEAD = 0.2;
+const B = [0, ...segs.slice(1).map((x) => Math.max(0, x.s - LEAD)), segs[13].e + TAIL];
 const frames = B.map((b) => Math.round(b * FPS));
 const slots = SCENES.map((_, k) => (frames[k + 1] - frames[k]) / FPS);
 const total = frames[14] / FPS;
