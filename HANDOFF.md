@@ -50,7 +50,7 @@ All data is synthetic and labelled. Every cross-origin contact asks for consent 
    - Licence: MIT added 21 Dec (runtime stays Apache 2.0, THIRD_PARTY_NOTICES.md). Age 18+ and not an employee: owner confirmed 21 Dec.
    - Use keywords in the form (judges search entries); highlight the security approach (consent cards, private terms in the browser, key straight to the provider, signed receipts).
 6. **Freeze: DONE 21 Dec.** `gate1-fixtures` is in `.vercelignore` (prod returns 404); run gate1 against a local client for the failure cases. Before judging week, still run (gate1 then serves them locally), run the Stage 1 checker and the suites once more, `npm run demo:reset`.
-7. **Judging week, 11-18 Jan.** Keep all three sites live until at least 18 Jan. Judges' checker runs write to the demo store: run `npm run demo:reset` daily.
+7. **Judging 11-18 Jan; keep live until at least 25 Jan 2027** (office hour item 9: "one week after judging ends", possibly longer for winners). Judges' checker runs write to the demo store: run `npm run demo:reset` daily while judging runs.
 
 ## 5. Key decisions and why
 
