@@ -21,7 +21,7 @@ All data is synthetic and labelled. Every cross-origin contact asks for consent 
 | Incoming provider | https://handover-incoming-provider.vercel.app/ | `handover-incoming-provider` |
 
 - Vercel team scope: **`sussy3`** (Hobby). Deployed with the Vercel CLI (projects are **not** Git-connected; pushing does not deploy).
-- Current production (21 Dec): client `handover-client-desk-92ej4419d` (commit 6a1ddb6, gate1 test pages excluded; previous a19xumi0h); outgoing `handover-outgoing-provider-9i9uoy6tq` and incoming `handover-incoming-provider-m24bkacka` (commit da03689). `master` (f14c9c7) = production code + demo tooling.
+- Current production (21 Dec): client `handover-client-desk-92ej4419d` (commit 6a1ddb6, gate1 test pages excluded; previous a19xumi0h); outgoing `handover-outgoing-provider-fyi43f942` (21 Dec, gate2 fixture excluded; previous 9i9uoy6tq) and incoming `handover-incoming-provider-m24bkacka` (commit da03689). `master` (f14c9c7) = production code + demo tooling.
 - Storage: a private **Vercel Blob** store holds the outgoing provider's correction requests (demo state). The incoming provider is stateless. The client desk keeps each visitor's case in `localStorage`.
 - Secrets live only in Vercel env vars: `CLIENT_SIGNING_KEY` (client desk, signs approvals in `api/sign-approval.js`), the Blob store credentials (outgoing), provider signing keys. Never print or commit them.
 - Repo: https://github.com/PRushi00/handover-desk, **PUBLIC** since 21 Dec (MIT).
