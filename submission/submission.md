@@ -138,10 +138,10 @@ Other screenshots of each step are in demo/screenshots/1920 and 390 in the repos
 See submission/architecture.svg (three origins, hub-and-spoke calls, synthetic demo data).
 
 ## Licence
-[USER: choose a licence. MIT is proposed. The repository licence is not required for judging.]
+MIT (LICENSE in the repo root). The vendored nsDeploy runtime under sites/*/runtime stays Apache 2.0 (see THIRD_PARTY_NOTICES.md).
 
 ## Employee checkbox
-[USER: answer truthfully. The form asks "Employee of Cognizant/Mozilla/AWS" with no "No" option (CLR-007). Do not guess.]
+Not an employee of Cognizant, Mozilla or AWS (owner confirmed 21 Dec 2026): leave the box unticked.
 
 ## Video link placeholder
 https://youtu.be/uYBiDMuaCl8
