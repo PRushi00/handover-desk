@@ -19,7 +19,7 @@ Independent agents. Verifiable evidence. Accountable handovers.
 No login is needed to try any of the three sites.
 
 ## Video
-[YOUTUBE LINK: add after the user uploads the public video, under 2:00]
+https://youtu.be/uYBiDMuaCl8 (public, 1:45, the entrant's own voice, no music)
 
 ## Description (short)
 A service changed hands. Was the runbook ever tested?
@@ -144,4 +144,4 @@ See submission/architecture.svg (three origins, hub-and-spoke calls, synthetic d
 [USER: answer truthfully. The form asks "Employee of Cognizant/Mozilla/AWS" with no "No" option (CLR-007). Do not guess.]
 
 ## Video link placeholder
-[YOUTUBE LINK]
+https://youtu.be/uYBiDMuaCl8

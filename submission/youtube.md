@@ -1,6 +1,6 @@
 # YouTube upload: Handover Desk demo
 
-Approved by the owner on 19 Dec 2026. Video file: `demo/out/final/handover-desk-final.mp4` (1:45, 1080p, the owner's own voice, no music). Captions: `demo/out/final/captions.srt`.
+Approved by the owner on 19 Dec 2026. **Published (public) 19 Dec 2026: https://youtu.be/uYBiDMuaCl8**. Settings checked 21 Dec: public, not made for kids, no age restriction, AI use "No", video language English (automatic English captions live). Video file: `demo/out/final/handover-desk-final.mp4` (1:45, 1080p, the owner's own voice, no music). Captions: `demo/out/final/captions.srt`.
 
 ## Settings
 

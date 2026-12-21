@@ -41,7 +41,7 @@ All data is synthetic and labelled. Every cross-origin contact asks for consent 
 
 1. **Narration (owner).** Read `demo/narration-script.md` (14 lines, 182 words, about 1:40 with 2-second pauses) and save it as `demo/narration/voice.m4a` (or .mp3/.wav). The voice file is gitignored on purpose; see Gotchas for getting it into a cloud session.
 2. **Final video.** Once `voice.*` exists: re-record raw footage if `demo/out/raw/` is missing (`node demo/record.mjs`, headless, on production), then `node demo/fit-voice.mjs` renders `demo/out/final/handover-desk-final.mp4` (< 2:00, captions, voice at -14 LUFS). Review it, then run 3 critique rounds before upload. Rules: under 2:00, the owner's own voice, no third-party music, label any sped-up screen "sped up".
-3. **YouTube upload (owner's yes required).** Public or unlisted; put the link in the submission.
+3. **YouTube upload: DONE.** Public at https://youtu.be/uYBiDMuaCl8 (published 19 Dec; link already in submission/submission.md).
 4. **Refresh deck and README images** with the new screenshots (`demo/screenshots/`, regenerate with `node demo/screenshots.mjs`).
 5. **Devpost form.** Read the form with the owner (opening it may create a draft). Pre-fill only with the owner's yes; **the owner presses Submit**. Owner-only answers:
    - Legal adult age (office hour FAQ 17 Dec: entrants must be of legal adult age in their country, otherwise a parent/guardian enters).
