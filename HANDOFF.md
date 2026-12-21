@@ -21,7 +21,7 @@ All data is synthetic and labelled. Every cross-origin contact asks for consent 
 | Incoming provider | https://handover-incoming-provider.vercel.app/ | `handover-incoming-provider` |
 
 - Vercel team scope: **`sussy3`** (Hobby). Deployed with the Vercel CLI (projects are **not** Git-connected; pushing does not deploy).
-- Current production (21 Dec): client `handover-client-desk-92ej4419d` (commit 6a1ddb6, gate1 test pages excluded; previous a19xumi0h); outgoing `handover-outgoing-provider-fyi43f942` (21 Dec, gate2 fixture excluded; previous 9i9uoy6tq) and incoming `handover-incoming-provider-m24bkacka` (commit da03689). `master` (f14c9c7) = production code + demo tooling.
+- Current production (21 Dec): client `handover-client-desk-92ej4419d` (commit 6a1ddb6, gate1 test pages excluded; previous a19xumi0h); outgoing `handover-outgoing-provider-6oakkvs9a` (21 Dec, daily reset cron; previous fyi43f942) and incoming `handover-incoming-provider-m24bkacka` (commit da03689). `master` (f14c9c7) = production code + demo tooling.
 - Storage: a private **Vercel Blob** store holds the outgoing provider's correction requests (demo state). The incoming provider is stateless. The client desk keeps each visitor's case in `localStorage`.
 - Secrets live only in Vercel env vars: `CLIENT_SIGNING_KEY` (client desk, signs approvals in `api/sign-approval.js`), the Blob store credentials (outgoing), provider signing keys. Never print or commit them.
 - Repo: https://github.com/PRushi00/handover-desk, **PUBLIC** since 21 Dec (MIT).
@@ -50,7 +50,7 @@ All data is synthetic and labelled. Every cross-origin contact asks for consent 
    - Licence: MIT added 21 Dec (runtime stays Apache 2.0, THIRD_PARTY_NOTICES.md). Age 18+ and not an employee: owner confirmed 21 Dec.
    - Use keywords in the form (judges search entries); highlight the security approach (consent cards, private terms in the browser, key straight to the provider, signed receipts).
 6. **Freeze: DONE 21 Dec.** `gate1-fixtures` is in `.vercelignore` (prod returns 404); run gate1 against a local client for the failure cases. Before judging week, still run (gate1 then serves them locally), run the Stage 1 checker and the suites once more, `npm run demo:reset`.
-7. **Judging 11-18 Jan; keep live until at least 25 Jan 2027.** Daily reset: `npm run demo:daily` (pulls a fresh Vercel token, then resets; Google Calendar reminder 09:00 IST, 11-25 Jan). (office hour item 9: "one week after judging ends", possibly longer for winners). Judges' checker runs write to the demo store: run `npm run demo:reset` daily while judging runs.
+7. **Judging 11-18 Jan; keep live until at least 25 Jan 2027.** Daily reset is AUTOMATIC: Vercel Cron calls `/api/demo-reset` on the outgoing provider at 03:30 UTC (09:00 IST), guarded by the `CRON_SECRET` env var (production, sensitive). Manual fallback: `npm run demo:daily`. Check runs in the Vercel dashboard (project handover-outgoing-provider, Settings, Cron Jobs; or its logs). (office hour item 9: "one week after judging ends", possibly longer for winners). Judges' checker runs write to the demo store: run `npm run demo:reset` daily while judging runs.
 
 ## 5. Key decisions and why
 
