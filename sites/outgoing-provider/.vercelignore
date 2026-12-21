@@ -1,3 +1,4 @@
 .env*
 .vercel
 node_modules
+gate2-fixtures
