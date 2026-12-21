@@ -117,7 +117,7 @@ test("execute: order and backup rules are enforced by the drill itself", () => {
   const src = { start: 0, end: 1, quote: "x" };
   assert.equal(execute([{ op: "RESTORE_SNAPSHOT", args: {}, source: src }]).failure.reason, "no_backup_selected");
   assert.equal(execute([{ op: "SELECT_BACKUP", args: { backupId: "BK-1" }, source: src }]).failure.reason, "no_backup_selected");
-  const order = execute([{ op: "SELECT_BACKUP", args: { backupId: "BK-2026-11-30-NIGHTLY" }, source: src }, { op: "RESTORE_SNAPSHOT", args: {}, source: src }]);
+  const order = execute([{ op: "SELECT_BACKUP", args: { backupId: "BK-LATEST" }, source: src }, { op: "RESTORE_SNAPSHOT", args: {}, source: src }]);
   assert.equal(order.failure.reason, "step_order");
   assert.equal(execute([{ op: "APPLY_TX_LOG", args: {}, source: src }]).failure.reason, "step_order");
   assert.equal(execute([], Date.now() - DRILL_LIMITS.timeoutMs - 1).result, "pass");

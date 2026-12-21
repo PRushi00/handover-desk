@@ -13,9 +13,9 @@ import { DatabaseSync } from "node:sqlite";
 import { DRILL_ENVIRONMENT, DRILL_LIMITS, KEY_IDS, canonicalJson, checkDrillPlan, compileDrillPlan, normaliseText, sha256Hex, signPayload, verifyPayload } from "./handover-contract.js";
 import { OUTGOING_PINS } from "./pinned-keys.js";
 
-// The synthetic test database: backup BK-2026-11-30-NIGHTLY holds a snapshot of accounts 101
+// The synthetic test database: backup BK-LATEST holds a snapshot of accounts 101
 // and 102; account 103 was written after the snapshot and exists only in the transaction log.
-const BACKUP_ID = "BK-2026-11-30-NIGHTLY";
+const BACKUP_ID = "BK-LATEST";
 const SNAPSHOT = [[101, 2500], [102, 1800]];
 const TX_LOG = [[1, 103, 950]];
 const CHECKSUM = SNAPSHOT.map(([id, balance]) => `${id}:${balance}`).join(",");

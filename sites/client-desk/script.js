@@ -311,7 +311,9 @@ function runExceptionDialog(id) {
   const status = EXCEPTION_STATUS_FOR[id] ?? "Unverified";
   return confirmDialog({
     title: `Accept ${dc(item.code)} as a named exception?`,
-    body: `This non-critical item stays at Claim. It is accepted with your reason, marked "${status}" and listed on the receipt. This cannot be undone once the handover is approved.`,
+    body: status === "Refused"
+      ? `The outgoing provider refused to supply this non-critical item, so it stays at Claim. Accepting it records a named exception on the receipt, with your reason and the status "Refused" (the provider's refusal). This cannot be undone once the handover is approved.`
+      : `This non-critical item stays at Claim. Accepting it records a named exception on the receipt, with your reason and the status "${status}". This cannot be undone once the handover is approved.`,
     confirmLabel: "Accept exception",
     reason: true,
   }).then(async ({ ok, reason }) => {
@@ -573,7 +575,8 @@ function renderSteps() {
         el("p", { text: keyless.active
           ? "Keyless mode: a recorded reply stands in for the incoming provider's assistant and names the evidence it needs. The bank cross-checks it against the signed copy. A mismatch is refused and nothing is routed."
           : "The incoming provider's assistant explains the failure and names the evidence it needs. The bank checks that request against the signed copy; a mismatch is refused and nothing is routed." }),
-        d1?.evidenceRequest ? el("p", { text: `Signed request: ${d1.evidenceRequest.need}` }) : null,
+        checked && d1?.failure ? el("p", { text: `Diagnosis, from the signed drill result: ${d1.failure.detail}` }) : null,
+        d1?.evidenceRequest ? el("p", { text: `So it asks the outgoing provider for: ${d1.evidenceRequest.need}. That is the missing step that brings record 103 back.` }) : null,
         // The recorded output is labelled where it is shown (BUG-005).
         checked && d1.incomingRequestMode === "recorded"
           ? el("p", { class: "recorded-output" }, el("strong", { text: "Recorded reply from the incoming assistant (keyless, no model call): " }), RECORDED_INCOMING_REPLY.need)
@@ -586,7 +589,7 @@ function renderSteps() {
     },
     {
       title: "The outgoing provider finds the incident 2026/041 passage",
-      done: passages.length > 0,
+      done: passages.length > 0 && (Boolean(correction) || Boolean(v2)),
       body: [
         el("p", { text: INCIDENT_NOTE }),
         el("button", { class: "button", type: "button", "data-key": "passage", disabled: busy !== "" || assistant === "loading" || !checked, onclick: findPassage, text: "Route the need to the outgoing provider" }),
@@ -600,9 +603,11 @@ function renderSteps() {
       done: Boolean(v2),
       status: v2 ? `Version 2 read (${short(v2.hash)})` : null,
       body: [
-        el("p", { text: "The outgoing operator publishes the corrected runbook on its own site. The bank reads the published version with its request reference." }),
-        el("p", { text: "The outgoing provider publishes the correction on its own page:" }),
-        el("p", null, el("a", { class: "touch-link", href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${String(desk.state.outgoing.name).replace(/\s*\(fictional\)\s*$/i, "")} page (opens in a new tab)` })),
+        el("p", { text: "Only the outgoing provider can publish its own runbook, on its own site. In this demo you play its operator:" }),
+        el("ol", { class: "how-to" },
+          el("li", null, "Open ", el("a", { class: "touch-link", href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${String(desk.state.outgoing.name).replace(/\s*\(fictional\)\s*$/i, "")}'s page (new tab)` }), "."),
+          el("li", { text: `Under "Corrective requests from clients", find ${reference ? shownRef(reference) : "your request"}, press "Publish version 2" and confirm.` }),
+          el("li", { text: "Come back here and press \"Read the published version 2\". The reference below is already filled in." })),
         el("label", { class: "inline-field" }, "Request reference",
           el("input", { id: "reference", name: "reference", value: shownRef(reference), placeholder: "Copy it from the outgoing provider", autocomplete: "off", maxlength: 10 })),
         el("button", { class: "button", type: "button", "data-key": "published", disabled: busy !== "" || assistant === "loading", onclick: () => readPublished(), text: "Read the published version 2" }),
@@ -625,6 +630,7 @@ function renderSteps() {
         el("p", { text: "Code checks every reading: the quote word for word, the date, the owner, the client's own limit and the incoming test bound to the same hash. The bank approves only when all six items pass." }),
         el("button", { class: "button", type: "button", "data-key": "check", disabled: busy !== "" || assistant === "loading" || approved, onclick: checkReadings, text: "Check the readings (recorded, no key used)" }),
         el("button", { class: "button primary", type: "button", "data-key": "approve", disabled: busy !== "" || approved || !desk.summary().readiness.ready, onclick: approve, text: "Approve the versioned handover" }),
+        approveHint(approved),
       ],
     },
   ];
@@ -638,6 +644,17 @@ function renderSteps() {
         el("span", { class: "step-state", text: step.status ?? (step.done ? "Done" : current ? "Next" : "Waiting") })),
       el("div", { class: "step-body" }, step.body));
   }));
+}
+
+/** Why Approve is still grey, and what unlocks it (shown beside the button). */
+function approveHint(approved) {
+  if (approved || desk.summary().readiness.ready) return null;
+  const { blocking } = readiness(desk.state.results);
+  if (!Object.keys(desk.state.results).length) return el("p", { class: "muted approve-hint", text: "Approve unlocks after \"Check the readings\" shows every item passing." });
+  const canExcept = ITEMS.filter((item) => desk.state.results[item.id]?.needsException && !item.critical);
+  return el("p", { class: "muted approve-hint" },
+    `Approve is locked. Still blocking: ${blockingText(blocking)}.`,
+    canExcept.length ? el("span", null, ` ${canExcept.map((item) => dc(item.code)).join(", ")} can be accepted as a named exception in `, el("a", { href: "#checklist", text: "the checklist below" }), ".") : null);
 }
 
 function renderPassages() {
@@ -726,8 +743,25 @@ function renderDiff() {
       el("caption", { class: "sr-only", text: "Runbook R07 version 1 against version 2" }),
       el("thead", null, el("tr", null, el("th", { scope: "col", text: "" }), el("th", { scope: "col", text: "Version 1" }), el("th", { scope: "col", text: "Version 2" }))),
       el("tbody", null, ...rows.map(([label, a, b]) => el("tr", null, el("th", { scope: "row", text: label }), el("td", { text: a }), el("td", { text: b })))))),
+    changedLines(v1.document, v2.document),
     el("p", { class: "muted", text: INCIDENT_NOTE }),
   );
+}
+
+/** The runbook steps that differ between two signed versions (step numbers ignored). */
+function changedLines(oldDoc, newDoc) {
+  const steps = (doc) => String(doc).split("Steps:")[1]?.trim().split(/\s(?=\d{1,2}\. )/) ?? [];
+  const bare = (line) => line.replace(/^\d{1,2}\.\s*/, "");
+  const before = new Set(steps(oldDoc).map(bare));
+  const after = new Set(steps(newDoc).map(bare));
+  const added = steps(newDoc).filter((line) => !before.has(bare(line)));
+  const removed = steps(oldDoc).filter((line) => !after.has(bare(line)));
+  return el("div", { class: "changed-lines" },
+    el("h3", { text: "What changed in the runbook" }),
+    el("p", { class: "muted", text: "Steps in version 2 that are not in version 1:" }),
+    el("ul", { class: "added" }, ...added.map((line) => el("li", null, el("ins", { text: line })))),
+    removed.length ? el("p", { class: "muted", text: "Replaced from version 1:" }) : null,
+    removed.length ? el("ul", { class: "removed" }, ...removed.map((line) => el("li", null, el("del", { text: line })))) : null);
 }
 
 function renderReceipt() {

@@ -26,19 +26,33 @@ function storage() {
   }
 }
 
+// The runtime's BYOK storage keys (runtime/byok.js), read only to choose the default.
+function hasSavedKey() {
+  try {
+    const profiles = JSON.parse(globalThis.localStorage?.getItem("nsweb-byok-profiles-v1") || "null")?.profiles ?? [];
+    return profiles.some((p) => p?.key) || Boolean(globalThis.sessionStorage?.getItem("nsweb-byok-tab-key")) || Boolean(globalThis.localStorage?.getItem("nsweb-byok-key"));
+  } catch {
+    return false;
+  }
+}
+
 export const keyless = {
   label: KEYLESS_LABEL,
 
-  /** True while the page runs in keyless mode (kept across reloads in this browser). */
+  /**
+   * True while the page runs in keyless mode (kept across reloads in this browser). Default:
+   * on for a visitor with no saved AI key, so the steps work without setup; off once they set it off.
+   */
   get active() {
-    return storage()?.getItem(MODE_KEY) === "on";
+    const mode = storage()?.getItem(MODE_KEY);
+    return mode ? mode === "on" : !hasSavedKey();
   },
   on() {
     storage()?.setItem(MODE_KEY, "on");
     return { ok: true, active: true, label: KEYLESS_LABEL };
   },
   off() {
-    storage()?.removeItem(MODE_KEY);
+    storage()?.setItem(MODE_KEY, "off");
     return { ok: true, active: false };
   },
 

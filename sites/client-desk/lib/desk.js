@@ -344,7 +344,7 @@ export class Desk {
       steps: compileDrillPlan(served.document),
     };
     const origin = this.state.incoming.origin;
-    if (!(await this.ask(origin, this.state.incoming.name, `Run the incoming provider's recovery drill on R-07 v${served.version}, then let its assistant explain the result. Sends only the outgoing provider's signed runbook text, no client data.`))) {
+    if (!(await this.ask(origin, this.state.incoming.name, `Run the recovery drill on R07 version ${served.version}, then explain the result. Sends only the outgoing provider's signed runbook, no client data.`))) {
       return refuse("The visitor declined contact with the incoming provider. No drill ran.", "consent");
     }
     let answer;

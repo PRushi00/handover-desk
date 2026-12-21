@@ -392,3 +392,13 @@ code { font-size: max(0.85em, 0.875rem); }
 /* Mobile and tablet: the first screen stacks from the top, so nothing re-centres when the register fills (Lighthouse CLS 0.327 on mobile, 18 Dec). */
 @media (max-width: 61.99rem) { .intro { min-height: 0; align-items: start; } }
 .case-note { margin: calc(-1 * var(--s3)) 0 0; }
+
+/* Review fixes 21 Dec 2026: step 5 how-to, Approve hint, what changed between versions. */
+.how-to { margin: 0 0 var(--s3); padding-left: 1.25rem; max-width: var(--measure); }
+.how-to li { margin-bottom: var(--s1); }
+.approve-hint { margin-top: var(--s2); }
+.changed-lines { margin-top: var(--s4); }
+.changed-lines h3 { font-family: var(--font-serif); font-size: 1.125rem; font-weight: 500; margin: 0 0 var(--s2); }
+.changed-lines ul { margin: 0 0 var(--s3); padding-left: 1.25rem; max-width: var(--measure); }
+.changed-lines ins { text-decoration: none; background: var(--verified-bg); color: var(--verified-ink); padding: 0 0.15em; }
+.changed-lines del { color: var(--muted); }
