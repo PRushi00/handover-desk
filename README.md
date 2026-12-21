@@ -6,7 +6,7 @@ A service changed hands. Was the runbook ever tested?
 
 Handover Desk is a three-origin agentic website for one IT service transition. A client moves a service from an outgoing provider to an incoming provider. The client's desk reads the outgoing provider's evidence after consent. The incoming provider runs its own recovery drill on each runbook version. When the drill fails on version 1 and passes on version 2, the client can accept a versioned handover and receive a signed receipt that names the exact versions.
 
-Everything is synthetic demo data. The client (Northgate Savings Bank), the outgoing provider (Ridgeline IT Services) and the incoming provider (Keystone Managed Ops) are fictional.
+The restore procedure in runbook R07 is real: its steps are adapted from GitLab's public runbook "PostgreSQL Backups: WAL-G" (https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md, MIT licence, Copyright GitLab, Inc.), the procedure GitLab documents for restoring its own databases: restore the base backup, then replay the transaction log (WAL). The organisations are fictional: the client (Northgate Savings Bank), the outgoing provider (Ridgeline IT Services) and the incoming provider (Keystone Managed Ops). Their own records (test dates, incident and access records) and the account rows the drill restores are made up, because a real bank's handover records are confidential.
 
 It is an evidence check, not an audit. It is not a compliance statement.
 
@@ -95,7 +95,7 @@ Keys are Ed25519 through WebCrypto. They are demo trust anchors, labelled as suc
 - An evidence check, not an audit. Not a compliance statement. Not a production-safety certificate.
 - The drill is a controlled recovery drill on a disposable test database, not a production recovery. It runs for R-07 only. R-03 and R-11 use labelled, stored simulated test runs.
 - The receipt's signatures show who signed, not that the signer is trustworthy. Keys are demo trust anchors.
-- All providers, clients and data are fictional and synthetic.
+- The organisations and their own records are fictional; the R07 restore procedure is adapted from GitLab's real public runbook (MIT).
 - Not tested: a real-key own-key (BYOK) run, Safari and WebKit, a real screen reader, and a real key on the public site. The publish confirm in the outgoing provider's operator page is a native browser dialog, and it is not shown in the demo video.
 - AI features are tested only with a dev-only mock router. Which model works well is not measured.
 - Does not handle stressed or insolvency exits.

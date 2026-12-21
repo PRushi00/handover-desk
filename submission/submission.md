@@ -28,7 +28,7 @@ Handover Desk makes an IT service handover checkable before the client accepts i
 
 Three independent sites, each on its own origin, do the work. The bank's private terms (cutover date, exit terms, access log) stay in the bank's browser and never go into a request, a prompt or a peer call. The AI reads provider text into structured fields. Code checks every quote verbatim, and code decides what passes. A person gives the final approval.
 
-Everything is synthetic demo data. The three organisations are fictional.
+The restore procedure in runbook R07 is real: its steps are adapted from GitLab's public runbook "PostgreSQL Backups: WAL-G" (https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md, MIT licence, Copyright GitLab, Inc.), the procedure GitLab documents for restoring its own databases: restore the base backup, then replay the transaction log (WAL). The three organisations and their own records are fictional, because a real bank's handover records are confidential.
 
 ## Description (long)
 
@@ -83,7 +83,7 @@ Anyone can check the receipt offline with `node tools/verify-receipt.mjs receipt
 - An evidence check, not an audit. Not a compliance statement. Not a production-safety certificate.
 - The drill is a controlled recovery drill on a disposable test database, not a production recovery. It runs for R07 only. R03 and R11 keep labelled, stored simulated test runs.
 - The receipt's signatures show who signed. The keys are demo trust anchors.
-- All providers, clients and data are fictional and synthetic.
+- The organisations and their own records are fictional; the R07 restore procedure is adapted from GitLab's real public runbook (MIT).
 - Not yet tested: Safari and WebKit; a real screen reader. The publish confirm in the outgoing provider's operator page is a native browser dialog and is not shown in the demo video.
 - The own-key path was tested once (17 Dec, a free OpenRouter model, z-ai/glm-5.3:free). No model has been measured for quality.
 - Does not handle stressed or insolvency exits.
@@ -142,7 +142,7 @@ Repository setup and limits: see README.md.
 Other screenshots of each step are in demo/screenshots/1920 and 390 in the repository.
 
 ## Architecture
-See submission/architecture.svg (three origins, hub-and-spoke calls, synthetic demo data).
+See submission/architecture.svg (three origins, hub-and-spoke calls).
 
 ## Licence
 MIT (LICENSE in the repo root). The vendored nsDeploy runtime under sites/*/runtime stays Apache 2.0 (see THIRD_PARTY_NOTICES.md).
