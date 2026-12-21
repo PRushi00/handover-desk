@@ -212,7 +212,7 @@ code { font-size: max(0.85em, 0.875rem); }
 /* Runbook reservation at 412 px and below, remeasured on the deployed page 18 Dec. */
 @media (max-width: 412px) { #runbook { min-height: 42.875rem; } }
 
-/* Runbook space reserved before it loads (no layout shift), re-measured 22 Dec 2026 after the R-07
+/* Runbook space reserved before it loads (no layout shift), re-measured 21 Dec 2026 after the R-07
    steps were adapted from GitLab's public runbook (longer text). Each value is the loaded height at
    the narrowest width of its range; Lighthouse widths 1350 and 412. */
 #runbook { min-height: 28.625rem; }
