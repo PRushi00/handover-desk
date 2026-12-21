@@ -62,6 +62,14 @@ Anyone can check the receipt offline with `node tools/verify-receipt.mjs receipt
 - **Keys.** Each origin signs server-side with Ed25519 through WebCrypto. Private keys are in Vercel environment variables, never in browser code. The approver's own key is generated in that browser and signs only that browser's approval. The public keys are published at /.well-known/handover-keys.json. All keys are demo trust anchors.
 - **Injection tested.** An injected-runbook fixture is tested. Model output cannot set a Verified status, change a rule or trigger a tool.
 
+### How it follows the open agentic web specifications
+- **Three agentified websites, three origins.** Each site serves its own `/agent-manifest.json` with one agent network (HOCON plus its JSON form), a front-man agent, an LLM router and a peer policy, and runs the toolkit's nsDeploy runtime unchanged.
+- **Closed peer policy.** The client desk lists only the two provider origins in `allowed_peers`; the providers allow no peers, so they never call each other or anyone else.
+- **Consent before any partner contact.** Every cross-site call shows a consent card first (Allow once, Always allow, or Deny).
+- **Bring your own key.** The visitor's AI key stays in their browser and goes only to the model router they choose, never to our servers. Keyless mode works without one and is labelled "recorded".
+- **Checked with the official tool.** The toolkit's Stage 1 checker (`conformance/check_site.mjs`) reports PASS, with no failures or warnings, on all three live URLs (re-run 21 Dec 2026). It skips the real model request when no key is set.
+- `agent-mcp.json` is published on each site and says honestly that a public MCP facade is not available, because these are static bundles.
+
 ### Measured results (automated, on the deployed origins unless stated)
 - Seven interoperability behaviours (Gate 1): 7 of 7 pass.
 - Call-graph steps 1 to 8, injection, tampering and privacy (Gate 2): 11 of 11 pass. Privacy test: 200 requests, 0 leaks.
