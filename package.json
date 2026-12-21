@@ -13,7 +13,8 @@
     "test": "node --test \"tests/*.test.mjs\"",
     "check": "node tools/check-site.mjs && node tools/demo-check.mjs && npm test",
     "sync:contract": "node tools/sync-contract.mjs",
-    "serve:incoming": "node tools/dev-router.mjs sites/incoming-provider --port 8082 --open-as localhost"
+    "serve:incoming": "node tools/dev-router.mjs sites/incoming-provider --port 8082 --open-as localhost",
+    "demo:daily": "vercel env pull .env.local --yes --scope sussy3 --cwd sites/outgoing-provider && npm run demo:reset"
   },
   "devDependencies": {
     "playwright": "^1.66.0"
