@@ -39,3 +39,26 @@ test("bad input is 400 with the field named", async () => {
     assert.equal(res.body.field, field);
   }
 });
+
+test("demo reset endpoint: only the cron secret opens it, and it resets to no requests", async () => {
+  const { default: handler, authorised } = await import("../sites/outgoing-provider/api/demo-reset.js");
+  assert.equal(authorised("Bearer s3cret", ""), false, "off when CRON_SECRET is unset");
+  assert.equal(authorised("Bearer wrong", "s3cret"), false);
+  assert.equal(authorised(undefined, "s3cret"), false);
+  assert.equal(authorised("Bearer s3cret", "s3cret"), true);
+  const call = async (headers) => {
+    const out = {};
+    await handler({ method: "GET", headers }, { status(code) { out.code = code; return this; }, json(body) { out.body = body; } });
+    return out;
+  };
+  const saved = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = "s3cret";
+  try {
+    assert.equal((await call({ authorization: "Bearer nope" })).code, 401);
+    const ok = await call({ authorization: "Bearer s3cret" });
+    assert.equal(ok.code, 200);
+    assert.equal(ok.body.requestsAfter, 0);
+  } finally {
+    if (saved === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = saved;
+  }
+});
