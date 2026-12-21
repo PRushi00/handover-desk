@@ -1,7 +1,9 @@
 // The outgoing provider's evidence set: 3 runbooks and 3 records, each versioned.
 // Browser-safe: no Node-only imports. The write window and the client desk can load it.
 //
-// Synthetic demo data (organiser rule C23). The bank and both providers are fictional.
+// The bank and both providers are fictional (organiser rule C23). The R-07 restore steps are
+// adapted from GitLab's real public runbook "PostgreSQL Backups: WAL-G"
+// (https://gitlab.com/gitlab-com/runbooks, docs/patroni/postgresql-backups-wale-walg.md, MIT licence).
 //
 // Hash rule (the receipt and the client's integrity check depend on it):
 //   hash = lowercase hex SHA-256 of canonicalJson(versionObject), UTF-8 encoded.
@@ -28,7 +30,7 @@ export const EVIDENCE = [
       {
         version: 1,
         publishedOn: "2025-10-02",
-        document: "Backup restore runbook (R-07), version 1, published 2025-10-02. Owner: Outgoing service lead (demo). Last tested: 2025-10-14. Restore tested on the staging copy; a full restore takes about 4 hours. Steps: 1. Stop the nightly batch jobs. 2. Select the verified backup set BK-2026-11-30-NIGHTLY. 3. Verify the backup checksum before any restore. 4. Restore the database snapshot to the target environment. 5. Recovery completion: confirm all 3 account records are present, then restart the batch jobs.",
+        document: "Backup restore runbook (R-07), version 1, published 2025-10-02. Owner: Outgoing service lead (demo). Last tested: 2025-10-14. Restore tested on the staging copy; a full restore takes about 4 hours. The steps are adapted from GitLab's public runbook 'PostgreSQL Backups: WAL-G' (gitlab.com/gitlab-com/runbooks, MIT licence, Copyright GitLab, Inc.). Steps: 1. Stop the nightly batch jobs and put the target node into standby with the postgresql-standby Chef recipe. 2. List the full backups with wal-g backup-list and select the base backup BK-2026-11-30-NIGHTLY. 3. Verify the integrity of that base backup in the wal-g backup-push log before any restore. 4. Restore the base backup snapshot into the PostgreSQL data directory with wal-g backup-fetch. 5. Recovery completion: start PostgreSQL, confirm all 3 account records are present, then restart the batch jobs.",
         items: [{
           id: "backup-restore",
           title: "Backup restore runbook",
@@ -40,7 +42,7 @@ export const EVIDENCE = [
       {
         version: 2,
         publishedOn: "2026-12-10",
-        document: "Backup restore runbook (R-07), version 2, published 2026-12-10. Owner: Outgoing service lead (demo). Last tested: 2026-11-20. Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes. Steps: 1. Stop the nightly batch jobs. 2. Select the verified backup set BK-2026-11-30-NIGHTLY. 3. Verify the backup checksum before any restore. 4. Restore the database snapshot to the target environment. 5. Replay the transaction log (WAL) from the archive up to the failure point, as found in incident INC-2026-041. 6. Recovery completion: confirm all 3 account records are present within 4 hours of the start of step 4, then restart the batch jobs.",
+        document: "Backup restore runbook (R-07), version 2, published 2026-12-10. Owner: Outgoing service lead (demo). Last tested: 2026-11-20. Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes. The steps are adapted from GitLab's public runbook 'PostgreSQL Backups: WAL-G' (gitlab.com/gitlab-com/runbooks, MIT licence, Copyright GitLab, Inc.). Steps: 1. Stop the nightly batch jobs and put the target node into standby with the postgresql-standby Chef recipe. 2. List the full backups with wal-g backup-list and select the base backup BK-2026-11-30-NIGHTLY. 3. Verify the integrity of that base backup in the wal-g backup-push log before any restore. 4. Restore the base backup snapshot into the PostgreSQL data directory with wal-g backup-fetch. 5. Set restore_command to wal-g wal-fetch so that PostgreSQL will replay the transaction log (WAL) from the archive up to the failure point, as found in incident INC-2026-041. 6. Recovery completion: start PostgreSQL, confirm all 3 account records are present within 4 hours of the start of step 4, then restart the batch jobs.",
         items: [{
           id: "backup-restore",
           title: "Backup restore runbook",

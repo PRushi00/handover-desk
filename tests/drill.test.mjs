@@ -62,7 +62,7 @@ test("authorisation: unsigned, tampered or unpinned manifests are 403", async ()
 
 test("409: a document or hash that differs from the signed manifest", async () => {
   const doc = await plan(1);
-  doc.document = doc.document.replace("Restore the database snapshot", "Restore the database snapshot and replay the transaction log");
+  doc.document = doc.document.replace("Restore the base backup snapshot", "Restore the base backup snapshot and replay the transaction log");
   const d = await runDrill(doc, opts);
   assert.deepEqual([d.status, d.body.field], [409, "document"]);
   const hash = await plan(1);

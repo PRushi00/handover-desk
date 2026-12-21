@@ -172,7 +172,7 @@ async function tamperApi() {
   cases.push(["tampered v1 manifest (docHash changed)", manifest, 403]);
   const unpinned = base(); unpinned.signedManifest.signature.keyId = "attacker-key";
   cases.push(["manifest signed under an unpinned key id", unpinned, 403]);
-  const doc = base(); doc.document = doc.document.replace("Restore the database snapshot", "Restore the database snapshot and replay the transaction log");
+  const doc = base(); doc.document = doc.document.replace("Restore the base backup snapshot", "Restore the base backup snapshot and replay the transaction log");
   cases.push(["document changed after signing", doc, 409]);
   const span = base(); span.steps[2].source.start += 9;
   cases.push(["step span does not match the signed source", span, 422]);

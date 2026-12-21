@@ -211,3 +211,12 @@ code { font-size: max(0.85em, 0.875rem); }
 #agent-app .ns-key-providers a { border-radius: 3px !important; }
 /* Runbook reservation at 412 px and below, remeasured on the deployed page 18 Dec. */
 @media (max-width: 412px) { #runbook { min-height: 42.875rem; } }
+
+/* Runbook space reserved before it loads (no layout shift), re-measured 22 Dec 2026 after the R-07
+   steps were adapted from GitLab's public runbook (longer text). Each value is the loaded height at
+   the narrowest width of its range; Lighthouse widths 1350 and 412. */
+#runbook { min-height: 28.625rem; }
+@media (max-width: 767px) { #runbook { min-height: 35.625rem; } }
+@media (max-width: 599px) { #runbook { min-height: 46.5625rem; } }
+@media (max-width: 479px) { #runbook { min-height: 49.375rem; } }
+@media (max-width: 430px) { #runbook { min-height: 50.75rem; } }
