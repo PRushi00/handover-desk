@@ -1,6 +1,6 @@
 # Handover Desk: submission (paste-ready)
 
-Fields in the order the form asks them. Text in [square brackets] is a placeholder the user fills or removes before pasting. Nothing here is a form pre-fill; the user submits.
+Fields in the order the form asks them. Filled in the Devpost draft on 21 Dec; the owner submits.
 
 ---
 
@@ -8,13 +8,13 @@ Fields in the order the form asks them. Text in [square brackets] is a placehold
 Handover Desk
 
 ## Tagline
-Independent agents. Verifiable evidence. Accountable handovers.
+Check an IT provider handover before the bank signs.
 
 ## Public URLs
 - Client desk (start here): https://handover-client-desk.vercel.app/
 - Outgoing provider (Ridgeline IT Services, fictional): https://handover-outgoing-provider.vercel.app/
 - Incoming provider (Keystone Managed Ops, fictional): https://handover-incoming-provider.vercel.app/
-- Repository: https://github.com/PRushi00/handover-desk [PUBLIC ONLY AFTER THE USER SAYS YES; the repo is private until then. Delete this line or change it to the public link after that yes.]
+- Repository (public, MIT): https://github.com/PRushi00/handover-desk
 
 No login is needed to try any of the three sites.
 
@@ -44,9 +44,9 @@ An IT service or vendor manager at a client, such as a bank, who runs the exit. 
 
 ### How it works
 1. The outgoing provider's evidence arrives from its own site, after the bank's consent. Each document is hashed.
-2. The incoming provider's drill runs on runbook R-07 version 1. It fails at step 4 (row count): record 103 is missing.
+2. The incoming provider's drill runs on runbook R07 version 1. It fails at step 4 (row count): record 103 is missing.
 3. The incoming provider's assistant names the evidence it needs. The bank cross-checks that request against the signed copy. A mismatch is refused.
-4. The desk routes the request to the outgoing provider, which searches its evidence. The incident record INC-2026-041 ranks first.
+4. The desk routes the request to the outgoing provider, which searches its evidence. The incident record 2026/041 ranks first.
 5. The outgoing provider publishes version 2 on its own site, after its operator confirms.
 6. The same drill runs on version 2 and passes. The result is signed and bound to version 2's hash.
 7. One item (the incident register) is refused. The bank can accept only with a named exception, which the receipt lists.
@@ -73,11 +73,11 @@ Anyone can check the receipt offline with `node tools/verify-receipt.mjs receipt
 
 ### Limits
 - An evidence check, not an audit. Not a compliance statement. Not a production-safety certificate.
-- The drill is a controlled recovery drill on a disposable test database, not a production recovery. It runs for R-07 only. R-03 and R-11 keep labelled, stored simulated test runs.
+- The drill is a controlled recovery drill on a disposable test database, not a production recovery. It runs for R07 only. R03 and R11 keep labelled, stored simulated test runs.
 - The receipt's signatures show who signed. The keys are demo trust anchors.
 - All providers, clients and data are fictional and synthetic.
-- Not yet tested: the own-key (BYOK) path with a real key; Safari and WebKit; a real screen reader. The publish confirm in the outgoing provider's operator page is a native browser dialog and is not shown in the demo video.
-- AI features have been tested only with a dev-only mock router. No model has been measured for quality. [USER: if you run a real-key test, replace this line with the model name and the result.]
+- Not yet tested: Safari and WebKit; a real screen reader. The publish confirm in the outgoing provider's operator page is a native browser dialog and is not shown in the demo video.
+- The own-key path was tested once (17 Dec, a free OpenRouter model, z-ai/glm-5.3:free). No model has been measured for quality.
 - Does not handle stressed or insolvency exits.
 
 ## Judging criteria
@@ -108,7 +108,6 @@ Handover Desk's answer: each provider publishes its own evidence; the incoming p
 - A rate-limited, site-funded default is not offered.
 - Storage: the outgoing provider keeps its state in one private Vercel Blob object (a third-party storage service, used under its own terms, Hobby plan).
 - Model size: the site needs a model that can return structured JSON for the readings. This has not been measured on a real model yet.
-- [USER: Otari. If you used Otari credits or the Otari account, add the Otari account email and one sentence on a problem you faced with Otari, as the rules require. If you did not use Otari, delete this line.]
 
 ## How to test (judges)
 No login is needed.
@@ -116,21 +115,21 @@ No login is needed.
 **Keyless path (recorded, no key used).**
 1. Open https://handover-client-desk.vercel.app/. Keep "Keyless mode" ticked in step 2.
 2. In step 1, click "Read the outgoing provider's evidence", then **Always allow** on the consent card.
-3. In step 2, click "Run the drill on R-07 version 1", then **Always allow**. The drill fails: record 103 is missing.
+3. In step 2, click "Run the drill on R07 version 1", then **Always allow**. The drill fails: record 103 is missing.
 4. Work through steps 3 to 8. Each contact with a provider asks first. Step 7 refuses one item; the bank records a named exception. Step 8 approves after a confirm.
 5. Download the receipt and run `node tools/verify-receipt.mjs receipt.json` from the repository (Node 22 or later, no network). Expected: 15 checks pass.
 
 **Own-key path (BYOK).**
 1. Open the AI panel on the client desk and enter your own key for an OpenAI-compatible router. The key stays in your browser.
-2. Ask the desk: "Ask the incoming provider whether its test of R-07 version 1 passed."
+2. Ask the desk: "Ask the incoming provider whether its test of R07 version 1 passed."
 3. Compare the answer with the drill result. The drill is code, so it does not depend on the model.
 Tested 17 Dec with a free OpenRouter key (z-ai/glm-5.3:free): real tool calls, consent cards and the cross-origin handoff to the incoming provider's own assistant all worked, and answers quoted the signed drill result exactly. Free models are slow (up to 90 s a call) and sometimes busy (HTTP 429).
 
 Repository setup and limits: see README.md.
 
 ## Screenshots (1920 px; in the deck artifact)
-- 03: R-07 version 1 drill fails (missing record 103)
-- 10: R-07 version 2 drill passes
+- 03: R07 version 1 drill fails (missing record 103)
+- 10: R07 version 2 drill passes
 - 14: the receipt, with statuses, hashes and the limits line
 Other screenshots of each step are in demo/screenshots/1920 and 390 in the repository.
 
