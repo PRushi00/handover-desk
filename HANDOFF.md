@@ -21,7 +21,7 @@ All data is synthetic and labelled. Every cross-origin contact asks for consent 
 | Incoming provider | https://handover-incoming-provider.vercel.app/ | `handover-incoming-provider` |
 
 - Vercel team scope: **`sussy3`** (Hobby). Deployed with the Vercel CLI (projects are **not** Git-connected; pushing does not deploy).
-- Current production (19 Dec): client `handover-client-desk-a19xumi0h` (commit 1843132); outgoing `handover-outgoing-provider-9i9uoy6tq` and incoming `handover-incoming-provider-m24bkacka` (commit da03689). `master` (f14c9c7) = production code + demo tooling.
+- Current production (21 Dec): client `handover-client-desk-92ej4419d` (commit 6a1ddb6, gate1 test pages excluded; previous a19xumi0h); outgoing `handover-outgoing-provider-9i9uoy6tq` and incoming `handover-incoming-provider-m24bkacka` (commit da03689). `master` (f14c9c7) = production code + demo tooling.
 - Storage: a private **Vercel Blob** store holds the outgoing provider's correction requests (demo state). The incoming provider is stateless. The client desk keeps each visitor's case in `localStorage`.
 - Secrets live only in Vercel env vars: `CLIENT_SIGNING_KEY` (client desk, signs approvals in `api/sign-approval.js`), the Blob store credentials (outgoing), provider signing keys. Never print or commit them.
 - Repo: https://github.com/PRushi00/handover-desk, **PRIVATE** until the owner says to make it public.
@@ -47,9 +47,9 @@ All data is synthetic and labelled. Every cross-origin contact asks for consent 
    - Legal adult age (office hour FAQ 17 Dec: entrants must be of legal adult age in their country, otherwise a parent/guardian enters).
    - "Employee of Cognizant/Mozilla/AWS" checkbox: the form has no "No" option (CLR-007). Answer truthfully.
    - Licence: MIT proposed (not required for judging).
-   - Repo public: the owner agreed in principle on 10 Dec; confirm before flipping.
+   - Licence: MIT added 21 Dec (runtime stays Apache 2.0, THIRD_PARTY_NOTICES.md). Age 18+ and not an employee: owner confirmed 21 Dec.
    - Use keywords in the form (judges search entries); highlight the security approach (consent cards, private terms in the browser, key straight to the provider, signed receipts).
-6. **Freeze, 5 Jan.** Remove `sites/client-desk/gate1-fixtures/` from the production build (gate1 then serves them locally), run the Stage 1 checker and the suites once more, `npm run demo:reset`.
+6. **Freeze: DONE 21 Dec.** `gate1-fixtures` is in `.vercelignore` (prod returns 404); run gate1 against a local client for the failure cases. Before judging week, still run (gate1 then serves them locally), run the Stage 1 checker and the suites once more, `npm run demo:reset`.
 7. **Judging week, 11-18 Jan.** Keep all three sites live until at least 18 Jan. Judges' checker runs write to the demo store: run `npm run demo:reset` daily.
 
 ## 5. Key decisions and why
