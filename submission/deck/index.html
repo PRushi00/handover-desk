@@ -34,7 +34,7 @@
 
 <section class="slide active" data-title="Hook">
   <div class="hook">A service changed hands. Was the runbook ever tested?</div>
-  <p class="tagline"><strong>Handover Desk.</strong> Independent agents. Verifiable evidence. Accountable handovers.</p>
+  <p class="tagline"><strong>Handover Desk.</strong> Check an IT provider handover before the bank signs.</p>
   <p class="note">Open Agentic Web Challenge. All providers, clients and data are fictional synthetic demo data. Live: handover-client-desk.vercel.app</p>
 </section>
 
@@ -70,11 +70,11 @@
   <h2>The incoming provider runs its own drill: version 1 fails</h2>
   <div class="pair">
     <figure>
-      <img src="img/03-step2-drill-fails-v1.png" alt="Step 2: the drill on R-07 version 1 fails at step 4; record 103 is missing.">
-      <figcaption>R-07 version 1: "Drill failed at step 4 (ASSERT_ROW_COUNT): missing_record. Expected 3 account records, found 2."</figcaption>
+      <img src="img/03-step2-drill-fails-v1.png" alt="Step 2: the drill on R07 version 1 fails at step 4; record 103 is missing.">
+      <figcaption>R07 version 1: "Drill failed at step 4, the row count check: a record is missing. Expected 3 account records, found 2."</figcaption>
     </figure>
     <figure>
-      <img src="img/10-step6-drill-passes-v2.png" alt="Step 6: the same drill on R-07 version 2 passes.">
+      <img src="img/10-step6-drill-passes-v2.png" alt="Step 6: the same drill on R07 version 2 passes.">
       <figcaption>The outgoing provider publishes version 2. The same drill passes, bound to version 2's hash.</figcaption>
     </figure>
   </div>
@@ -86,13 +86,13 @@
   <div class="pair">
     <figure>
       <img src="img/14-receipt.png" alt="Handover receipt with versions, hashes, statuses and signatures.">
-      <figcaption>Each item shows its version, hash and status. REC-02 stays at Evidence. REC-03 is accepted only as a named exception.</figcaption>
+      <figcaption>Each item shows its version, hash and status. REC02 stays at Evidence. REC03 is accepted only as a named exception.</figcaption>
     </figure>
     <div>
       <p>The receipt makes three separate signed claims:</p>
       <ul>
         <li>the outgoing provider submitted these versions;</li>
-        <li>the incoming provider's drill passed on the accepted R-07 version;</li>
+        <li>the incoming provider's drill passed on the accepted R07 version;</li>
         <li>the bank accepted the versions.</li>
       </ul>
       <p>Anyone can check it offline: <code>node tools/verify-receipt.mjs receipt.json</code> reports 15 checks.</p>
@@ -142,7 +142,7 @@
 <section class="slide" data-title="Status and next">
   <h2>What is built, what is not yet</h2>
   <ul>
-    <li><strong>Built and tested:</strong> the three origins, the step-by-step handover, the drill on R-07, signed receipts, offline verification.</li>
+    <li><strong>Built and tested:</strong> the three origins, the step-by-step handover, the drill on R07, signed receipts, offline verification.</li>
     <li><strong>Not yet tested:</strong> the own-key (BYOK) path with a real key (planned around 23 Dec); Safari; a real screen reader.</li>
     <li><strong>Planned, not built:</strong> publishing the checker as a peer-callable tool after the 16 Dec check.</li>
     <li><strong>Limits:</strong> an evidence check, not an audit; not a compliance statement; all data is synthetic.</li>
