@@ -453,6 +453,7 @@ function startOver() {
   desk.reset();
   delete $("#create-form").dataset.filled;
   verification = null;
+  sawAllBack = false;
   openProofs.clear();
   setMessage("The demo case is loaded again. Nothing was sent to a provider.", "ok");
   go("#check/1");
@@ -996,6 +997,7 @@ $("#create-form").addEventListener("submit", (event) => {
     delete form.dataset.filled;
     localStorage.removeItem(VIEW_KEY);
     verification = null;
+    sawAllBack = false;
     setMessage("Handover created in this browser.", "ok");
     go("#check/1");
   } else {

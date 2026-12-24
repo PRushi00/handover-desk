@@ -11,6 +11,7 @@ export const panel = { returnFocus: () => ask.focus(), open };
 
 function show(open) {
   box.hidden = !open;
+  document.documentElement.classList.toggle("asking", open);
   ask.setAttribute("aria-expanded", String(open));
 }
 
@@ -20,6 +21,8 @@ export function open() {
 }
 
 function close() {
+  // Closing over an unanswered card says no, so the action behind it ends and is never left waiting.
+  seen?.querySelector('[data-d="decline"], [data-d="cancel"], .ns-linker-form .ghost')?.click();
   openedByItself = false;
   show(false);
   ask.focus();

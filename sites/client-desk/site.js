@@ -13,6 +13,7 @@ export function plainRequest(text) {
     .replace(/^Read the evidence published for (\w+): backup-restore\./, "Read version two of the recovery plan for request $1.")
     .replace(/^Run the recovery drill on R07 version (\d+), then explain the result\. Sends only the outgoing provider's signed runbook, no client data\./, "Test recovery plan version $1. Sends only the leaving provider's signed plan, no client data.")
     .replace(/^Read the incoming provider's own test runs of .*?\. No/, "Read the new provider's own tests of two other plans. No")
+    .replace(/^Search (?:the outgoing|this) provider's evidence for: /, "Search the leaving provider's evidence for: ")
     .replace(/R-?07/g, "the recovery plan");
 }
 

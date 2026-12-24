@@ -271,6 +271,12 @@ dialog .actions { margin: 16px 0 0; }
 #agent-app .ns-llmbadge { white-space: normal; line-height: 1.35; border-radius: var(--r); padding: 4px 12px; font-weight: 600; max-width: 100%; background: var(--soft); color: var(--ink); border: 1px solid var(--rule); }
 #agent-app .ns-llmbadge.error { border-color: var(--red); color: var(--red); }
 
+/* The open panel takes its own column, so it never cuts off the step behind it. */
+@media (min-width: 1101px) {
+  html.asking .stage { padding-right: 500px; }
+  html.asking .step h2 { font-size: clamp(36px, 3.8vw, 72px); }
+}
+
 /* ---------- tablet and phone ---------- */
 @media (max-width: 1100px) {
   .stage { padding: 72px 40px 40px; }
