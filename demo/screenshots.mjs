@@ -38,7 +38,7 @@ await context.addInitScript(() => {
   window.__cls = 0;
   window.__shifts = [];
   new PerformanceObserver((list) => {
-    for (const e of list.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value; window.__shifts.push(`${e.value.toFixed(3)} ${e.sources.map((s) => s.node?.className || s.node?.nodeName).join("|")}`); }
+    for (const e of list.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value; window.__shifts.push(`${e.value.toFixed(3)} on ${document.documentElement.dataset.view}: ${document.querySelector(".step h2")?.textContent ?? ""} ${e.sources.map((s) => s.node?.className || s.node?.nodeName).join("|")}`); }
   }).observe({ type: "layout-shift", buffered: true });
 });
 const page = await context.newPage();
@@ -166,6 +166,9 @@ await shot("22-receipt", { full: true });
 await act("verify").click();
 await page.locator(".verify").waitFor({ timeout: 30000 });
 await shot("23-receipt-verified", { full: true });
+await page.goto(`${CLIENT}#check/6`);
+await onStep(6, "Signed");
+await shot("19d-step6-signed");
 await page.goto(`${CLIENT}#how`);
 await shot("24-how", { full: true });
 

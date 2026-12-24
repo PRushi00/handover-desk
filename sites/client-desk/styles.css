@@ -148,7 +148,7 @@ html[data-view="home"] body, html:not([data-view]) body { background: var(--sign
 .docs strong, .plan strong { font-size: 19px; }
 .docs span, .plan span { font-size: 14px; }
 .plan .rec { min-height: 120px; }
-.plan .rec.found { background: var(--sign); color: var(--ink); }
+.docs .rec.found, .plan .rec.found { background: var(--sign); color: var(--ink); }
 .plan.tall { grid-template-columns: minmax(0, 1fr); gap: 6px; max-width: 46rem; }
 .plan.tall .rec { min-height: 0; flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 16px; padding: 10px 16px; }
 .plan.tall span { flex: none; min-width: 3.5rem; }
@@ -376,3 +376,8 @@ dialog .actions { margin: 16px 0 0; }
   .rec { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 #receipt-body .say + p { margin-top: 32px; }
+
+/* Big screens: the same step, larger, so it does not sit in one corner. */
+@media (min-width: 1600px) and (min-height: 940px) {
+  html:not(.asking) .step { zoom: 1.3; }
+}

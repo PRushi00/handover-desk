@@ -510,9 +510,10 @@ function records(back, extra = "", untested = "") {
 }
 
 /** Step 1 and 6: the six documents by their plain names, outlined until the given state is true of them. */
-function docs(state, filled) {
-  return el("ul", { class: "docs", "aria-label": `Six documents: ${state.toLowerCase()}` },
-    ...ITEMS.map((item) => el("li", { class: filled ? "rec" : "rec todo" }, el("strong", { text: PLAIN[item.id] }), el("span", { text: state }))));
+function docs(state, filled, excepted = new Set()) {
+  return el("ul", { class: "docs", "aria-label": `Six documents: ${state.toLowerCase()}${excepted.size ? ", one as a named exception" : ""}` },
+    ...ITEMS.map((item) => el("li", { class: excepted.has(item.id) ? "rec found" : filled ? "rec" : "rec todo" },
+      el("strong", { text: PLAIN[item.id] }), el("span", { text: excepted.has(item.id) ? "Named exception" : state }))));
 }
 
 /** Step 3 and 4: the last two steps of the plan, with the gap where the missing one belongs. */
@@ -726,7 +727,7 @@ const SCREENS = [
     if (desk.state.receipt) {
       return {
         body: [h2(6, "Signed."), say("The receipt names every version.")],
-        picture: docs("Accepted", true),
+        picture: docs("Accepted", true, new Set(desk.state.receipt.items.filter((entry) => entry.exception).map((entry) => entry.id))),
         main: el("a", { class: "btn", "data-key": "next", href: "#receipt", text: "See the receipt" }),
       };
     }
