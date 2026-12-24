@@ -283,6 +283,7 @@ main .receipt-line { margin: 0; font-weight: 800; font-size: clamp(22px, 2.4vw, 
 #receipt-body .white > p { margin-top: 16px; }
 .receipt-table code { white-space: nowrap; }
 .receipt-table { min-width: 32rem; }
+.receipt-table td:last-child { overflow-wrap: anywhere; }
 /* Phones: each accepted version is a small block, so nothing hides behind a sideways scroll. */
 @media (max-width: 560px) {
   .receipt-table { min-width: 0; }
@@ -515,6 +516,7 @@ dialog .actions { margin: 16px 0 0; }
   .receipt-hero .go { display: none; }
   #receipt-body { min-height: 0; }
   body, main section { background: var(--paper) !important; color: var(--ink) !important; }
+  .tile, .doc-cards li, .receipt-table tr { break-inside: avoid; }
   .tile, .doc-cards li { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .tile { height: 110px !important; }
   .doc-cards li { min-height: 0; border: 2px solid var(--ink); opacity: 1 !important; transform: none !important; }

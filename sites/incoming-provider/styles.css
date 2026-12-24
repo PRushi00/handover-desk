@@ -266,7 +266,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
   html { scroll-behavior: auto; }
 }
-@media print { .sitebar, #sky { display: none; } }
+@media print {
+  .sitebar, .chat, .skip-link, #sky { display: none !important; }
+  .bar { position: static; }
+  /* Browsers leave the colours out: dark text on white, and an outline where a box was a colour. */
+  body, .bar, main section, main *, .site-footer, .site-footer * { background: transparent !important; color: var(--ink) !important; }
+  .doc2, .card, .btn, .slot, .pick button { border: 2px solid var(--ink) !important; }
+  .doc2, .card, .steps li, .slot, .three > div { break-inside: avoid; }
+  main h2 { break-after: avoid; }
+  main section { padding-block: 24px !important; }
+  .js section .docs > div, .js section .three > div { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
 @media (max-width: 900px) {
   .three { grid-template-columns: minmax(0, 1fr); }
   #wait { width: 110px; }
