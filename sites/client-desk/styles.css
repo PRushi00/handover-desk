@@ -346,6 +346,9 @@ td summary { cursor: pointer; min-height: 44px; padding-top: 10px; }
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 16px; margin-bottom: 16px; }
 label { display: block; font-weight: 600; min-width: 0; }
 input, textarea, select { width: 100%; min-width: 0; min-height: 44px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--paper); padding: 8px 12px; font-size: 16px; font-weight: 400; }
+/* The focus ring reaches 7px out of the field: it stays clear of the label above and of what follows. */
+label:not(.switch) > :is(input, textarea, select) { display: block; margin-top: 9px; }
+label > textarea { margin-bottom: 9px; }
 .ref input { max-width: 20rem; }
 .switch input { width: 20px; min-height: 20px; }
 .date-field { border: 0; margin: 0; padding: 0; min-width: 0; font-weight: 600; }
