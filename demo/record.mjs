@@ -3,6 +3,7 @@
 //   node demo/record.mjs            (from the project root; ~3 min, includes the demo reset)
 //
 // Outputs (gitignored, demo/out/raw/):
+//   clips/line-NN.mp4  one 1920x1080 clip per narration line (needs ffmpeg on PATH, or FFMPEG)
 //   video/<page>.webm  Playwright page videos: client (desk), popup (provider write window), operator (provider site)
 //   receipt.json       the receipt this run produced (downloaded from the page)
 //   verify-output.txt  the real stdout of tools/verify-receipt.mjs on that receipt
@@ -10,11 +11,14 @@
 //
 // No desktop capture: window and desktop grabs were tried and rejected (black frames; other windows visible).
 // Native confirm() dialogs are NOT on camera. The publish beat shows the operator page; see demo/README.md.
-// Starts with the demo reset (writes production Blob state). Never types credentials. No AI key is used.
+// Starts with the demo reset (writes production Blob state): run `npm run demo:daily` afterwards.
+// HD_LOCAL=1 takes the pages from sites/ before a deploy (tools/e2e/local.mjs).
+// Never types credentials. No AI key is used.
 import { chromium } from "playwright";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync, existsSync, copyFileSync } from "node:fs";
 import path from "node:path";
+import { serveLocal } from "../tools/e2e/local.mjs";
 
 const ROOT = process.cwd();
 const CLIENT = "https://handover-client-desk.vercel.app/";
@@ -44,6 +48,7 @@ const context = await browser.newContext({
   acceptDownloads: true,
   recordVideo: { dir: VID, size: { width: 1920, height: 1080 } },
 });
+await serveLocal(context);
 // Keyless mode on the client desk only (the flag the page reads); no key, no router.
 await context.addInitScript(() => { if (location.hostname === "handover-client-desk.vercel.app") localStorage.setItem("handover-desk:keyless", "on"); });
 
@@ -54,6 +59,14 @@ const pageErrors = [];
 client.on("pageerror", (e) => pageErrors.push(`client: ${e.message}`));
 client.on("dialog", (d) => d.accept()); // no native dialog is expected on the desk
 
+// One clip per narration line (demo/narration-script.md): "line N" to "line N end" on the page that
+// shows it. The older beat names stay as well: demo/fit-voice.mjs and demo/edit.mjs cut on them.
+const lines = {};
+const line = (n, page = "client") => { lines[n] = { page, from: now() }; beat(`line ${n}`, page); };
+const lineEnd = async (n, s = 0) => { await hold(s); lines[n].to = now(); beat(`line ${n} end`, lines[n].page); };
+const act = (key) => client.locator(`[data-key="${key}"]`);
+const onStep = (n, text) => client.locator(`#step-${n} h2`).filter({ hasText: text }).waitFor({ timeout: 120000 });
+const smoothTo = (selector) => client.locator(selector).first().evaluate((node) => node.scrollIntoView({ behavior: "smooth", block: "start" }));
 // The runtime's consent cards: hold so a reader can see the question, then the presenter clicks Always allow.
 const allowCard = async (label) => {
   const allow = client.getByRole("button", { name: "Always allow", exact: true }).first();
@@ -63,43 +76,59 @@ const allowCard = async (label) => {
   await allow.click();
   beat(`consent card answered (Always allow): ${label}`);
 };
-const step = (name) => client.getByRole("button", { name, exact: true });
 
 await client.goto(CLIENT, { waitUntil: "load" });
-await client.locator("#keyless-banner:not([hidden])").waitFor({ timeout: 60000 });
-beat("intro: the handover case and the seven steps");
-await hold(4);
+await client.locator("#steps-wait").waitFor({ state: "hidden", timeout: 60000 });
+beat("intro: the home page");
+line(1);
+await lineEnd(1, 6);
+line(2);
+await smoothTo("#band-heading");
+await lineEnd(2, 6);
+await client.evaluate(() => window.scrollTo(0, 0));
 
-// Step 1: the outgoing provider's evidence, after consent.
-beat("step 1: read the outgoing provider's evidence");
-await step("Read the outgoing provider's evidence").click();
+// Line 3: step 1, consent, six signed documents.
+await client.locator("#start").click();
+await onStep(1, "Collect the evidence.");
+line(3);
+beat("step 1: read the leaving provider's evidence");
+await hold(2);
+await act("read").click();
 await allowCard("outgoing provider (step 1)");
-await client.getByText("Done", { exact: true }).first().waitFor({ timeout: 120000 });
-beat("step 1 done: six items with claim, evidence and verified labels");
-await hold(4);
+await onStep(1, "Six documents arrived, signed.");
+await lineEnd(3, 4);
 
-// Step 2: the incoming provider's own drill on version 1 fails.
-beat("step 2: drill on R-07 version 1");
-await step("Run the drill on R07 version 1").click();
+// Line 4: the new provider's drill fails.
+await act("next").click();
+line(4);
+beat("step 2: drill on version 1");
+await hold(2);
+await act("drill-1").click();
 await allowCard("incoming provider drill (step 2)");
-await client.getByText("Drill failed at step").waitFor({ timeout: 120000 });
-beat("step 2 result: the drill fails at step 103 (missing record)");
-await hold(5);
+await onStep(2, "The plan failed.");
+await lineEnd(4, 5);
 
-// Step 3: keyless explanation (recorded label on screen). SWAP POINT for live BYOK footage (see demo/script.md).
-beat("step 3: keyless explanation, recorded (SWAP POINT)");
-await step("Explain the failure (keyless, recorded)").click();
-await client.getByText("Cross-checked", { exact: true }).first().waitFor({ timeout: 60000 });
-beat("step 3 result: cross-checked against the signed request");
-await hold(4);
+// Line 5: the recorded reply. SWAP POINT for live BYOK footage (see demo/script.md).
+await act("next").click();
+line(5);
+beat("step 3: recorded explanation (SWAP POINT)");
+await hold(2);
+await act("explain").click();
+await client.locator("#step-3 .recorded-output").waitFor({ timeout: 60000 });
+await lineEnd(5, 6);
 
-// Step 4: ranked search of the outgoing evidence, then the correction request in the provider's own window.
-beat("step 4: route the need to the outgoing provider (search)");
-await step("Route the need to the outgoing provider").click();
+// Line 6: the passage in the leaving provider's evidence.
+line(6);
+beat("step 4: route the need to the leaving provider (search)");
+await hold(1);
+await act("passage").click();
 await client.locator(".passage").first().waitFor({ timeout: 60000 });
-beat("step 4 result: the WAL-replay hotfix passage ranks first");
-await hold(4);
-await step("Send the correction request (keyless)").click();
+await lineEnd(6, 6);
+
+// Line 7: the provider's own window asks before anything is sent.
+await act("next").click();
+await hold(3);
+await act("correction").click();
 const openBtn = client.getByRole("button", { name: /^Open Ridgeline/ }).first();
 await openBtn.waitFor({ timeout: 120000 });
 await hold(2);
@@ -110,77 +139,101 @@ pageStarts.popup = now();
 popup.on("dialog", (d) => d.accept());
 await popup.waitForLoadState("domcontentloaded");
 await popup.getByText("Request corrected runbook evidence").waitFor({ timeout: 30000 });
-await hold(4);
-await popup.getByLabel("Your name").fill("Demo client service manager");
-await hold(2);
-beat("step 4: provider window asks; the visitor confirms the request", "popup");
+line(7, "popup");
 await hold(3);
+await popup.getByLabel("Your name").fill("Demo client service manager");
+beat("step 4: provider window asks; the visitor confirms the request", "popup");
+await lineEnd(7, 4);
 await popup.getByRole("button", { name: "Send the request to the provider" }).click();
 await popup.waitForEvent("close", { timeout: 30000 }).catch(() => {});
-await hold(2);
+await onStep(4, "Now you play the leaving provider.");
+await hold(3);
 const reference = await client.evaluate(() => (JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").providerResponses || []).filter((e) => e.reference).pop()?.reference ?? null);
 if (!/^REQ-[0-9A-F]{6}$/.test(reference ?? "")) throw new Error(`No reference recorded: ${reference}`);
 log(`reference: ${reference}`);
 
-// Operator publish on the provider's own site (headless page, its own video file).
-// Its native confirm() is accepted after a short hold; the dialog itself is not on camera.
-beat("provider operator: publish version 2 on the provider's site", "operator");
+// Line 8: the operator publishes on the provider's own site (its own video file). Its native
+// confirm() is accepted after a short hold; the dialog itself is not on camera.
 const operator = await context.newPage();
 videos.operator = operator;
 pageStarts.operator = now();
 operator.on("dialog", async (d) => { await hold(2); await d.accept(); });
-await operator.goto(PROVIDER, { waitUntil: "load" });
-await operator.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).waitFor({ timeout: 60000 });
+await operator.goto(`${PROVIDER}?request=${reference}`, { waitUntil: "load" });
+await operator.getByRole("button", { name: "Publish version two" }).waitFor({ timeout: 60000 });
+line(8, "operator");
+beat("provider operator: publish version two on the provider's site", "operator");
 await hold(3);
-await operator.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).click();
-await operator.getByText(new RegExp(`Published version 2 for ${String(reference).replace("-", "-?")}`)).waitFor({ timeout: 60000 }).catch(() => {});
-await hold(4);
+await operator.getByRole("button", { name: "Publish version two" }).click();
+await operator.getByRole("heading", { name: "Version two is published." }).waitFor({ timeout: 60000 });
+await lineEnd(8, 4);
 await operator.close();
 
-// Step 5: the client reads the published version 2.
-beat("step 5: client reads the published version 2");
-await client.locator("#reference").fill(reference);
-await step("Read the published version 2").click();
-await client.getByText("Version 2 read").first().waitFor({ timeout: 120000 });
-await hold(4);
-
-// Step 6: the same drill passes on version 2.
-beat("step 6: drill on R-07 version 2 passes");
-await step("Run the drill on R07 version 2").click();
-await client.locator("#step-6").getByText("Incoming drill on R07 version 2: the drill passed.").waitFor({ timeout: 120000 });
-await hold(4);
-
-// Step 7: the readings check; REC-03 blocks approval until a named exception.
-beat("step 7: readings checked (recorded, no key used); REC-03 blocks approval");
-await step("Check the readings (recorded, no key used)").click();
-await client.getByText("Blocking approval: REC03").waitFor({ timeout: 60000 });
+// Line 9: version two is read, and the same drill passes.
+await client.bringToFront();
+if (await act("published").count()) await act("published").click().catch(() => {});
+await onStep(4, "Version two is here.");
+beat("step 5: client reads the published version two");
 await hold(3);
-await client.locator('[data-key="exception-incident-register"]').click();
-await client.locator("#dialog-title").filter({ hasText: "Accept REC03" }).waitFor({ timeout: 10000 });
-beat("exception dialog: REC-03 is marked Refused; the visitor names a reason");
-await hold(4);
-await client.locator("#dialog-reason").fill("Provider refused the incident register for this demo; accepted as a named exception.");
+await act("next").click();
+line(9);
+beat("step 6: drill on version 2 passes");
+await hold(1);
+await act("drill-2").click();
+await onStep(5, "All three came back.");
+await lineEnd(9, 5);
+
+// Line 10: one item is refused; the bank records a named exception.
+await act("next").click();
+line(10);
+beat("step 7: six items checked (recorded, no key used); the list of past problems is refused");
+await hold(1);
+await act("check").click();
+await onStep(6, "One is refused.");
+await hold(3);
+await act("exception-incident-register").click();
+await client.locator("#dialog-title").filter({ hasText: "REC03" }).waitFor({ timeout: 10000 });
+beat("exception dialog: refused, the visitor names a reason");
+await hold(3);
+await client.locator("#dialog-reason").fill("The list has no named owner. We accept it for now.");
 await hold(2);
 await client.locator("#dialog-confirm").click();
-await hold(2);
+await onStep(6, "Ready to sign.");
+await lineEnd(10, 2);
 
-// Step 8: approval (bank organisation key plus the approver's browser key), then the receipt.
+// Line 11: approval (bank key plus the approver's browser key), then the receipt.
+line(11);
 beat("step 8: approval dialog (irreversible) and the signed receipt");
-await step("Approve the versioned handover").click();
-await client.locator("#dialog-title").filter({ hasText: "Approve the versioned handover" }).waitFor({ timeout: 10000 });
+await act("approve").click();
+await client.locator("#dialog-title").filter({ hasText: "Approve the handover" }).waitFor({ timeout: 10000 });
 await hold(5);
 await client.locator("#dialog-confirm").click();
 await client.locator("#receipt-body .receipt-line").first().waitFor({ timeout: 120000 });
-await client.locator("#receipt").scrollIntoViewIfNeeded();
-beat("receipt: version hashes, exception, signatures, limits line");
-await hold(6);
-await client.getByRole("button", { name: "Verify this receipt", exact: true }).click();
+beat("receipt: versions, exception, signatures, limits line");
+await lineEnd(11, 5);
+
+// Line 12: the receipt verifies; the download is what the offline CLI checks below.
+line(12);
+await act("verify").click();
 await client.locator(".verify").waitFor({ timeout: 30000 });
+await client.locator(".verify").evaluate((node) => node.scrollIntoView({ behavior: "smooth", block: "start" }));
 beat("receipt verified in the page (all checks)");
-await hold(4);
-const [download] = await Promise.all([client.waitForEvent("download"), client.getByRole("button", { name: "Download the receipt (JSON)" }).click()]);
+await lineEnd(12, 6);
+const [download] = await Promise.all([client.waitForEvent("download"), act("download").click()]);
 await download.saveAs(path.join(RAW, "receipt.json"));
-await hold(2);
+
+// Line 13: How it works, the lines on asking first and on the key.
+await client.locator('.bar nav a[href="#how"]').click();
+await client.locator("#how-heading").waitFor();
+line(13);
+beat("how it works: you say yes first, keys and AI");
+await client.getByRole("heading", { name: "You say yes first" }).evaluate((node) => node.scrollIntoView({ behavior: "smooth", block: "start" }));
+await lineEnd(13, 8);
+
+// Line 14: home, to end on the name and the three records.
+await client.locator(".logo").click();
+await client.locator("#home-heading").waitFor();
+line(14);
+await lineEnd(14, 6);
 
 // Offline check: the real CLI on the downloaded receipt. Its stdout is saved as text (no screen capture).
 beat("offline: tools/verify-receipt.mjs on the downloaded receipt (no network)", "verify");
@@ -199,5 +252,17 @@ for (const [name, p] of Object.entries(videos)) {
   const src = await p.video()?.path();
   if (src && existsSync(src)) { const dst = path.join(VID, `${name}.webm`); copyFileSync(src, dst); videoFiles[name] = path.relative(ROOT, dst); }
 }
-writeFileSync(path.join(RAW, "beats.json"), JSON.stringify({ reference, pageStarts, beats, videos: videoFiles, pageErrors, recordedAt: new Date().toISOString() }, null, 2));
+writeFileSync(path.join(RAW, "beats.json"), JSON.stringify({ reference, pageStarts, beats, lines, videos: videoFiles, pageErrors, recordedAt: new Date().toISOString() }, null, 2));
+
+// Cut one clip per line. Missing ffmpeg is said, not hidden: the page videos and beats are still there.
+const CLIPS = path.join(RAW, "clips");
+mkdirSync(CLIPS, { recursive: true });
+let cut = 0;
+for (const [n, { page: name, from, to }] of Object.entries(lines)) {
+  const out = path.join(CLIPS, `line-${String(n).padStart(2, "0")}.mp4`);
+  const made = spawnSync(process.env.FFMPEG ?? "ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", (from - pageStarts[name]).toFixed(2), "-i", path.join(VID, `${name}.webm`), "-t", (to - from).toFixed(2), "-vf", `${name === "popup" ? "crop=700:650:0:0," : ""}scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p`, "-an", "-c:v", "libx264", "-crf", "18", out], { encoding: "utf8" });
+  if (made.status === 0) cut++;
+  else log(`line ${n}: no clip (${made.error?.message ?? made.stderr.trim()})`);
+}
+log(`clips: ${cut} of 14 in ${path.relative(ROOT, CLIPS)}`);
 log(`done. beats: ${beats.length}, reference ${reference}, page errors: ${pageErrors.length}`);

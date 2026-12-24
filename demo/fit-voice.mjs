@@ -70,7 +70,7 @@ function introStill() {
 
 const SCENES = [
   { n: 1, id: "title", kind: "still", src: path.join(TITLES, "intro-still.mp4") }, // a still card (built by introStill below): one calm frame while line 1 is read (owner, 19 Dec)
-  { n: 2, id: "first screen", kind: "video", src: pageSrc("client"), from: srcFrom("intro:", -0.3), to: srcFrom("step 1: read", -1.0) },
+  { n: 2, id: "three websites", kind: "video", src: pageSrc("client"), from: srcFrom("line 2", 0), to: srcFrom("line 2 end", 0) },
   { n: 3, id: "step 1 evidence", kind: "video", src: pageSrc("client"), from: srcFrom("step 1: read") },
   { n: 4, id: "step 2 drill fails", kind: "video", src: pageSrc("client"), from: srcFrom("step 2: drill") },
   { n: 5, id: "step 3 explained", kind: "video", src: pageSrc("client"), from: srcFrom("step 3:") },
@@ -81,7 +81,7 @@ const SCENES = [
   { n: 10, id: "exception", kind: "video", src: pageSrc("client"), from: srcFrom("step 7:") },
   { n: 11, id: "approval and receipt", kind: "video", src: pageSrc("client"), from: srcFrom("step 8:", 0.6) }, // dialog already open, receipt lands while the line names it
   { n: 12, id: "verify card (CLI output)", kind: "card" },
-  { n: 13, id: "consent card (reused from scene 3)", kind: "video", src: pageSrc("client"), from: srcFrom("consent card visible: outgoing") },
+  { n: 13, id: "how it works: asking first and keys", kind: "video", src: pageSrc("client"), from: srcFrom("line 13", 0) },
   { n: 14, id: "end card", kind: "still", src: path.join(TITLES, "endcard.mp4") },
 ];
 // Speed-up is allowed only on waiting screens, and only when a scene is flagged here. None is flagged yet.
