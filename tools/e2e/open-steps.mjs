@@ -67,6 +67,55 @@ const hash = (page) => page.evaluate(() => location.hash);
   await page.keyboard.press("Tab");
   const reached = await page.evaluate(() => document.activeElement.dataset.key);
   check("back from the provider's page, one Tab reaches \"Read version two\" (BUG-048)", reached === "published", reached);
+
+  // BUG-051: Ridgeline does not hold REQ-ABCDEF (the send above was mocked). Every step to ask again, and what must not be lost.
+  const shownReference = () => page.locator("#step-4 .ref b").innerText();
+  const askAgain = page.locator('[data-key="again"]');
+  await page.locator('[data-key="published"]').click();
+  await answer(page, "Allow");
+  await sent.waitFor({ timeout: 30000 });
+  const offered = await askAgain.count() === 1 && await askAgain.evaluate((node) => node.className === "link");
+  check("with a request recorded and no version two, step 4 quietly offers to ask again (BUG-051)", offered && /ask again/i.test(await sent.innerText()), await sent.innerText());
+  if (offered) {
+    let posts = 0;
+    await page.context().route("**/api/requests", (route) => { if (route.request().method() !== "POST") return route.fallback(); posts += 1; return route.fulfill({ json: { ok: true, reference: "REQ-FEDCBA" } }); });
+    await askAgain.click();
+    await answer(page, "Decline");
+    await askAgain.and(page.locator(":enabled")).waitFor({ timeout: 10000 });
+    const declined = await sent.innerText();
+    await askAgain.click();
+    await answer(page, "Allow"); // was the first request answered? This read says no.
+    await page.locator(".ns-consent-actions").getByRole("button", { name: "Cancel" }).click({ timeout: 60000 });
+    await askAgain.and(page.locator(":enabled")).waitFor({ timeout: 10000 });
+    check("asking again: a decline or a cancel sends nothing and keeps the reference (BUG-051)", /Nothing was sent/.test(declined) && /Nothing was sent/.test(await sent.innerText()) && await shownReference() === "REQABCDEF" && posts === 0, declined);
+    await askAgain.click();
+    await answer(page, "Allow");
+    const [third] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("button", { name: /^Open Ridgeline/ }).last().click()]);
+    await third.getByLabel("Your name").fill("Demo client service manager");
+    await third.getByRole("button", { name: "Send the request to the provider" }).click();
+    await page.locator("#step-4 .ref b").filter({ hasText: "REQFEDCBA" }).waitFor({ timeout: 10000 }).catch(() => {});
+    const link = page.locator('[data-key="provider-link"].btn');
+    check("asking again: the fresh reference takes over and goes to the provider's page (BUG-051)", await shownReference() === "REQFEDCBA" && posts === 1 && /request=REQ-FEDCBA$/.test(await link.getAttribute("href", { timeout: 5000 }).catch(() => "")), await shownReference());
+    // Ridgeline's own page says it has no such request: its button brings the visitor back to a desk that says so.
+    const ridge = await page.context().newPage();
+    await ridge.goto("https://handover-outgoing-provider.vercel.app/?request=REQ-FEDCBA");
+    await ridge.locator("#task-action a").click({ timeout: 30000 });
+    await ridge.locator('[data-key="again"]:enabled').waitFor({ timeout: 60000 });
+    check("sent back by Ridgeline's page: the desk says the request is gone, and Ask again is the main button (BUG-051)", await ridge.locator('#step-4 .go .btn[data-key="again"]').count() === 1 && /no request REQFEDCBA/.test(await ridge.locator("#step-4").innerText()) && await hash(ridge) === "#check/4", await ridge.locator("#step-4 h2").innerText());
+    await ridge.close();
+    // Version two was published for the reference after all: asking again takes it, and sends nothing.
+    await page.context().route("**/api/evidence?reference=REQ-FEDCBA", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const plan = body.items.find((item) => item.code === "R-07");
+      Object.assign(plan, { version: 2, reference: "REQ-FEDCBA" });
+      return route.fulfill({ response, json: { ...body, reference: "REQ-FEDCBA" } });
+    });
+    await askAgain.click();
+    await answer(page, "Allow");
+    await page.locator("#step-4 h2").filter({ hasText: "Version two is out." }).waitFor({ timeout: 30000 }).catch(() => {});
+    check("asking again when it was published after all: version two is read, nothing is sent (BUG-051)", /Version two is out/.test(await page.locator("#step-4 h2").innerText()) && posts === 1, `${posts} sent`);
+  }
   await page.context().close();
 }
 // 2. No on the second card: the first step is kept, the rest does not start.

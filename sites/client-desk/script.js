@@ -340,6 +340,32 @@ const explainFailure = () => run("Asking why", () => keyless.explainDrill(1));
 /** Step 4: the correction request, sent through the leaving provider's own window. */
 const requestCorrection = () => run("Sending your request", () => keyless.requestCorrection(1));
 
+/**
+ * Step 4 once more (BUG-051). First look whether the old request was answered after all: a published
+ * version two is taken, never left behind. Only then does the provider's own window open, as the
+ * first time. A decline, a cancel or an error sends nothing and keeps the old reference.
+ */
+function askAgain() {
+  const old = canonRef($("#reference")?.value ?? shownRef(savedReference()));
+  return run("Asking again", async () => {
+    if (old) {
+      const read = await desk.fetchEvidence({ ids: ["backup-restore"], reference: old });
+      if (!read.items) return { ...read, reason: read.field === "consent" ? "You declined contact with the leaving provider. Nothing was sent." : read.reason };
+      if (fetchedVersion("R-07", 2)) return { ok: true };
+    }
+    // lib/keyless.js refuses a second request while the desk holds one (BUG-027). It looks before its
+    // first await, so the old request is out of sight for that look only and stays in every save.
+    const { state } = desk;
+    const held = state.providerResponses;
+    state.providerResponses = [];
+    const sending = keyless.requestCorrection(1);
+    state.providerResponses = held;
+    const sent = await sending;
+    if (sent.ok) keep({ opened: false, gone: "" });
+    return sent;
+  });
+}
+
 /** Route the need of a checked drill failure to the leaving provider, keep the cited passage. */
 function findPassage() {
   const request = drill(1)?.evidenceRequest;
@@ -422,7 +448,7 @@ async function readPublished({ quiet = false } = {}) {
   const result = await run("Reading version two", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })), { quiet });
   // The provider answers with its current version when the reference is not published yet.
   if (result?.items && !result.items.some((entry) => entry.version === 2) && !quiet) {
-    setMessage(`${shownRef(reference)} has no version two yet. Publish it on the leaving provider’s page first.`, "error", `step-${at.step}`);
+    setMessage(`${shownRef(reference)} has no version two yet. Publish it on the leaving provider’s page first. If that page has no such request, ask again here.`, "error", `step-${at.step}`);
   }
 }
 
@@ -766,10 +792,9 @@ const SCREENS = [
     }
     const versions = () => tiles("Version one skips a step. Version two is not published yet.", [tile("v1", "Skips a step"), tile("v2", "Waiting for the leaving provider", "o")]);
     const waiting = () => figure("letter", spot(60, 86, 24, -14));
-    const sent = desk.correctionRequest("backup-restore", 1);
-    const live = !sent && viewState().reference;
-    const manual = !sent && !live && viewState().manual;
-    if (!sent && !live && !manual) {
+    // The newest one: asking again adds a fresh reference after the old.
+    const reference = savedReference();
+    if (!reference && !viewState().manual) {
       const need = drill(1)?.evidenceRequest?.need;
       return {
         ready: Boolean(need),
@@ -784,7 +809,14 @@ const SCREENS = [
           button("have-reference", "I have a reference", () => { keep({ manual: true }); renderAll(); }, { secondary: true, needsRuntime: false })),
       };
     }
-    const reference = sent?.reference ?? (live || "");
+    if (reference && viewState().gone === reference) {
+      return {
+        body: [h2(4, "Your request is gone."), say(leaving(), `, has no request ${shownRef(reference)} any more. The demo is cleared once a day. Ask again, and a new request takes its place.`)],
+        picture: versions(),
+        side: waiting(),
+        main: button("again", "Ask again", askAgain),
+      };
+    }
     const link = new URL(desk.state.outgoing.origin);
     if (reference) link.searchParams.set("request", reference);
     const opened = viewState().opened;
@@ -803,7 +835,7 @@ const SCREENS = [
       side: waiting(),
       // Always in this order, so the next button is one Tab after the link when the visitor comes back.
       main: open,
-      extra: read,
+      extra: el("span", { class: "extras" }, read, button("again", "Ask again", askAgain, { secondary: true })),
     };
   },
 
@@ -1239,10 +1271,11 @@ function renderAll() {
 // ---------- routing ----------
 
 /**
- * Read the address. #home, #check, #check/3, #receipt, #how. Anything else leaves the view as it is. Every step is open; "#check" alone goes to the first unfinished one.
+ * Read the address. #home, #check, #check/3, #receipt, #how. The leaving provider's page adds the
+ * reference it does not know: #check/4/REQ-A1B2C3. Anything else leaves the view as it is. Every step is open; "#check" alone goes to the first unfinished one.
  */
 function route({ moved = true } = {}) {
-  const [name, number] = location.hash.slice(1).split("/");
+  const [name, number, unknown] = location.hash.slice(1).split("/");
   const view = name || "home";
   if (!Object.hasOwn(VIEW_TITLES, view)) return;
   let step = at.step;
@@ -1250,7 +1283,8 @@ function route({ moved = true } = {}) {
     const open = firstOpen();
     const asked = Number(number);
     step = Number.isInteger(asked) && asked >= 1 && asked <= 6 ? asked : open;
-    if (asked !== step) history.replaceState(null, "", `#check/${step}`);
+    if (canonRef(unknown)) keep({ gone: canonRef(unknown) });
+    if (asked !== step || unknown) history.replaceState(null, "", `#check/${step}`);
   }
   const newStep = view === "check" && (at.view !== "check" || step !== at.step);
   const newView = view !== at.view;

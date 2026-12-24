@@ -209,7 +209,9 @@ function renderTask(reference, request) {
   };
   if (!reference) return;
   if (!request) {
-    set(`We have no request ${shownRef(reference)}.`, "Go back to your Handover Desk tab and send it again.");
+    set(`We have no request ${shownRef(reference)}.`, "Go back to your Handover Desk tab, or use the button, and ask again.",
+      // The address tells the desk which request is not here, so it can say so (BUG-051).
+      el("a", { class: "btn w", "data-site": "client", href: new URL(`#check/4/${reference}`, document.querySelector('.sitebar a[data-site="client"]').href).href, text: "Back to Handover Desk" }));
   } else if (request.publishedVersion) {
     set(`Version ${request.publishedVersion === 2 ? "two" : request.publishedVersion} is published.`, "Go back to your Handover Desk tab, or use the button.",
       el("a", { class: "btn w", "data-site": "client", href: document.querySelector('.sitebar a[data-site="client"]').href, text: "Back to Handover Desk" }),
