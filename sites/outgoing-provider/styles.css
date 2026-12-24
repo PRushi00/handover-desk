@@ -282,7 +282,10 @@ blockquote { margin: 0 0 16px; border-left: 4px solid var(--site); padding-left:
   /* Browsers leave the colours out: dark text on white, and an outline where a box was a colour. */
   body, .bar, main section, main *, .site-footer, .site-footer * { background: transparent !important; color: var(--ink) !important; }
   .doc2, .card, .btn, .steps button { border: 2px solid var(--ink) !important; }
-  .doc2, .card, .steps li, .slot, .three > div { break-inside: avoid; }
+  .doc2, .card, .steps li, .slot, .three > div, .cols > div { break-inside: avoid; }
+  /* As a grid the cards can move to the next page in one piece and leave their heading behind (BUG-055). */
+  .docs { display: block; }
+  .doc2 + .doc2 { margin-top: 14px; }
   main h2 { break-after: avoid; }
   main section { padding-block: 24px !important; }
   .js section .docs > div, .js section .three > div { opacity: 1 !important; transform: none !important; transition: none !important; }

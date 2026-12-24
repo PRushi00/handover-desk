@@ -517,6 +517,7 @@ dialog .actions { margin: 16px 0 0; }
   #receipt-body { min-height: 0; }
   body, main section { background: var(--paper) !important; color: var(--ink) !important; }
   .tile, .doc-cards li, .receipt-table tr { break-inside: avoid; }
+  main h2 { break-after: avoid; }
   .tile, .doc-cards li { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .tile { height: 110px !important; }
   .doc-cards li { min-height: 0; border: 2px solid var(--ink); opacity: 1 !important; transform: none !important; }
