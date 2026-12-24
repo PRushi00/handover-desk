@@ -10,7 +10,10 @@ import { recordedExtraction } from "./lib/recorded-extraction.js";
 import { readiness } from "./lib/validate.js";
 import { canonRef, shownRef } from "./lib/reference.js";
 import { panel } from "./panel.js";
-import { place } from "./travel.js";
+
+/** travel.js (the travelling record 103) is decoration: it loads by itself, so its failure never stops the desk. */
+let place = () => {};
+import("./travel.js").then((travel) => { place = travel.place; place(); }, () => {});
 
 /** Demo: the incident register is stored with the exception status "Refused" (our check refused it). */
 const EXCEPTION_STATUS_FOR = { "incident-register": "Refused" };
@@ -1346,7 +1349,7 @@ for (const door of document.querySelectorAll(".door")) {
       // Snap only a settled card: one still travelling keeps its flight.
       const follow = () => {
         if (performance.now() < end) {
-          if (!$("#lost").getAnimations().length) place(true);
+          if (!$("#lost")?.getAnimations().length) place(true);
           requestAnimationFrame(follow);
         } else place();
       };

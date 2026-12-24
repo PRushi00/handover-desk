@@ -64,6 +64,19 @@ const hash = (page) => page.evaluate(() => location.hash);
   check("after leaving, no further step starts", await hash(page) === "#how" && state.read === 6 && state.drills.length === 0 && await page.locator(".ns-consent-actions").count() === 0, JSON.stringify(state));
   await page.context().close();
 }
+// 4. travel.js (the travelling 103) is decoration: without it the desk still works (BUG-037).
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await serveLocal(context);
+  await context.route("**/travel.js", (route) => route.abort());
+  const page = await context.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(CLIENT);
+  await page.locator(".door").first().hover();
+  await page.locator("#start").click();
+  check("without travel.js the desk still opens the check (BUG-037)", await page.locator("#step-1 h2").waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.locator("#lost").count() === 0);
+  await context.close();
+}
 check("no page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
 await browser.close();
 console.log(`Open steps: ${results.filter(Boolean).length}/${results.length} PASS`);
