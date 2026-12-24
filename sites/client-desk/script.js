@@ -1198,8 +1198,7 @@ function renderAll() {
 // ---------- routing ----------
 
 /**
- * Read the address. #home, #check, #check/3, #receipt, #how. Anything else (such as the skip
- * link's #main) leaves the view as it is. Every step is open; "#check" alone goes to the first unfinished one.
+ * Read the address. #home, #check, #check/3, #receipt, #how. Anything else leaves the view as it is. Every step is open; "#check" alone goes to the first unfinished one.
  */
 function route({ moved = true } = {}) {
   const [name, number] = location.hash.slice(1).split("/");
@@ -1264,6 +1263,12 @@ $("#create-form").addEventListener("submit", (event) => {
 for (const name of ["month", "year"]) cutoverPart(name).addEventListener("change", () => { fillCutoverDays(); syncCutover(); });
 cutoverPart("day").addEventListener("change", syncCutover);
 $("#reset").addEventListener("click", startOver);
+// The address names the screen, so the skip link moves there without changing it (BUG-041).
+$(".skip-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  $("#main").focus({ preventScroll: true });
+  $("#main").scrollIntoView();
+});
 // Going to the leaving provider by the switcher or Home counts like step 4's own button.
 document.addEventListener("click", (event) => {
   if (event.target.closest?.('a[data-site="outgoing"]') && savedReference() && !fetchedVersion("R-07", 2)) keep({ opened: true });
