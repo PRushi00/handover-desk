@@ -222,6 +222,38 @@ blockquote { margin: 0 0 16px; border-left: 4px solid var(--site); padding-left:
 #agent-app .ns-llmbadge { white-space: normal; line-height: 1.35; border-radius: var(--r); padding: 4px 12px; font-weight: 600; max-width: 100%; background: var(--soft); color: var(--ink); border: 1px solid var(--rule); }
 #agent-app .ns-llmbadge.error { border-color: var(--red); color: var(--red); }
 
+/* The open panel takes its own column and the whole page makes room, so it cuts nothing off. */
+@media screen and (min-width: 1101px) {
+  html.asking body { padding-right: 460px; }
+  html.asking :is(.two, .two.flip, .three) { grid-template-columns: minmax(0, 1fr); }
+  html.asking main h1 { font-size: clamp(42px, 4.6vw, 84px); }
+  html.asking main h2 { font-size: clamp(34px, 3.6vw, 64px); }
+}
+/* The page beside the panel is narrow while the window is not: the compact header, */
+@media screen and (min-width: 1101px) and (max-width: 1900px) {
+  html.asking { --pad: 40px; }
+  html.asking .bar { gap: 8px 10px; font-size: 15px; }
+  html.asking .bar nav { gap: 12px; }
+  html.asking .logo { gap: 7px; font-size: 16px; }
+  html.asking .logo svg { width: 22px; height: 22px; }
+  html.asking .bar .ask { font-size: 14px; padding-inline: 8px; }
+  html.asking .bar .btn { font-size: 14px; padding-inline: 10px; }
+}
+/* and then the narrow layout: two rows that scroll with the page. */
+@media screen and (min-width: 1101px) and (max-width: 1399px) {
+  html.asking { scroll-padding-top: 10px; }
+  html.asking .sitebar-label { display: none; }
+  html.asking .sitebar { justify-content: space-between; }
+  html.asking .bar { position: static; }
+  html.asking .bar nav { order: 5; width: 100%; gap: 20px; }
+  html.asking .cols { grid-template-columns: minmax(0, 1fr); }
+  html.asking .docs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.asking .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Where there is no room for two columns, the panel fills the screen. */
+@media (max-width: 1100px) {
+  .chat { width: 100%; border-left: 0; padding-inline: max(20px, calc(50% - 320px)); }
+}
 @media (max-width: 900px) {
   .two, .two.flip, .docs, .cols { grid-template-columns: minmax(0, 1fr); }
   html { scroll-padding-top: 10px; }

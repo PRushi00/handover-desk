@@ -14,12 +14,30 @@ function alone(on) {
   title.textContent = on ? "One question first" : TITLE;
 }
 /** Set by the page: where focus goes after an answered card. */
-export const panel = { returnFocus: () => ask.focus(), open };
+export const panel = { returnFocus: () => ask.focus({ preventScroll: true }), open };
+/** Up to 1100 px the open panel fills the screen, so the page cannot be seen. */
+const covers = () => !box.hidden && box.offsetWidth >= document.documentElement.clientWidth;
+/** The control and the scroll position the visitor came from: closing goes back to both. */
+let opener = null;
+let from = null;
 
-function show(open) {
-  box.hidden = !open;
-  document.documentElement.classList.toggle("asking", open);
-  ask.setAttribute("aria-expanded", String(open));
+/**
+ * On a wide screen the page makes room for the panel (html.asking), so its text moves: what the
+ * visitor was reading stays where it was, and closing puts the page back as it was.
+ */
+function show(on) {
+  if (box.hidden !== on) return;
+  const y = scrollY;
+  const reading = [...document.querySelectorAll("main :is(h1, h2, h3, p, li, summary, button)")].find((node) => node.getClientRects().length && node.getBoundingClientRect().top >= 0);
+  const top = reading?.getBoundingClientRect().top;
+  if (on) opener = document.activeElement === document.body ? ask : document.activeElement;
+  box.hidden = !on;
+  document.documentElement.classList.toggle("asking", on);
+  ask.setAttribute("aria-expanded", String(on));
+  if (!on && from?.now === y && from.href === location.href) scrollTo({ top: from.y, behavior: "instant" });
+  // At the very top the page stays at the top, so the header is whole.
+  else if (y > 0 && reading?.getClientRects().length) scrollBy({ top: reading.getBoundingClientRect().top - top, behavior: "instant" });
+  from = on ? { y, now: scrollY, href: location.href } : null;
 }
 
 export function open() {
@@ -33,13 +51,19 @@ function close() {
   openedByItself = false;
   alone(false);
   show(false);
-  ask.focus();
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
+  else panel.returnFocus();
 }
 
 ask.addEventListener("click", () => (box.hidden ? open() : close()));
 document.querySelector("#assistant-close").addEventListener("click", close);
-box.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") close();
+// A link in the panel to a page of this site: get out of its way.
+box.addEventListener("click", (event) => { if (event.target.closest('a[href^="#"]') && covers()) close(); });
+// Escape works from anywhere on the page. An open dialog closes itself first.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || box.hidden || document.querySelector("dialog[open]")) return;
+  event.preventDefault();
+  close();
 });
 
 new MutationObserver(() => {
@@ -63,5 +87,7 @@ new MutationObserver(() => {
   alone(false);
   if (openedByItself) show(false);
   openedByItself = false;
-  panel.returnFocus();
+  // A panel that the visitor opened and that fills the screen hides the page: focus stays in it.
+  if (covers()) title.focus();
+  else panel.returnFocus();
 }).observe(app, { childList: true, subtree: true });

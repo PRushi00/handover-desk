@@ -285,7 +285,8 @@ if (typeof document !== "undefined") {
   const seen = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add("seen")), { rootMargin: "0px 0px -15% 0px" });
   document.querySelectorAll("main section").forEach((section) => seen.observe(section));
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !openStep || event.target.closest("#assistant")) return;
+    // panel.js took this press when it closed the assistant.
+    if (event.key !== "Escape" || !openStep || event.defaultPrevented) return;
     closeText();
   });
   // Said at once, so the words do not change height under the plan when the request has loaded.

@@ -415,14 +415,36 @@ dialog .actions { margin: 16px 0 0; }
 .chat.question #agent-app :not(.ns-consent *, .ns-linker *, :has(.ns-consent-actions, .ns-linker-form input)) { display: none !important; }
 .chat.question #agent-app :has(.ns-consent-actions, .ns-linker-form input):not(.ns-consent, .ns-linker, .ns-consent *, .ns-linker *) { border: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; max-height: none !important; }
 
-/* The open panel takes its own column, so it never cuts off the step behind it. */
-@media (min-width: 1101px) {
-  html.asking main section, html.asking .check-foot { padding-right: 500px; }
+/* The open panel takes its own column and the whole page makes room, so it cuts nothing off. */
+@media screen and (min-width: 1101px) {
+  html.asking body { padding-right: 460px; }
   html.asking .two, html.asking .hero .top, html.asking .three, html.asking .doc-cards { grid-template-columns: minmax(0, 1fr); }
   html.asking .stage .side { display: none; }
   html.asking main h1 { font-size: clamp(42px, 4.6vw, 84px); }
   html.asking main h2 { font-size: clamp(34px, 3.6vw, 64px); }
   html.asking .stations a { padding: 10px 8px; font-size: 14px; }
+}
+/* The page beside the panel is narrow while the window is not: a compact header, */
+@media screen and (min-width: 1101px) and (max-width: 1610px) {
+  html.asking { --pad: 40px; }
+  html.asking .bar { gap: 8px 14px; font-size: 17px; }
+  html.asking .bar nav { gap: 14px; }
+  html.asking .logo { gap: 8px; font-size: 19px; }
+  html.asking .bar .btn { font-size: 16px; padding-inline: 14px; }
+}
+/* and then the narrow layout: two rows that scroll with the page. */
+@media screen and (min-width: 1101px) and (max-width: 1399px) {
+  html.asking { scroll-padding-top: 10px; }
+  html.asking .sites-title { display: none; }
+  html.asking .sites { justify-content: space-between; }
+  html.asking .bar { position: static; }
+  html.asking .bar nav { order: 5; width: 100%; gap: 20px; }
+  html.asking .cols { grid-template-columns: minmax(0, 1fr); }
+  html.asking .tile b { font-size: 4.6vw; }
+}
+/* Where there is no room for two columns, the panel fills the screen. */
+@media (max-width: 1100px) {
+  .chat { width: 100%; border-left: 0; padding-inline: max(20px, calc(50% - 320px)); }
 }
 
 /* ---------- tablet and phone ---------- */
