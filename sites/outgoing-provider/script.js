@@ -77,6 +77,9 @@ function linkedReference() {
   return match ? `REQ-${match[1].toUpperCase()}` : "";
 }
 
+/** Display only: the stored note's contract wording in plain words. */
+const plainNote = (note) => String(note ?? "").replace(/^Evidence request from the incoming drill:/, "Missing from the new provider's test:");
+
 function setPublishStatus(text, kind = "") {
   const node = document.querySelector("#publish-status");
   node.hidden = !text;
@@ -115,7 +118,7 @@ function renderTask(reference, request) {
   } else if (request.publishedVersion) {
     set(`Version ${request.publishedVersion === 2 ? "two" : request.publishedVersion} is published.`, "Go back to your Handover Desk tab.");
   } else {
-    set("A client asks you to fix your recovery plan.", `Request ${shownRef(reference)}. ${request.note}`,
+    set("A client asks you to fix your recovery plan.", `Request ${shownRef(reference)}. ${plainNote(request.note)}`,
       el("button", { class: "btn", type: "button", onclick: () => publishRequest(reference), text: "Publish version two" }));
   }
 }
@@ -126,7 +129,7 @@ function renderRequests(requests) {
   document.querySelector("#waiting").hidden = open.length === 0;
   document.querySelector("#requests").replaceChildren(...open.map((request) => el("p", null,
     el("a", { href: `?request=${request.reference}`, text: `Request ${shownRef(request.reference)}` }),
-    ` ${request.note}`)));
+    ` ${plainNote(request.note)}`)));
 }
 
 async function publishRequest(reference) {

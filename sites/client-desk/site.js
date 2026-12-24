@@ -35,11 +35,12 @@ export class AssistantMount {
       RunErrors.mount(booted.trace, document.querySelector("#agent-app"));
       // The page's own irreversible actions get the desk's dialog; others keep the runtime's.
       const { reviewAssistantActions, assistantBooted, rememberAlways } = await import("./script.js");
-      desk.consent = async (info) => {
-        const decision = await booted.engine.requestConsent({ ...info, requestText: plainRequest(info.requestText) });
-        if (decision === "always") rememberAlways(info.peerOrigin);
-        return decision;
-      };
+      desk.consent = (info) => booted.engine.requestConsent({ ...info, requestText: plainRequest(info.requestText) });
+      // The engine answers "always" as a plain allow, so the choice is noted from the card's button.
+      document.querySelector("#agent-app").addEventListener("click", (event) => {
+        const host = event.target.closest('[data-d="always"]')?.closest(".ns-consent")?.querySelector(".ns-consent-sub")?.textContent.split(" ")[0];
+        if (host) rememberAlways(host);
+      }, true);
       const runtimeReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = (items) => reviewAssistantActions(items, runtimeReview);
       // Keep-warm starts only when the visitor allows a provider (idempotent; set on this engine).

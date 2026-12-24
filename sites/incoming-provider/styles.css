@@ -35,7 +35,8 @@ a { color: inherit; text-underline-offset: 0.18em; }
 code, pre { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 0.875rem; }
 code { overflow-wrap: anywhere; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-h1:focus-visible, h2:focus-visible, main:focus-visible { outline-offset: 6px; }
+/* Headings take focus only when the screen changes, so it is read out: no ring around a title. */
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, main:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link { position: absolute; left: 16px; top: -80px; z-index: 30; background: var(--paper); padding: 10px 16px; }
 .skip-link:focus { top: 8px; }
@@ -83,7 +84,7 @@ blockquote { margin: 0 0 16px; border-left: 4px solid var(--site); padding-left:
 .write-window { max-width: 40rem; margin: 0 auto; padding: 24px var(--pad) 48px; }
 .write-window h1 { font-size: clamp(28px, 6vw, 40px); margin-bottom: 16px; }
 .write-window .panel { border-top: 2px solid var(--ink); padding-top: 16px; margin-bottom: 20px; }
-.write-window summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.write-window summary { min-height: 44px; padding-top: 10px; cursor: pointer; }
 .fields { border: 0; margin: 0; padding: 0; min-width: 0; }
 .fields legend { font-weight: 800; padding: 0; margin-bottom: 8px; }
 .field label { display: block; font-weight: 600; }
@@ -144,6 +145,8 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
   :root { --pad: 20px; }
   .fictional { order: 3; width: 100%; margin: 0; }
   .masthead .ask { margin-left: auto; }
+  .brand { font-size: 17px; font-stretch: 108%; }
+  .masthead-inner { gap: 4px 12px; }
   .hero { padding-top: 24px; padding-bottom: 48px; }
   .say { font-size: 19px; }
   .hero .btn { width: 100%; }

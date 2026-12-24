@@ -62,14 +62,18 @@ const VIEW_KEY = "handover-desk:view";
 function viewState() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(VIEW_KEY)); } catch { /* a damaged entry is dropped */ }
-  return saved?.handoverId === desk.state.handoverId ? saved : { handoverId: desk.state.handoverId, passages: [], opened: false, always: {} };
+  return saved?.handoverId === desk.state.handoverId ? saved : { handoverId: desk.state.handoverId, passages: [], opened: false };
 }
 function keep(change) {
   localStorage.setItem(VIEW_KEY, JSON.stringify({ ...viewState(), ...change }));
 }
-/** site.js reports an "Always allow": only then is version two read without a click. */
+/**
+ * site.js reports an "Always allow": only then is version two read without a click. Kept in memory,
+ * like the runtime's own grant: after a reload it asks again, so nothing is read by itself.
+ */
+const always = new Set();
 export function rememberAlways(host) {
-  keep({ always: { ...viewState().always, [host]: true } });
+  always.add(host);
 }
 
 // ---------- small DOM helpers (text is always set with textContent) ----------
@@ -341,7 +345,7 @@ async function readPublished({ quiet = false } = {}) {
 function autoRead() {
   if (document.visibilityState !== "visible" || busy || assistant === "loading" || at.view !== "check" || at.step !== 4) return;
   const view = viewState();
-  if (!view.opened || !view.always[originHost(desk.state.outgoing.origin)] || !savedReference() || fetchedVersion("R-07", 2)) return;
+  if (!view.opened || !always.has(originHost(desk.state.outgoing.origin)) || !savedReference() || fetchedVersion("R-07", 2)) return;
   readPublished({ quiet: true });
 }
 
@@ -583,7 +587,7 @@ const SCREENS = [
     const figure = (result) => el("figure", { class: "passage" },
       el("blockquote", null, el("mark", { text: result.passage.text })));
     return {
-      body: [h2(3, "Found the missing step."), say("It was in the own evidence of ", leaving(), "."), el("div", { class: "passages" }, figure(first))],
+      body: [h2(3, "Found the missing step."), say("The evidence of ", leaving(), ", already had it."), el("div", { class: "passages" }, figure(first))],
       main: next(4, "Get it fixed"),
       extra: proof(3,
         ...passages.map((result) => el("p", { text: `${result.docId}${result.version ? ` version ${result.version}` : ""}, characters ${result.passage.start} to ${result.passage.end}, document hash ${short(result.docHash)}` })),
@@ -597,7 +601,7 @@ const SCREENS = [
     const v2 = fetchedVersion("R-07", 2);
     if (v2) {
       return {
-        body: [h2(4, "Version two is here."), say("The plan of ", leaving(), ", now includes the missing step."), v1 && addedLines(v1.document, v2.document)],
+        body: [h2(4, "Version two is here."), say("The new plan from ", leaving(), ", includes the missing step."), v1 && addedLines(v1.document, v2.document)],
         main: next(5, "Test it again"),
         extra: v1 && proof(4, el("p", null, "Version 1 ", el("code", { text: short(v1.hash) }), ", version 2 ", el("code", { text: short(v2.hash) })), removedLines(v1.document, v2.document)),
       };
