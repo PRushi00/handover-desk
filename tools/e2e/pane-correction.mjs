@@ -42,7 +42,8 @@ await act("drill-1").click();
 await allowCard();
 await act("next").click({ timeout: 120000 });
 await act("explain").click();
-await act("passage").click({ timeout: 60000 });
+// The desk looks the passage up by itself once the new provider has explained the failure.
+await page.locator("#step-3 .passage").first().waitFor({ timeout: 60000 });
 await act("next").click({ timeout: 60000 });
 await act("correction").click();
 const openButton = page.getByRole("button", { name: /^Open Ridgeline/ });
