@@ -21,6 +21,12 @@
 <body>
   <a class="skip-link" href="#main">Skip to the content</a>
 
+  <nav class="sitebar" aria-label="The three websites">
+    <span aria-current="page">Bank's desk</span>
+    <a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing">Leaving provider</a>
+    <a href="https://handover-incoming-provider.vercel.app/" data-site="incoming">New provider</a>
+  </nav>
+
   <header class="bar">
     <a class="logo" href="#home">Handover Desk</a>
     <nav aria-label="Pages">
@@ -42,20 +48,21 @@
             <p class="hero-go"><a class="btn" id="start" href="#check">Start the check</a><a class="more" href="https://youtu.be/uYBiDMuaCl8" rel="noopener" target="_blank">Watch the video</a></p>
           </div>
         </div>
+        <p class="rec-says"><span id="rec-says" role="status">Press a record to see what happened to it.</span> <a id="rec-link" href="#check/2" hidden>See the test</a></p>
         <ul class="records big" aria-label="The test: two of three records came back">
-          <li class="rec"><span>Came back</span><b>101</b></li>
-          <li class="rec"><span>Came back</span><b>102</b></li>
-          <li class="rec gone"><span>Missing</span><b>103</b></li>
+          <li><button type="button" class="rec" data-say="Record 101 was in the backup copy, so restoring the copy brought it back."><span>Came back</span><b>101</b></button></li>
+          <li><button type="button" class="rec" data-say="Record 102 was in the backup copy, so restoring the copy brought it back."><span>Came back</span><b>102</b></button></li>
+          <li><button type="button" class="rec gone" data-say="Record 103 was added after the copy. The plan never replays it."><span>Missing</span><b>103</b></button></li>
         </ul>
       </section>
 
       <section class="band" aria-labelledby="band-heading">
         <h2 id="band-heading">Three websites. Each has its own agent.</h2>
         <div class="sites">
-          <div class="site desk"><h3>The bank's desk</h3><p>You are here. Its agent asks your permission before it contacts anyone.</p></div>
+          <a class="site desk" href="#check"><h3>The bank's desk</h3><p>You are here. Its agent asks your permission before it contacts anyone.</p><span class="site-go">Go to the check</span></a>
           <p class="gate"><span>Your OK</span></p>
-          <div class="site leaving"><h3>The leaving provider</h3><p>Ridgeline. Its agent hands over signed evidence and takes a request to fix it.</p></div>
-          <div class="site new"><h3>The new provider</h3><p>Keystone. Its agent runs the recovery plan and reports what came back.</p></div>
+          <a class="site leaving" href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing"><h3>The leaving provider</h3><p>Ridgeline. Its agent hands over signed evidence and takes a request to fix it.</p><span class="site-go">Open Ridgeline's website</span></a>
+          <a class="site new" href="https://handover-incoming-provider.vercel.app/" data-site="incoming"><h3>The new provider</h3><p>Keystone. Its agent runs the recovery plan and reports what came back.</p><span class="site-go">Open Keystone's website</span></a>
         </div>
         <div class="band-low">
           <div>

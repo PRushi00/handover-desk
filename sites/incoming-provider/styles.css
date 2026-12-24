@@ -161,3 +161,19 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
 }
 /* 404 */
 .more-info > h1 { font-size: clamp(32px, 6vw, 64px); margin: 24px 0 20px; }
+
+/* ---------- the three websites: the same switcher on all three ---------- */
+.sitebar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 4px solid var(--ink); background: var(--ink); gap: 0 4px; }
+.sitebar > * { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 4px 6px; font-weight: 700; font-size: 16px; line-height: 1.2; text-align: center; text-decoration: none; }
+.sitebar a:hover { text-decoration: underline; }
+.sitebar a:active { transform: translateY(1px); }
+.sitebar :focus-visible { outline: 3px solid var(--paper); outline-offset: -6px; }
+.sitebar > :first-child { background: var(--sign); color: var(--ink); }
+.sitebar > :nth-child(2) { background: var(--blue); color: var(--paper); }
+.sitebar > :nth-child(3) { background: var(--green); color: var(--paper); }
+.sitebar > :first-child:focus-visible { outline-color: var(--ink); }
+.sitebar [aria-current] { font-weight: 850; box-shadow: none; border-bottom: 6px solid var(--paper); }
+.sitebar > :first-child[aria-current] { border-bottom-color: var(--ink); }
+.sitebar [aria-current]::after { content: "You are here"; font-size: 12px; font-weight: 600; }
+@media (max-width: 500px) { .sitebar > * { font-size: 13px; } }
+@media print { .sitebar { display: none; } }

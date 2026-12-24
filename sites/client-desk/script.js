@@ -4,7 +4,7 @@
 // methods. One document, so "Always allow", the chat and the runtime survive moving around.
 // The private terms stay in this browser: held in localStorage, checked in code, never sent.
 import { STALE_CASE, desk } from "./lib/desk.js";
-import { ITEMS, LIMITS_LINE, RECORDED_EXTRACTION_LABEL, STORAGE_KEY } from "./lib/handover-contract.js";
+import { ITEMS, LIMITS_LINE, LOCAL_ORIGINS, ORIGINS, RECORDED_EXTRACTION_LABEL, STORAGE_KEY } from "./lib/handover-contract.js";
 import { RECORDED_INCOMING_REPLY, keyless } from "./lib/keyless.js";
 import { recordedExtraction } from "./lib/recorded-extraction.js";
 import { readiness } from "./lib/validate.js";
@@ -464,7 +464,7 @@ function startOver() {
   desk.reset();
   delete $("#create-form").dataset.filled;
   verification = null;
-  sawAllBack = false;
+  shown.clear();
   openProofs.clear();
   setMessage("The demo case is loaded again. Nothing was sent to a provider.", "ok");
   go("#check/1");
@@ -502,16 +502,16 @@ function longDate(iso) {
 }
 
 /** The thread of the whole product: records 101, 102 and 103. */
-function records(back, extra = "", untested = "") {
+function records(back, extra = {}, untested = "") {
   const label = untested ? `Records 101, 102 and 103. ${untested}` : back === 3 ? "All three records came back" : "Two of three records came back, 103 is missing";
-  return el("ul", { class: `records ${extra}`, "aria-label": label },
+  return el("ul", { class: `records ${extra.class ?? ""}`, style: extra.style, "aria-label": label },
     ...[101, 102, 103].map((id, index) => el("li", { class: untested ? "rec todo" : index < back ? "rec" : "rec gone" },
       el("b", { text: String(id) }), el("span", { text: untested || (index < back ? "Came back" : "Missing") }))));
 }
 
 /** Step 1 and 6: the six documents by their plain names, outlined until the given state is true of them. */
-function docs(state, filled, excepted = new Set()) {
-  return el("ul", { class: "docs", "aria-label": `Six documents: ${state.toLowerCase()}${excepted.size ? ", one as a named exception" : ""}` },
+function docs(state, filled, excepted = new Set(), extra = {}) {
+  return el("ul", { class: `docs ${extra.class ?? ""}`, style: extra.style, "aria-label": `Six documents: ${state.toLowerCase()}${excepted.size ? ", one as a named exception" : ""}` },
     ...ITEMS.map((item) => el("li", { class: excepted.has(item.id) ? "rec found" : filled ? "rec" : "rec todo" },
       el("strong", { text: PLAIN[item.id] }), el("span", { text: excepted.has(item.id) ? "Named exception" : state }))));
 }
@@ -546,8 +546,20 @@ function proof(id, ...children) {
 
 // ---------- the six steps: each returns its screen {body, main, extra} ----------
 
-/** Step 5's moment: the missing block fills once, when the passing result first shows. */
-let sawAllBack = drill(2)?.result === "pass";
+/**
+ * Entrance motion: a result arrives once, when it first shows. The page re-renders often, so a
+ * re-render resumes the motion where it was (--gone) and never replays it. Nothing waits for it.
+ */
+const shown = new Map();
+function fresh(key) {
+  if (busy) return {};
+  if (!shown.has(key)) shown.set(key, performance.now());
+  const gone = Math.round(performance.now() - shown.get(key));
+  return gone < 2000 ? { class: "arrive", style: `--gone: ${gone}ms` } : {};
+}
+/** What was already true when the page loaded does not arrive again. */
+doneSteps().forEach((done, index) => { if (done) shown.set(`r${index + 1}`, -1e9).set(`t${index + 1}`, -1e9); });
+if (Object.keys(desk.state.results).length) shown.set("checked", -1e9);
 
 const SCREENS = [
   function collect() {
@@ -557,7 +569,7 @@ const SCREENS = [
       body: done
         ? [h2(1, "Six documents arrived, signed."), say("They came from ", leaving(), ". Your bank's private terms stayed in this browser.")]
         : [h2(1, "Collect the evidence."), say("Ask ", leaving(), ", for its documents. You say yes first. Your private terms stay in this browser.")],
-      picture: docs(done ? "Signed" : "Not here yet", done),
+      picture: docs(done ? "Signed" : "Not here yet", done, undefined, done ? fresh("r1") : {}),
       main: done ? next(2, "Test the plan") : button("read", "Ask for the documents", readEvidence),
       extra: done && proof(1, el("ul", null, ...served.map((entry) => el("li", null, `${dc(entry.code)} version ${entry.version} `, el("code", { text: short(entry.hash) }), entry.signedManifest ? " signed" : "")))),
     };
@@ -578,7 +590,7 @@ const SCREENS = [
         failed ? h2(2, "The plan failed. ", em("One record is missing.")) : h2(2, "The plan passed."),
         say(failed ? "Two of three records came back. Sign now, and a restore would lose this record." : "All three records came back."),
       ],
-      picture: records(failed ? 2 : 3),
+      picture: records(failed ? 2 : 3, fresh("r2")),
       main: next(3, "Find out why"),
       extra: proof(2,
         d1.failure ? el("p", { text: `Drill failed at step ${d1.failure.step}, the ${opWords(d1.failure.op)}: ${reasonWords(d1.failure.reason)}. ${d1.failure.detail}` }) : null,
@@ -601,11 +613,12 @@ const SCREENS = [
         extra: !keyless.active && button("explain", "Use the recorded reply", explainFailure, { needsRuntime: false, secondary: true }),
       };
     }
+    const came = fresh(passages.length ? "r3" : "reply");
     const reply = d1.incomingRequestMode === "recorded"
-      ? el("figure", { class: "bubble new recorded-output" },
+      ? el("figure", { class: `bubble new recorded-output ${came.class ?? ""}`, style: came.style },
           el("figcaption", { text: "Recorded reply from the new provider's assistant (no key, no model call)" }),
           el("blockquote", { text: `I need: ${RECORDED_INCOMING_REPLY.need}.` }))
-      : el("figure", { class: "bubble new" },
+      : el("figure", { class: `bubble new ${came.class ?? ""}`, style: came.style },
           el("figcaption", { text: "From the new provider's assistant" }),
           el("blockquote", { text: `I need: ${need}.` }));
     if (!passages.length) {
@@ -622,7 +635,7 @@ const SCREENS = [
     const figure = (result) => el("figure", { class: "passage" },
       el("blockquote", null, el("mark", { text: result.passage.text })));
     return {
-      body: [h2(3, "Found the missing step."), say("The evidence of ", leaving(), ", already had it."), el("div", { class: "passages" }, figure(first)),
+      body: [h2(3, "Found the missing step."), say("The evidence of ", leaving(), ", already had it."), el("div", { class: `passages ${came.class ?? ""}`, style: came.style }, figure(first)),
         /replay the transaction log/i.test(first.passage.text) && inPlain("after restoring the copy, replay the changes made since.")],
       picture: planBlocks("Replay the changes made since", first.docId.startsWith("INC") ? "Found in an old incident report" : "Found"),
       main: next(4, "Get it fixed"),
@@ -644,7 +657,7 @@ const SCREENS = [
         body: [h2(4, "Version two is here."), say("The new plan from ", leaving(), ", includes the missing step.")],
         // The new plan's own words for the added step, between the two it sits between.
         picture: el("div", { class: "added" },
-          el("ol", { class: "plan tall", "aria-label": "The end of the recovery plan, version two" },
+          el("ol", { ...fresh("r4"), class: `plan tall ${fresh("r4").class ?? ""}`, "aria-label": "The end of the recovery plan, version two" },
             el("li", { class: "rec" }, el("span", { text: "Step 4" }), el("strong", { text: "Restore the copy" })),
             ...replay.map((line) => el("li", { class: "rec found" }, el("span", { text: "Added in version two" }), el("ins", { text: line }))),
             el("li", { class: "rec" }, el("span", { text: "Step 6" }), el("strong", { text: "Check and restart" }))),
@@ -700,11 +713,6 @@ const SCREENS = [
   function again() {
     const d2 = drill(2);
     const back = d2?.result === "pass" && !busy;
-    let arrive = "";
-    if (back && !sawAllBack) {
-      sawAllBack = true;
-      arrive = "arrive";
-    }
     if (!back) {
       const failed = d2 && d2.result !== "pass";
       return {
@@ -715,7 +723,7 @@ const SCREENS = [
     }
     return {
       body: [h2(5, "All three came back."), say("Same drill. Signed, and tied to version two.")],
-      picture: records(3, arrive),
+      picture: records(3, { class: `allback ${fresh("r5").class ?? ""}`, style: fresh("r5").style }),
       main: next(6, "Go to signing"),
       extra: proof(5,
         el("p", null, "Version 2 ", el("code", { text: short(d2.versionHash) })),
@@ -727,7 +735,7 @@ const SCREENS = [
     if (desk.state.receipt) {
       return {
         body: [h2(6, "Signed."), say("The receipt names every version.")],
-        picture: docs("Accepted", true, new Set(desk.state.receipt.items.filter((entry) => entry.exception).map((entry) => entry.id))),
+        picture: docs("Accepted", true, new Set(desk.state.receipt.items.filter((entry) => entry.exception).map((entry) => entry.id)), fresh("r6")),
         main: el("a", { class: "btn", "data-key": "next", href: "#receipt", text: "See the receipt" }),
       };
     }
@@ -740,7 +748,8 @@ const SCREENS = [
       };
     }
     const ready = desk.summary().readiness.ready;
-    const list = el("ul", { class: "items" }, ...ITEMS.map((item) => {
+    const came = fresh("checked");
+    const list = el("ul", { class: `items ${came.class ?? ""}`, style: came.style }, ...ITEMS.map((item) => {
       const result = results[item.id];
       const excepted = desk.state.exceptions.some((entry) => entry.id === item.id);
       const word = excepted ? "Named exception" : result?.passes ? "Passes" : item.id === "incident-register" ? "Refused" : "Blocked";
@@ -789,7 +798,8 @@ function renderRail(done) {
     const step = index + 1;
     const now = step === at.step;
     const label = [el("i", { "aria-hidden": "true", text: String(step) }), el("span", { text: name }), done[index] ? el("span", { class: "sr-only", text: " (done)" }) : null];
-    return el("li", { class: `${done[index] ? "done" : ""} ${now ? "now" : ""}`.trim() },
+    const tick = done[index] ? fresh(`t${step}`) : {};
+    return el("li", { class: `${done[index] ? "done" : ""} ${now ? "now" : ""} ${tick.class ?? ""}`.trim(), style: tick.style },
       done[index] || step <= open
         ? el("a", { href: `#check/${step}`, "data-key": `rail-${step}`, "aria-current": now ? "step" : null }, ...label)
         : el("span", { class: "locked" }, ...label));
@@ -983,6 +993,18 @@ function renderOwnCase() {
   form.dataset.filled = "1";
 }
 
+/** Run locally, the other two sites are the local copies. */
+const SITES = ["localhost", "127.0.0.1"].includes(location.hostname) ? LOCAL_ORIGINS : ORIGINS;
+/** The links to the two providers carry the request reference, once there is one. */
+function linkSites() {
+  const reference = savedReference();
+  for (const link of document.querySelectorAll("a[data-site]")) {
+    const url = new URL(SITES[link.dataset.site]);
+    if (reference) url.searchParams.set("request", reference);
+    link.href = url.href;
+  }
+}
+
 function renderAll() {
   // Keep keyboard focus on the control the visitor just used: a re-render replaces the buttons.
   // When that control is gone or disabled, focus goes to the screen's heading, never to <body> (BUG-023).
@@ -1000,6 +1022,7 @@ function renderAll() {
   renderChecklist();
   renderReceipt();
   renderMessage();
+  linkSites();
   if (typed && $("#reference")) $("#reference").value = typed;
   if (focusKey && !active.isConnected) {
     const same = document.querySelector(`[data-key="${CSS.escape(focusKey)}"]:not(:disabled)`);
@@ -1024,12 +1047,22 @@ function route({ moved = true } = {}) {
     step = Number.isInteger(asked) && asked >= 1 && asked <= 6 ? Math.min(asked, open) : open;
     if (asked !== step) history.replaceState(null, "", `#check/${step}`);
   }
+  const newStep = view === "check" && (at.view !== "check" || step !== at.step);
   if (view !== at.view || step !== at.step) message.at = message.kind === "ok" ? "" : message.at;
   at = { view, step };
   document.documentElement.dataset.view = view;
   document.title = VIEW_TITLES[view];
+  // The screen to come back to from a provider's site (view.js reads it for "#back").
+  keep({ at: view === "check" ? `#check/${step}` : `#${view}` });
   renderAll();
   if (!moved) return;
+  if (newStep) {
+    // One short transition, restarted on the list that stays: a re-render never replays it.
+    const list = $("#step-list");
+    list.classList.remove("enter");
+    void list.offsetWidth;
+    list.classList.add("enter");
+  }
   window.scrollTo(0, 0);
   heading()?.focus({ preventScroll: true });
 }
@@ -1053,7 +1086,7 @@ $("#create-form").addEventListener("submit", (event) => {
     delete form.dataset.filled;
     localStorage.removeItem(VIEW_KEY);
     verification = null;
-    sawAllBack = false;
+    shown.clear();
     setMessage("Handover created in this browser.", "ok");
     go("#check/1");
   } else {
@@ -1065,6 +1098,16 @@ $("#create-form").addEventListener("submit", (event) => {
 for (const name of ["month", "year"]) cutoverPart(name).addEventListener("change", () => { fillCutoverDays(); syncCutover(); });
 cutoverPart("day").addEventListener("change", syncCutover);
 $("#reset").addEventListener("click", startOver);
+for (const block of document.querySelectorAll(".records.big button")) {
+  block.addEventListener("click", () => {
+    $("#rec-says").textContent = block.dataset.say;
+    $("#rec-link").hidden = firstOpen() < 2;
+  });
+}
+// Going to the leaving provider by the switcher or Home counts like step 4's own button.
+document.addEventListener("click", (event) => {
+  if (event.target.closest?.('a[data-site="outgoing"]') && savedReference() && !fetchedVersion("R-07", 2)) keep({ opened: true });
+});
 $("#keyless-switch").addEventListener("change", (event) => setKeyless(event.currentTarget.checked));
 
 window.addEventListener("hashchange", () => route());
