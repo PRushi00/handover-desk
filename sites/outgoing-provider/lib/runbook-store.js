@@ -25,35 +25,42 @@ export { ITEMS };
 const BLOB_PATH = "handover-outgoing/state.json";
 const LOCAL = (globalThis.__handoverOutgoing ??= { doc: null });
 const CLEAN_STATE = () => ({ requests: {} });
+const WRITE_TRIES = 8;
 
 function useBlob() {
   return Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 }
 
 /**
- * Load the provider's state: {requests: {REF: {...}}}.
+ * Load the provider's state: {requests: {REF: {...}}}. Only "not found" counts as empty; any
+ * other failed read throws, so a write can never replace stored requests it did not see.
  *
- * :return: The state object. An empty one when nothing is stored yet.
+ * :return: {state, onlyIf}: the state, and the put option that saves over this version only.
  */
 async function loadState() {
   if (!useBlob()) {
-    return LOCAL.doc ?? CLEAN_STATE();
+    return { state: (LOCAL.doc ??= CLEAN_STATE()) };
   }
   const { get } = await import("@vercel/blob");
   // useCache false: read the latest write, not a cached copy from before a publish.
   const result = await get(BLOB_PATH, { access: "private", useCache: false });
-  if (!result || result.statusCode !== 200) {
-    return CLEAN_STATE();
+  if (!result) {
+    return { state: CLEAN_STATE(), onlyIf: { allowOverwrite: false } };
   }
-  return JSON.parse(await new Response(result.stream).text());
+  if (result.statusCode !== 200) {
+    throw new Error(`The stored requests could not be read (${result.statusCode}).`);
+  }
+  // A compressed answer (from about 1 KB) has a weak ETag, W/"...", which ifMatch never accepts.
+  return { state: JSON.parse(await new Response(result.stream).text()), onlyIf: { ifMatch: result.blob.etag.replace(/^W\//, "") } };
 }
 
 /**
  * Save the provider's state.
  *
  * :param doc: The whole state object.
+ * :param onlyIf: The put option from loadState, or an unconditional overwrite.
  */
-async function saveState(doc) {
+async function saveState(doc, onlyIf = { allowOverwrite: true }) {
   if (!useBlob()) {
     LOCAL.doc = doc;
     return;
@@ -61,10 +68,46 @@ async function saveState(doc) {
   const { put } = await import("@vercel/blob");
   await put(BLOB_PATH, JSON.stringify(doc), {
     access: "private",
-    allowOverwrite: true,
     contentType: "application/json",
     cacheControlMaxAge: 0,
+    ...onlyIf,
   });
+}
+
+/**
+ * Change the stored state without losing another visitor's change made at the same moment: when
+ * the file changed since it was read, read it again and decide again.
+ *
+ * :param change: Changes the state it is given and returns the answer. Runs once per try.
+ * :return: The answer of the change that was saved (or changed nothing), or {ok: false, reason}.
+ */
+async function updateState(change) {
+  for (let tries = 0; tries < WRITE_TRIES; tries++) {
+    if (tries) {
+      await new Promise((resolve) => setTimeout(resolve, Math.random() * 100 * tries));
+    }
+    const { state, onlyIf } = await loadState();
+    const before = JSON.stringify(state);
+    const answer = await change(state);
+    if (JSON.stringify(state) === before) {
+      return answer;
+    }
+    try {
+      await saveState(state, onlyIf);
+      return answer;
+    } catch (error) {
+      if (!(await isConflict(error))) {
+        throw error;
+      }
+    }
+  }
+  return { ok: false, reason: "Too many people are writing at this moment, so nothing was saved. Please try again." };
+}
+
+/** Another writer got there first: file changed, created or (by a reset) deleted. The SDK has no class for the last two. */
+async function isConflict(error) {
+  const { BlobPreconditionFailedError } = await import("@vercel/blob");
+  return error instanceof BlobPreconditionFailedError || /This blob already exists|The specified key does not exist/.test(error.message);
 }
 
 /**
@@ -76,7 +119,7 @@ async function saveState(doc) {
  * :return: The runbook version (code, version, publishedOn, items, hash), with the reference it was read under.
  */
 export async function getRunbook(reference) {
-  const state = await loadState();
+  const { state } = await loadState();
   const request = reference ? state.requests[reference] : undefined;
   const published = Boolean(request && request.status === "published");
   // Requests published before versions were stored have no publishedVersion: they read v2.
@@ -97,7 +140,7 @@ export async function getRunbook(reference) {
  * :return: {status, body}: 200 EvidenceSet or EvidenceVersion, or 404 {ok: false, reason}.
  */
 export async function getEvidence({ id, version, reference } = {}) {
-  const request = reference ? (await loadState()).requests[reference] : undefined;
+  const request = reference ? (await loadState()).state.requests[reference] : undefined;
   const published = request && request.status === "published" ? request : undefined;
   const current = (itemId) => (published?.itemId === itemId ? (published.publishedVersion ?? 2) : 1);
   const serve = async (itemId, number) => ({ label: DEMO_LABEL, reference: number > 1 ? reference : null, ...(await getVersion(itemId, number)) });
@@ -125,21 +168,21 @@ export async function createRequest(request) {
   if (!Object.hasOwn(ITEMS, request.itemId)) {
     return { ok: false, reason: `Unknown item "${request.itemId}". Known items: ${Object.keys(ITEMS).join(", ")}.` };
   }
-  const state = await loadState();
   const note = String(request.note ?? "").slice(0, 200);
-  let reference = `REQ-${randomHex(6)}`;
-  while (state.requests[reference]) {
-    reference = `REQ-${randomHex(6)}`;
-  }
-  state.requests[reference] = {
-    reference,
-    itemId: request.itemId,
-    note,
-    status: "open",
-    createdOn: new Date().toISOString().slice(0, 10),
-  };
-  await saveState(state);
-  return { ok: true, reference };
+  return updateState((state) => {
+    let reference = `REQ-${randomHex(6)}`;
+    while (state.requests[reference]) {
+      reference = `REQ-${randomHex(6)}`;
+    }
+    state.requests[reference] = {
+      reference,
+      itemId: request.itemId,
+      note,
+      status: "open",
+      createdOn: new Date().toISOString().slice(0, 10),
+    };
+    return { ok: true, reference };
+  });
 }
 
 /**
@@ -148,7 +191,7 @@ export async function createRequest(request) {
  * :return: The requests, newest first.
  */
 export async function listRequests() {
-  const state = await loadState();
+  const { state } = await loadState();
   return Object.values(state.requests)
     .reverse()
     .map((request) => ({ ...request }));
@@ -161,21 +204,21 @@ export async function listRequests() {
  * :return: {ok: true, version, hash, reference} or {ok: false, reason}.
  */
 export async function publish(reference) {
-  const state = await loadState();
-  const request = state.requests[reference];
-  if (!request) {
-    return { ok: false, reason: `No request ${reference}.` };
-  }
-  if (request.status === "published") {
-    return { ok: false, reason: `${reference} is already published.` };
-  }
-  const version = 2;
-  const served = await getVersion(request.itemId, version);
-  request.status = "published";
-  request.publishedVersion = version;
-  request.publishedHash = served.hash;
-  await saveState(state);
-  return { ok: true, version, hash: served.hash, reference };
+  return updateState(async (state) => {
+    const request = state.requests[reference];
+    if (!request) {
+      return { ok: false, reason: `No request ${reference}.` };
+    }
+    if (request.status === "published") {
+      return { ok: false, reason: `${reference} is already published.` };
+    }
+    const version = 2;
+    const served = await getVersion(request.itemId, version);
+    request.status = "published";
+    request.publishedVersion = version;
+    request.publishedHash = served.hash;
+    return { ok: true, version, hash: served.hash, reference };
+  });
 }
 
 /**
@@ -185,21 +228,23 @@ export async function publish(reference) {
  * :return: {removed: [...], missing: [...]}.
  */
 export async function deleteRequests(references) {
-  const state = await loadState();
-  const removed = [];
-  const missing = [];
-  for (const reference of references) {
-    if (/^REQ-[0-9A-F]{6}$/.test(reference) && state.requests[reference]) {
-      delete state.requests[reference];
-      removed.push(reference);
-    } else {
-      missing.push(reference);
+  const answer = await updateState((state) => {
+    const removed = [];
+    const missing = [];
+    for (const reference of references) {
+      if (/^REQ-[0-9A-F]{6}$/.test(reference) && state.requests[reference]) {
+        delete state.requests[reference];
+        removed.push(reference);
+      } else {
+        missing.push(reference);
+      }
     }
+    return { removed, missing };
+  });
+  if (answer.reason) {
+    throw new Error(answer.reason);
   }
-  if (removed.length) {
-    await saveState(state);
-  }
-  return { removed, missing };
+  return answer;
 }
 
 /**
