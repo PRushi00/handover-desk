@@ -23,7 +23,8 @@ code { overflow-wrap: anywhere; }
 :focus-visible { outline: 4px solid var(--ring, var(--ink)); outline-offset: 3px; }
 h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, main:focus { outline: none; }
 .skip-link { position: absolute; left: 12px; top: -80px; z-index: 30; background: var(--paper); color: var(--ink); padding: 12px 18px; }
-.skip-link:focus { top: 8px; }
+/* It lies over the white strip and the coloured bar: the ring sits on its own white. */
+.skip-link:focus { top: 8px; outline-offset: -4px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 .error { color: var(--red); font-weight: 600; }
 
