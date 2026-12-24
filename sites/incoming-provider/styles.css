@@ -70,6 +70,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .say { font-size: 20px; max-width: 46ch; margin: 16px 0 0; }
 .hero .btn { margin-top: 24px; background: var(--paper); border-color: var(--paper); color: var(--ink); }
 .btn:active:not(:disabled), .ask:active { transform: translateY(2px); }
+.hero .btn:hover:not(:disabled) { background: var(--soft); }
 .hero :focus-visible { outline-color: var(--paper); }
 .message { margin: 24px 0 0; font-weight: 700; }
 .more-info, .site-footer { max-width: 1100px; margin: 0 auto; padding: 24px var(--pad); }
@@ -179,7 +180,7 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
 .sitebar [aria-current] { font-weight: 850; box-shadow: none; border-bottom: 6px solid var(--paper); }
 .sitebar > :first-child[aria-current] { border-bottom-color: var(--ink); }
 .sitebar [aria-current]::after { content: "You are here"; font-size: 12px; font-weight: 600; }
-@media (max-width: 500px) { .sitebar > * { font-size: 13px; } }
+@media (max-width: 500px) { .sitebar > * { min-height: 44px; font-size: 13px; } .sitebar [aria-current] { border-bottom-width: 4px; } .sitebar [aria-current]::after { font-size: 11px; } }
 @media print { .sitebar { display: none; } }
 
 /* ---------- "See how the test works" ---------- */
@@ -202,13 +203,18 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
 .records .land { animation: land 420ms cubic-bezier(0.2, 0.7, 0.2, 1); }
 @keyframes land { from { opacity: 0; transform: translateY(-28px); } }
 @media (max-width: 800px) {
-  .walk { margin-top: 24px; }
+  /* Phones: the records sit right under the buttons, the words under the records. */
+  .walk { display: contents; }
+  .walk-label { margin-top: 20px; }
+  .walk-controls, #walk-controls { gap: 8px 14px; }
+  .walk .btn { padding: 12px 18px; }
+  .walk-says { order: 1; }
   .walk .btn { width: auto; }
   #walk-start { width: 100%; }
   .walk-says { min-height: 156px; }
   #walk-now { font-size: 20px; }
   #walk-text { font-size: 17px; }
-  .records { gap: 8px; }
+  .records { gap: 8px; margin-top: 12px; }
   .records li { height: 150px; padding: 12px 10px; border-width: 4px; font-size: 14px; }
   .records b { font-size: clamp(30px, 9vw, 56px); }
 }

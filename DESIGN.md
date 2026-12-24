@@ -36,17 +36,30 @@ Audience: the person at a bank who manages IT suppliers, and a judge with 90 sec
 - Rail: the six steps. Current is filled ink; steps not open yet are dimmed and not links.
 - Proof drawer: "Show the proof" holds codes, fingerprints, key names and quotes.
 - Company mentions: the company's colour plus its role and name.
+- Site switcher: the same three flat blocks at the top of all three sites (yellow "Bank's desk", blue "Leaving provider", green "New provider"). The current one says "You are here", has a bar under it and is not a link. Same tab. It carries the request reference between providers; "Bank's desk" opens `#back`, the screen the visitor was last on. 44px high on phones.
+- Home company blocks: whole-block links, lift on hover, an underlined line with an arrow. The bank's block goes to the check.
+- Home record blocks: buttons. A press says in one line what happened to that record, with "See the test" once step 2 is open.
+- Recovery plan blocks (leaving provider): one per step of the signed document, big numeral and plain title, then the gap where replaying belongs. Dashed white = no step; dashed yellow = a client asks for it; filled yellow = added in version two. A press or focus opens the step's own text and a plain-words line under the row (under the block on phones); Escape closes. The mark reads "Version 1, signed" and becomes a yellow "Version 2, signed".
+- Walkthrough (new provider): three record blocks and nine frames drawn from `lib/drill.js` (`tests/walkthrough.test.mjs` keeps them equal). Next, Back, Play or Pause, Start again. Plays once, never loops. Labelled "An explanation of the test, not a live run." Dashed outline = not restored, filled = came back, red dashed on white = missing.
 - Ask panel: the assistant, on the right (full width on phones). It opens itself for a consent card, a provider window prompt or a link form, takes focus, and gives it back. Opened that way it shows only "One question first", the card and Close (a CSS state; the runtime's nodes are not moved). Opened with Ask, it shows everything.
 
 ## Screens
 
 - One document, four views with their own addresses: `#home`, `#check/1` to `#check/6`, `#receipt`, `#how`. One visible at a time. Page loads would lose "Always allow" and the chat.
 - Progress is read from saved state, so a reload keeps it. Sub-screens (steps 3, 4 and 6) follow state, not the address.
-- Provider pages: one colour, one screen, one action. The leaving provider shows only the request named in the link.
+- Provider pages: one colour, one screen, one action. The first screen is the headline with the words beside it, and one big object below: the plan as step blocks, or the three test records. The leaving provider shows only the request named in the link.
 
 ## Motion
 
-One: on step 5 the third block fills once (700ms, after 350ms). None with reduced motion.
+Each movement says something happened. Nothing loops, nothing blocks a press, nothing waits for it, and all of it is off with reduced motion.
+
+- Home, once per load: 101, 102, then the outline of 103 rise in. Not replayed on return.
+- A result arrives once: documents and records one at a time (103 last), the six checked items, the step 3 reply and passage, the version two steps. A re-render resumes it (`--gone`), never replays it.
+- Step 5: the third block fills (700ms). A finished step gets a tick in the rail.
+- Between steps: one 220ms slide, no fade.
+- Leaving provider, only on a publish made there and then: the missing step drops into the gap (700ms) and the mark stamps to version 2.
+- New provider: a record block drops in when it comes back or is found missing.
+- Buttons, blocks and links: underline, lift or press on hover and press; a 3px focus ring.
 
 ## Words
 

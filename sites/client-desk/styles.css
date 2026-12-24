@@ -366,7 +366,13 @@ dialog .actions { margin: 16px 0 0; }
   /* Space held before the script fills the rail and the step, so nothing shifts. */
   .rail { padding: 0 var(--pad) 12px; min-height: 96px; }
   .stage { min-height: calc(100svh - 216px); }
-  .rec-says { min-height: 112px; font-size: 16px; }
+  .rec-says { min-height: 76px; padding-top: 4px; margin-bottom: 0; font-size: 15px; line-height: 1.4; }
+  .hero-copy { gap: 16px; padding-top: 12px; }
+  .hero-side p { margin-bottom: 12px; }
+  .hero-go { gap: 4px 12px; }
+  .hero-go .btn { padding-left: 18px; padding-right: 18px; }
+  .items { margin: 16px 0; }
+  .items li { padding: 6px 0; }
   .rail-now { display: block; margin: 0 0 8px; font-weight: 800; }
   .rail ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   .rail li > * { margin: 0; padding: 0; min-height: 44px; justify-content: center; border: 2px solid var(--ink); }
@@ -396,9 +402,8 @@ dialog .actions { margin: 16px 0 0; }
   .rec b { font-size: 30px; }
   .records.big { gap: 8px; }
   .big .rec b { font-size: clamp(30px, 9vw, 56px); }
-  .big .rec { padding: 16px 12px; font-size: 15px; height: clamp(130px, 22svh, 220px); }
+  .big .rec { padding: 12px 12px 16px; font-size: 15px; height: clamp(120px, 18svh, 200px); }
   .hero { min-height: 0; }
-  .records.big { padding-top: 32px; }
   .rail-foot { padding: 20px var(--pad) 32px; }
   .page { padding: 32px var(--pad) 64px; }
   .band { padding: 40px var(--pad) 56px; }
@@ -437,5 +442,5 @@ dialog .actions { margin: 16px 0 0; }
 .sitebar [aria-current] { font-weight: 850; box-shadow: none; border-bottom: 6px solid var(--paper); }
 .sitebar > :first-child[aria-current] { border-bottom-color: var(--ink); }
 .sitebar [aria-current]::after { content: "You are here"; font-size: 12px; font-weight: 600; }
-@media (max-width: 500px) { .sitebar > * { font-size: 13px; } }
+@media (max-width: 500px) { .sitebar > * { min-height: 44px; font-size: 13px; } .sitebar [aria-current] { border-bottom-width: 4px; } .sitebar [aria-current]::after { font-size: 11px; } }
 @media print { .sitebar { display: none; } }

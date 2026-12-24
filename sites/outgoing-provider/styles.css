@@ -70,6 +70,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .say { font-size: 20px; max-width: 46ch; margin: 16px 0 0; }
 .hero .btn { margin-top: 24px; background: var(--paper); border-color: var(--paper); color: var(--ink); }
 .btn:active:not(:disabled), .ask:active { transform: translateY(2px); }
+.hero .btn:hover:not(:disabled) { background: var(--soft); }
 .hero :focus-visible { outline-color: var(--paper); }
 .message { margin: 24px 0 0; font-weight: 700; }
 .more-info, .site-footer { max-width: 1100px; margin: 0 auto; padding: 24px var(--pad); }
@@ -179,7 +180,7 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
 .sitebar [aria-current] { font-weight: 850; box-shadow: none; border-bottom: 6px solid var(--paper); }
 .sitebar > :first-child[aria-current] { border-bottom-color: var(--ink); }
 .sitebar [aria-current]::after { content: "You are here"; font-size: 12px; font-weight: 600; }
-@media (max-width: 500px) { .sitebar > * { font-size: 13px; } }
+@media (max-width: 500px) { .sitebar > * { min-height: 44px; font-size: 13px; } .sitebar [aria-current] { border-bottom-width: 4px; } .sitebar [aria-current]::after { font-size: 11px; } }
 @media print { .sitebar { display: none; } }
 
 /* ---------- the recovery plan as blocks ---------- */
@@ -205,7 +206,7 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
 /* The one great moment: version two arrives and the missing step drops into the gap. */
 .steps .drop button { animation: drop 700ms cubic-bezier(0.3, 1.5, 0.5, 1) 250ms backwards; }
 @keyframes drop { from { opacity: 0; transform: translateY(-140px); } }
-.mark.stamp b { animation: stamp 320ms ease-out 850ms backwards; }
+.mark.stamp b { animation: stamp 260ms ease-out 620ms backwards; }
 @keyframes stamp { from { opacity: 0; transform: scale(1.5); } }
 @media (max-width: 1100px) {
   .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -213,10 +214,11 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
 }
 @media (max-width: 800px) {
   :root[data-linked] .hero-copy { min-height: 430px; align-content: start; }
-  .mark { margin-top: 24px; }
+  .mark { margin-top: 16px; gap: 4px 12px; font-size: 14px; }
+  .mark b { font-size: 20px; padding: 4px 10px; }
   .steps { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .steps button { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; min-height: 64px; padding: 10px 14px; }
-  .steps button b { font-size: 34px; min-width: 2rem; }
+  .steps button { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; min-height: 48px; padding: 4px 14px; }
+  .steps button b { font-size: 28px; min-width: 1.75rem; }
   .steps button strong { flex: 1; }
   .step-text { order: 0; }
 }
