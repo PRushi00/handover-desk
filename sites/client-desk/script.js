@@ -788,8 +788,9 @@ const SCREENS = [
       ],
       picture: versions(),
       side: waiting(),
-      main: opened ? read : open,
-      extra: opened ? open : read,
+      // Always in this order, so the next button is one Tab after the link when the visitor comes back.
+      main: open,
+      extra: read,
     };
   },
 

@@ -51,6 +51,20 @@ const hash = (page) => page.evaluate(() => location.hash);
   await popup.close();
   await sent.filter({ hasText: "can’t tell" }).waitFor({ timeout: 10000 }).catch(() => {});
   check("a window closed after Send: the desk can't tell, and links to the provider's page (BUG-034)", /can’t tell whether your request arrived/.test(await sent.innerText()) && !/Nothing was sent/.test(await sent.innerText()) && /\/#requests$/.test(await sent.locator("a").getAttribute("href")), await sent.innerText());
+  // Ask again: this time the (mocked) answer arrives. Then by keyboard to the provider's page and back.
+  await page.context().route("**/api/requests", (route) => (route.request().method() === "POST" ? route.fulfill({ json: { ok: true, reference: "REQ-ABCDEF" } }) : route.fallback()));
+  await page.locator('[data-key="correction"]').click();
+  const [again] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("button", { name: /^Open Ridgeline/ }).last().click()]);
+  await again.getByLabel("Your name").fill("Demo client service manager");
+  await again.getByRole("button", { name: "Send the request to the provider" }).click();
+  await page.locator('[data-key="provider-link"]').focus();
+  const [provider] = await Promise.all([page.context().waitForEvent("page"), page.keyboard.press("Enter")]);
+  await provider.close();
+  await page.bringToFront();
+  await page.locator('[data-key="published"].btn').waitFor({ timeout: 5000 });
+  await page.keyboard.press("Tab");
+  const reached = await page.evaluate(() => document.activeElement.dataset.key);
+  check("back from the provider's page, one Tab reaches \"Read version two\" (BUG-048)", reached === "published", reached);
   await page.context().close();
 }
 // 2. No on the second card: the first step is kept, the rest does not start.
