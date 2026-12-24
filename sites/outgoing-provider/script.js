@@ -105,6 +105,84 @@ function renderRunbook(runbook) {
   );
 }
 
+/** The plan's steps in plain words, matched on the signed text (numbers move between versions). */
+const STEP_WORDS = [
+  [/replay the transaction log/i, "Replay the changes", "Replay the changes made since the copy was taken."],
+  [/^stop/i, "Stop the batch jobs", "Pause the overnight work and put the standby database in a safe state."],
+  [/^list/i, "Pick the backup", "Find the latest full copy of the database."],
+  [/^verify/i, "Check the backup", "Make sure the copy is not damaged before using it."],
+  [/^restore/i, "Restore the copy", "Put the copy back."],
+  [/^recovery completion/i, "Check and restart", "Start the database, confirm all three records are there, then restart the jobs."],
+];
+
+/** The numbered steps of a plan document, each with its own words. */
+export function planSteps(doc) {
+  const lines = String(doc).split("Steps:")[1]?.trim().split(/\s(?=\d{1,2}\. )/) ?? [];
+  return lines.map((line) => {
+    const [, number, words] = /^(\d{1,2})\.\s*(.*)$/s.exec(line) ?? [, "", line];
+    const [, title, plain] = STEP_WORDS.find(([match]) => match.test(words)) ?? [null, `Step ${number}`, ""];
+    return { number, words, title, plain };
+  });
+}
+
+/** Which block's text is open: "" for none. */
+let openStep = "";
+
+function openText(key) {
+  openStep = key;
+  for (const button of document.querySelectorAll("#steps button")) {
+    const mine = button.dataset.key === key;
+    button.setAttribute("aria-expanded", String(mine));
+    if (!mine) continue;
+    const data = button.step;
+    const panel = document.querySelector("#step-text") ?? el("li", { id: "step-text", class: "step-text" });
+    panel.replaceChildren(
+      el("p", { class: "our", text: data.words }),
+      data.plain ? el("p", null, el("b", { text: "In plain words: " }), data.plain) : "");
+    button.setAttribute("aria-controls", "step-text");
+    button.parentElement.after(panel);
+  }
+}
+
+/** The plan as blocks. Between restoring and restarting, version 1 has a gap. */
+function renderSteps(runbook, request, dropped) {
+  const steps = planSteps(runbook.document);
+  if (!steps.length) return;
+  const replayed = steps.some((step) => step.title === "Replay the changes");
+  const asked = !replayed && request && !request.publishedVersion;
+  if (!replayed) {
+    const at = steps.findIndex((step) => step.title === "Restore the copy") + 1;
+    steps.splice(at, 0, {
+      gap: true,
+      number: "?",
+      title: asked ? "Your client asks for this step" : "No step here",
+      words: asked
+        ? `${plainNote(request.note)}.`
+        : `Version ${runbook.version} goes from restoring the copy straight to restarting. No step replays the changes made after the copy.`,
+      plain: asked && /transaction-log replay after snapshot restore/i.test(request.note) ? "replay the changes made since the copy." : "",
+    });
+  }
+  const list = document.querySelector("#steps");
+  list.replaceChildren(...steps.map((step, index) => {
+    const added = replayed && step.title === "Replay the changes";
+    const key = step.gap ? "gap" : step.title;
+    const button = el("button", { type: "button", "data-key": key, "aria-expanded": "false" },
+      el("b", { "aria-hidden": step.gap ? "true" : undefined, text: step.number }),
+      el("strong", { text: step.title }),
+      added ? el("span", { text: `Added in version ${runbook.version}` }) : null);
+    button.step = step;
+    button.addEventListener("focus", () => openText(key));
+    button.addEventListener("click", () => openText(key));
+    return el("li", { class: `step ${step.gap ? "gap" : ""} ${asked && step.gap ? "asked" : ""} ${added ? "added" : ""} ${added && dropped ? "drop" : ""}` }, button);
+  }));
+  if (openStep) openText(openStep);
+  const mark = document.querySelector("#mark");
+  mark.className = `mark ${replayed ? "new-version" : ""} ${dropped ? "stamp" : ""}`;
+  mark.replaceChildren(
+    el("b", { text: `Version ${runbook.version}${runbook.signedManifest ? ", signed" : ""}` }), " ",
+    el("span", { text: `Published ${longDate(runbook.publishedOn)}. Press a step to read it.` }));
+}
+
 /** The page's one screen: the linked request, or what this company is. */
 function renderTask(reference, request) {
   const set = (title, say, ...actions) => {
@@ -116,7 +194,8 @@ function renderTask(reference, request) {
   if (!request) {
     set(`We have no request ${shownRef(reference)}.`, "Go back to your Handover Desk tab and send it again.");
   } else if (request.publishedVersion) {
-    set(`Version ${request.publishedVersion === 2 ? "two" : request.publishedVersion} is published.`, "Go back to your Handover Desk tab.");
+    set(`Version ${request.publishedVersion === 2 ? "two" : request.publishedVersion} is published.`, "Go back to your Handover Desk tab, or use the button.",
+      el("a", { class: "btn", href: document.querySelector('.sitebar a[data-site="client"]').href, text: "Back to the bank's desk" }));
   } else {
     set("A client asks you to fix your recovery plan.", `Request ${shownRef(reference)}. ${plainNote(request.note)}`,
       // The same sentence the client desk shows, only for the request it is true of.
@@ -142,19 +221,33 @@ async function publishRequest(reference) {
   }
   const result = await App.page.publish(reference);
   setPublishStatus(result.ok ? "" : `Publish refused: ${result.reason}`, "error");
-  await render();
-  document.querySelector("#task-heading").focus();
+  // The drop happens only for a publish made here and now, never on a later visit.
+  await render({ dropped: result.ok });
+  document.querySelector("#task-heading").focus({ preventScroll: true });
+  if (result.ok) document.querySelector("#steps .added")?.scrollIntoView({ block: "nearest" });
 }
 
-async function render() {
+async function render({ dropped = false } = {}) {
   const reference = linkedReference();
-  const [runbook, requests] = await Promise.all([App.page.getRunbook(), App.page.listRequests()]);
+  // With a reference, the API serves the version published for it, or version 1 until there is one.
+  const [runbook, requests] = await Promise.all([App.page.getRunbook(reference || undefined), App.page.listRequests()]);
+  const request = requests.find((entry) => entry.reference === reference);
   renderRunbook(runbook);
+  renderSteps(runbook, request, dropped);
   renderRequests(requests);
-  renderTask(reference, requests.find((request) => request.reference === reference));
+  renderTask(reference, request);
 }
 
 if (typeof document !== "undefined") {
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !openStep || event.target.closest("#assistant")) return;
+    openStep = "";
+    document.querySelector("#step-text")?.remove();
+    for (const button of document.querySelectorAll("#steps button")) button.setAttribute("aria-expanded", "false");
+  });
+  // Said at once, so the words do not change height under the plan when the request has loaded.
+  if (linkedReference()) document.querySelector("#task-say").textContent = `Loading request ${shownRef(linkedReference())}.`;
+
   render().catch((error) => {
     document.querySelector("#runbook").replaceChildren(el("p", { class: "error", text: `Could not load the plan: ${error.message}` }));
     setPublishStatus(`Could not reach this site's data: ${error.message}`, "error");

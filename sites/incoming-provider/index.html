@@ -13,12 +13,19 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script src="switcher.js"></script>
   <script type="module" src="panel.js"></script>
   <script type="module" src="script.js"></script>
+  <script type="module" src="walkthrough.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the content</a>
+  <nav class="sitebar" aria-label="The three websites">
+    <a href="https://handover-client-desk.vercel.app/#back" data-site="client">Bank's desk</a>
+    <a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing">Leaving provider</a>
+    <span aria-current="page">New provider</span>
+  </nav>
   <header class="masthead">
     <div class="masthead-inner">
       <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Keystone Managed Ops</p>
@@ -29,9 +36,34 @@
 
   <main id="main">
     <section class="hero" aria-labelledby="task-heading">
-      <h1 id="task-heading">We run the old plan before you trust it.</h1>
-      <p class="say">Keystone is the new provider: the company taking the service over. Our test follows the recovery plan on a disposable database with three records, then signs what came back.</p>
-      <p class="say">A record that does not come back fails the test.</p>
+      <div class="hero-copy">
+        <h1 id="task-heading">We run the old plan before you trust it.</h1>
+        <div>
+          <p class="say">Keystone is the new provider, the company taking the service over. We follow the recovery plan on a throwaway database with three records, then sign what came back.</p>
+          <p class="say">A record that does not come back fails the test.</p>
+        </div>
+      </div>
+      <div class="walk">
+        <p class="walk-label">An explanation of the test, not a live run.</p>
+        <div class="walk-controls">
+          <button type="button" id="walk-start" class="btn">See how the test works</button>
+          <div id="walk-controls" hidden>
+            <button type="button" id="walk-back" class="btn">Back</button>
+            <button type="button" id="walk-next" class="btn">Next</button>
+            <button type="button" id="walk-play" class="link">Play</button>
+            <button type="button" id="walk-replay" class="link">Start again</button>
+          </div>
+        </div>
+        <div class="walk-says" role="status">
+          <p id="walk-now">Three records on a test database</p>
+          <p id="walk-text">Record 103 was written after the backup copy was taken.</p>
+        </div>
+      </div>
+      <ul class="records" id="walk-records" aria-label="The three test records">
+        <li data-state="idle"><span>In the database</span><b>101</b></li>
+        <li data-state="idle"><span>In the database</span><b>102</b></li>
+        <li data-state="idle"><span>Written after the copy</span><b>103</b></li>
+      </ul>
     </section>
 
     <div class="more-info">

@@ -56,17 +56,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- this provider: one colour, one screen, one action ---------- */
 .masthead { background: var(--site); color: var(--paper); }
-.masthead-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; max-width: 1100px; margin: 0 auto; padding: 20px var(--pad); }
+.masthead-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding: 20px var(--pad); }
 .brand { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--head); font-stretch: 118%; font-weight: 800; font-size: 20px; }
 .brand-mark { width: 18px; height: 18px; border-radius: 3px; background: var(--paper); }
 .fictional { margin: 0 0 0 auto; font-size: 15px; }
 .masthead .ask { border-color: var(--paper); }
 .masthead :focus-visible { outline-color: var(--paper); }
-.hero { background: var(--site); color: var(--paper); padding: 40px max(var(--pad), calc((100% - 1004px) / 2)) 72px; min-height: 26rem; }
-.hero h1 { font-size: clamp(42px, 7vw, 100px); line-height: 0.94; font-stretch: 116%; letter-spacing: -0.03em; max-width: 14ch; }
+/* The first screen: the headline, then one big object in the lower half. */
+.hero { background: var(--site); color: var(--paper); padding: 16px var(--pad) 40px; min-height: calc(100svh - 140px); display: flex; flex-direction: column; }
+.hero-copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 24px 48px; align-items: end; margin-bottom: auto; }
+.hero h1 { font-size: clamp(42px, 6.4vw, 108px); line-height: 0.94; font-stretch: 116%; letter-spacing: -0.03em; }
 .hero h1:focus-visible { outline-color: var(--paper); }
-.say { font-size: 22px; max-width: 46ch; margin: 24px 0 0; }
-.hero .btn { margin-top: 32px; background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.say { font-size: 20px; max-width: 46ch; margin: 16px 0 0; }
+.hero .btn { margin-top: 24px; background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.btn:active:not(:disabled), .ask:active { transform: translateY(2px); }
 .hero :focus-visible { outline-color: var(--paper); }
 .message { margin: 24px 0 0; font-weight: 700; }
 .more-info, .site-footer { max-width: 1100px; margin: 0 auto; padding: 24px var(--pad); }
@@ -151,7 +154,8 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
   .masthead .ask { margin-left: auto; }
   .brand { font-size: 17px; font-stretch: 108%; }
   .masthead-inner { gap: 4px 12px; }
-  .hero { padding-top: 24px; padding-bottom: 48px; }
+  .hero { padding-bottom: 32px; min-height: 0; }
+  .hero-copy { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 0; }
   .say { font-size: 19px; }
   .hero .btn { width: 100%; }
 }
@@ -177,3 +181,43 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
 .sitebar [aria-current]::after { content: "You are here"; font-size: 12px; font-weight: 600; }
 @media (max-width: 500px) { .sitebar > * { font-size: 13px; } }
 @media print { .sitebar { display: none; } }
+
+/* ---------- the recovery plan as blocks ---------- */
+:root[data-linked] .hero-copy { min-height: 300px; align-items: start; }
+.mark { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; max-width: none; margin: 32px 0 12px; font-weight: 600; }
+.mark b { display: inline-block; padding: 8px 16px; border: 4px solid var(--paper); border-radius: var(--r); font-family: var(--head); font-size: 26px; font-weight: 850; font-stretch: 112%; line-height: 1.15; }
+.mark.new-version b { background: var(--sign); border-color: var(--sign); color: var(--ink); }
+.steps { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; }
+.steps .step { display: grid; }
+.steps button { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; width: 100%; min-height: clamp(170px, 30svh, 270px); padding: 20px 16px; border: 4px solid var(--paper); border-radius: var(--r-block); background: var(--paper); color: var(--ink); text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
+.steps button b { font-family: var(--head); font-size: clamp(56px, 5.6vw, 96px); line-height: 0.8; font-weight: 850; font-stretch: 114%; }
+.steps button strong { font-family: var(--head); font-size: clamp(18px, 1.5vw, 24px); line-height: 1.15; }
+.steps button span { font-size: 14px; font-weight: 700; }
+.steps button:hover { transform: translateY(-6px); }
+.steps button:active { transform: translateY(0); }
+.steps button[aria-expanded="true"] { box-shadow: none; text-decoration: underline; text-underline-offset: 0.25em; transform: translateY(-6px); }
+.steps .gap button { background: none; color: var(--paper); border-style: dashed; }
+.steps .gap.asked button { border-color: var(--sign); color: var(--sign); border-width: 6px; }
+.steps .added button { background: var(--sign); border-color: var(--sign); }
+.step-text { order: 1; grid-column: 1 / -1; background: var(--paper); color: var(--ink); border-radius: var(--r-block); padding: 16px 20px; }
+.step-text p { margin: 0; max-width: 80ch; }
+.step-text .our { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+/* The one great moment: version two arrives and the missing step drops into the gap. */
+.steps .drop button { animation: drop 700ms cubic-bezier(0.3, 1.5, 0.5, 1) 250ms backwards; }
+@keyframes drop { from { opacity: 0; transform: translateY(-140px); } }
+.mark.stamp b { animation: stamp 320ms ease-out 850ms backwards; }
+@keyframes stamp { from { opacity: 0; transform: scale(1.5); } }
+@media (max-width: 1100px) {
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .steps button { min-height: 150px; }
+}
+@media (max-width: 800px) {
+  :root[data-linked] .hero-copy { min-height: 430px; align-content: start; }
+  .mark { margin-top: 24px; }
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .steps button { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; min-height: 64px; padding: 10px 14px; }
+  .steps button b { font-size: 34px; min-width: 2rem; }
+  .steps button strong { flex: 1; }
+  .step-text { order: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .steps button:hover, .steps button[aria-expanded="true"] { transform: none; } }

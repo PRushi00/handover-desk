@@ -13,12 +13,18 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script src="switcher.js"></script>
   <script type="module" src="panel.js"></script>
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the content</a>
+  <nav class="sitebar" aria-label="The three websites">
+    <a href="https://handover-client-desk.vercel.app/#back" data-site="client">Bank's desk</a>
+    <span aria-current="page">Leaving provider</span>
+    <a href="https://handover-incoming-provider.vercel.app/" data-site="incoming">New provider</a>
+  </nav>
   <header class="masthead">
     <div class="masthead-inner">
       <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Ridgeline IT Services</p>
@@ -29,10 +35,23 @@
 
   <main id="main">
     <section id="task" class="hero" aria-labelledby="task-heading">
-      <h1 id="task-heading" tabindex="-1">We are the leaving provider.</h1>
-      <p class="say" id="task-say">Ridgeline runs a bank's backups today and is handing them over. We publish our recovery plan here, signed.</p>
-      <div id="task-action"></div>
-      <p id="publish-status" role="status" class="message" hidden></p>
+      <div class="hero-copy">
+        <h1 id="task-heading" tabindex="-1">We are the leaving provider.</h1>
+        <div>
+          <p class="say" id="task-say">Ridgeline runs a bank's backups today and is handing them over. We publish our recovery plan here, signed.</p>
+          <div id="task-action"></div>
+          <p id="publish-status" role="status" class="message" hidden></p>
+        </div>
+      </div>
+      <p class="mark" id="mark"><b>Version 1</b> <span>Our recovery plan. Press a step to read it.</span></p>
+      <ol class="steps" id="steps" aria-label="Our recovery plan, step by step">
+          <li class="step"><button type="button" aria-expanded="false"><b>1</b><strong>Stop the batch jobs</strong></button></li>
+          <li class="step"><button type="button" aria-expanded="false"><b>2</b><strong>Pick the backup</strong></button></li>
+          <li class="step"><button type="button" aria-expanded="false"><b>3</b><strong>Check the backup</strong></button></li>
+          <li class="step"><button type="button" aria-expanded="false"><b>4</b><strong>Restore the copy</strong></button></li>
+          <li class="step gap"><button type="button" aria-expanded="false"><b aria-hidden="true">?</b><strong>No step here</strong></button></li>
+          <li class="step"><button type="button" aria-expanded="false"><b>5</b><strong>Check and restart</strong></button></li>
+      </ol>
     </section>
 
     <div class="more-info">

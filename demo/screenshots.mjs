@@ -123,7 +123,11 @@ const operator = await context.newPage();
 operator.on("dialog", (d) => d.accept());
 operator.on("pageerror", (e) => errors.push(e.message));
 await operator.goto(PROVIDER, { waitUntil: "load" });
+await operator.locator("#mark", { hasText: "signed" }).waitFor({ timeout: 60000 });
+await shot("29-leaving-first-screen", { target: operator });
 await shot("25-leaving-home", { target: operator, full: true });
+await operator.getByRole("button", { name: /Restore the copy/ }).click();
+await shot("30-leaving-step-open", { target: operator });
 await operator.goto(`${PROVIDER}?request=REQ-000000`);
 await operator.getByRole("heading", { name: /^We have no request/ }).waitFor();
 await shot("26-leaving-unknown", { target: operator, full: true });
@@ -133,7 +137,14 @@ await shot("20-leaving-request", { target: operator });
 await publishVersionTwo(operator, PROVIDER, reference);
 await shot("21-leaving-published", { target: operator });
 await operator.goto(INCOMING, { waitUntil: "load" });
+await shot("31-new-first-screen", { target: operator });
 await shot("27-new-home", { target: operator, full: true });
+// Keystone's walkthrough, stepped by hand: the copy restored, the failure, the replay.
+await operator.locator("#walk-start").click();
+for (const [index, name] of [[2, "32-walk-restore"], [3, "33-walk-failed"], [7, "34-walk-replay"]]) {
+  while (!(await operator.locator("#walk-now").textContent()).includes(`, ${index + 1} of`)) await operator.locator("#walk-next").click();
+  await shot(name, { target: operator });
+}
 await operator.close();
 
 await page.bringToFront();
