@@ -16,7 +16,16 @@ function alone(on) {
 /** Set by the page: where focus goes after an answered card. */
 export const panel = { returnFocus: () => ask.focus({ preventScroll: true }), open };
 /** Up to 1100 px the open panel fills the screen, so the page cannot be seen. */
-const covers = () => !box.hidden && box.offsetWidth >= document.documentElement.clientWidth;
+const narrow = matchMedia("screen and (max-width: 1100px)");
+const covers = () => !box.hidden && narrow.matches;
+/** Then the page behind it is closed off, so Tab stays in the panel (BUG-053). Dialogs and the runtime's frames are not in this list. */
+function closeOff() {
+  for (const part of document.querySelectorAll("body > :is(.skip-link, nav, header, main, footer)")) part.inert = covers();
+}
+narrow.addEventListener("change", () => {
+  closeOff();
+  if (covers() && !box.contains(document.activeElement)) title.focus({ preventScroll: true });
+});
 /** The control and the scroll position the visitor came from: closing goes back to both. */
 let opener = null;
 let from = null;
@@ -32,6 +41,7 @@ function show(on) {
   const top = reading?.getBoundingClientRect().top;
   if (on) opener = document.activeElement === document.body ? ask : document.activeElement;
   box.hidden = !on;
+  closeOff();
   document.documentElement.classList.toggle("asking", on);
   ask.setAttribute("aria-expanded", String(on));
   if (!on && from?.now === y && from.href === location.href) scrollTo({ top: from.y, behavior: "instant" });

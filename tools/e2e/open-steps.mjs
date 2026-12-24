@@ -125,6 +125,46 @@ const hash = (page) => page.evaluate(() => location.hash);
   check("after leaving, no further step starts", await hash(page) === "#how" && state.read === 6 && state.drills.length === 0 && await page.locator(".ns-consent-actions").count() === 0, JSON.stringify(state));
   await page.context().close();
 }
+// BUG-053: while the panel fills the screen, Tab never lands on the page hidden behind it.
+{
+  const behind = (page) => page.evaluate(() => Boolean(document.activeElement.closest(".skip-link, body > nav, header, main, footer")));
+  const lost = [];
+  for (const width of [390, 768, 1024]) {
+    const page = await visit(1, { width, key: "read" });
+    await page.locator('[data-key="read"]').focus();
+    await page.keyboard.press("Enter");
+    await page.locator(".ns-consent-actions").first().waitFor({ timeout: 60000 });
+    for (let press = 0; press < 8; press += 1) { await page.keyboard.press("Tab"); if (await behind(page)) { lost.push(`card at ${width}`); break; } }
+    if (width === 768) {
+      // Beside the page (from 1101 px) nothing is closed off, and small again it is.
+      const closedOff = () => page.locator("main").evaluate((main) => main.inert);
+      const seen = [];
+      for (const to of [1101, 768]) { await page.setViewportSize({ width: to, height: 900 }); await page.waitForTimeout(200); seen.push(await closedOff()); }
+      check("the page behind is closed off only while the panel covers it (BUG-053)", seen.join() === "false,true", seen.join());
+    }
+    await answer(page, "Decline");
+    await page.locator("#step-1 .message.error").waitFor({ timeout: 10000 });
+    const back = await page.evaluate(() => document.activeElement.dataset.key ?? document.activeElement.tagName);
+    if (back !== "heading-1" && back !== "read") lost.push(`focus after the answer at ${width}: ${back}`);
+    if (await page.locator("main").evaluate((main) => main.inert)) lost.push(`page still closed off at ${width}`);
+    await page.context().close();
+  }
+  const context = await browser.newContext({ viewport: { width: 768, height: 1024 } });
+  await serveLocal(context);
+  for (const site of ["client-desk", "outgoing-provider", "incoming-provider"]) {
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`https://handover-${site}.vercel.app/`);
+    await page.locator("#ns-input").waitFor({ state: "attached", timeout: 60000 });
+    await page.locator("#ask").click();
+    for (let press = 0; press < 30; press += 1) { await page.keyboard.press("Tab"); if (await behind(page)) { lost.push(`the open panel on ${site}`); break; } }
+    await page.keyboard.press("Escape");
+    if (await page.evaluate(() => document.activeElement.id) !== "ask") lost.push(`focus after closing on ${site}`);
+    await page.close();
+  }
+  await context.close();
+  check("Tab stays out of the page behind a full-screen panel, on all three sites, and focus comes back (BUG-053)", lost.length === 0, lost.join(" | "));
+}
 // 4. travel.js (the travelling 103) is decoration: without it the desk still works (BUG-037).
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
