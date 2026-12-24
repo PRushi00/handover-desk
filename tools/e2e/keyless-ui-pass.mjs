@@ -160,6 +160,34 @@ await next();
 await act("check").click();
 await onStep(6, "One is refused.");
 check("step 6 readings checked, approval blocked only by REC-03", await page.locator("#step-6 .items li.no").count() === 1);
+// BUG-035: the same case in another browser with a 60 day limit, so two recovery plan tests are too old as well.
+{
+  const saved = await context.storageState();
+  const store = saved.origins.find(({ origin }) => origin === new URL(CLIENT).origin).localStorage.find(({ name }) => name === "handover-desk:v1");
+  const state = JSON.parse(store.value);
+  state.private.acceptanceRules.maxTestAgeDays = 60;
+  state.results = {};
+  store.value = JSON.stringify(state);
+  const other = await chromium.launch();
+  const strict = await (await other.newContext({ storageState: saved })).newPage();
+  await serveLocal(strict.context());
+  await strict.goto(`${CLIENT}#check/6`);
+  await strict.locator('[data-key="check"]').click();
+  const allow = strict.getByRole("button", { name: "Always allow", exact: true }).first();
+  const checked = strict.locator("#step-6 .items");
+  await allow.or(checked).first().waitFor();
+  if (await allow.isVisible()) await allow.click();
+  await checked.waitFor();
+  const lead = strict.locator("#step-6 .lead").first();
+  const before = await lead.innerText();
+  check("step 6 names every blocked item and why, and does not offer the exception as enough (BUG-035)", /^Recovery plan for payments and recovery plan for logins: the test is older than your limit\. List of past problems: no named owner\./.test(before) && /signing is not possible/.test(before) && !/To sign anyway/.test(before) && await strict.locator('#step-6 .btn[data-key="check"]').count() === 1, before);
+  await strict.locator('[data-key="exception-incident-register"]').click();
+  await strict.locator("#dialog-reason").fill("Accepted for this test.");
+  await strict.locator("#dialog-confirm").click();
+  await strict.locator("#step-6 h2").filter({ hasText: "Four pass. Two are blocked." }).waitFor();
+  check("after the exception it still says signing is not possible, with no approve button (BUG-035)", /Signing is not possible until these are fixed/.test(await lead.innerText()) && await strict.locator('[data-key="approve"]').count() === 0, await lead.innerText());
+  await other.close();
+}
 await page.locator('[data-key="exception-incident-register"]').click();
 await page.locator("#dialog-title").filter({ hasText: "REC03" }).waitFor({ timeout: 10000 });
 check("REC-03 exception dialog says Refused", (await page.locator("#dialog-body").textContent()).includes('the status "Refused"'));

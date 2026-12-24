@@ -863,24 +863,52 @@ const SCREENS = [
         extra: more,
       };
     }
-    const blocking = readiness(results).blocking;
-    const canExcept = ITEMS.find((item) => results[item.id]?.needsException && !item.critical);
+    const blocked = ITEMS.filter((item) => !results[item.id]?.passes);
+    const canExcept = blocked.find((item) => results[item.id]?.needsException);
+    // An exception is enough only when every blocked item can have one.
+    const stuck = blocked.filter((item) => !results[item.id]?.needsException);
+    const refused = blocked.length === 1 && canExcept?.id === "incident-register";
+    const exception = canExcept && button(`exception-${canExcept.id}`, "Record a named exception", () => runExceptionDialog(canExcept.id), { needsRuntime: false, secondary: stuck.length > 0 });
+    const passing = ITEMS.length - blocked.length;
     return {
       body: [
-        h2(6, `${NUMBER[ITEMS.filter((item) => results[item.id]?.passes).length]} pass. ${canExcept && blocking.length === 1 ? "One is refused." : "Something is blocked."}`),
-        canExcept
+        h2(6, `${NUMBER[passing]} ${passing === 1 ? "passes" : "pass"}. ${refused ? "One is refused." : `${NUMBER[blocked.length]} ${blocked.length === 1 ? "is" : "are"} blocked.`}`),
+        refused
           ? say("Our check refused the list of past problems: no named owner. To sign anyway, record a named exception.")
-          : say(`Still blocking: ${blocking.map((entry) => `${PLAIN[ITEMS.find((item) => item.code === entry.code)?.id] ?? entry.code} (${plain(entry.reason)})`).join("; ")}.`),
+          : say(whyBlocked(blocked), " ", stuck.length === 0
+              ? `To sign anyway, ${blocked.length === 1 ? "record a named exception" : "each needs a named exception"}.`
+              : stuck.length === blocked.length
+                ? `Signing is not possible until ${stuck.length === 1 ? "this is" : "these are"} fixed.`
+                : `An exception can cover only the ${names(blocked.filter((item) => !stuck.includes(item))).toLowerCase()}, so signing is not possible until the rest is fixed.`),
         list,
       ],
       side: who,
-      main: canExcept
-        ? button(`exception-${canExcept.id}`, "Record a named exception", () => runExceptionDialog(canExcept.id), { needsRuntime: false })
-        : button("check", "Check again", checkReadings),
-      extra: more,
+      main: exception && !stuck.length ? exception : button("check", "Check again", checkReadings),
+      extra: stuck.length && exception ? el("span", { class: "extras" }, exception, more) : more,
     };
   },
 ];
+
+/** Why an item is blocked: the checks it failed, in plain words. */
+const CHECK_WORDS = {
+  independentTest: "the new provider’s test has not passed on this version", clientRecord: "your own log does not confirm it",
+  recent: "the test is older than your limit", ownerNamed: "no named owner", beforeCutover: "its date is after your move date",
+  dateValid: "it has no usable date", dateInSource: "its date is not in its own text", quoteVerbatim: "the quote is not in its text",
+  integrity: "the text does not match its fingerprint", matchesVersion: "the reading is for another version",
+};
+/** "Recovery plan for payments and recovery plan for logins". */
+const names = (items) => items.map(({ id }, index) => (index ? PLAIN[id].replace(/^./, (c) => c.toLowerCase()) : PLAIN[id])).join(", ").replace(/, ([^,]*)$/, " and $1");
+/** Every blocked item by name with its reason; items with the same reason share a sentence. */
+function whyBlocked(blocked) {
+  const byReason = new Map();
+  for (const item of blocked) {
+    const failed = desk.state.results[item.id]?.checks.filter((check) => !check.pass) ?? [];
+    const words = failed.map((check) => (check.name === "recent" && item.kind === "record" ? "it is older than your limit" : CHECK_WORDS[check.name] ?? check.reason));
+    const reason = words.join(", and ") || "not checked yet";
+    byReason.set(reason, [...(byReason.get(reason) ?? []), item]);
+  }
+  return [...byReason].map(([reason, items]) => `${names(items)}: ${reason}.`).join(" ");
+}
 
 const NUMBER = ["None", "One", "Two", "Three", "Four", "Five", "All six"];
 /** The button of a step whose earlier steps are missing, and what pressing it does. */
