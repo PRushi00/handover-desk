@@ -26,7 +26,7 @@ const TITLES = {
 const PLAIN = {
   "backup-restore": "Recovery plan for backups",
   "payment-failover": "Recovery plan for payments",
-  "identity-recovery": "Recovery plan for sign-ins",
+  "identity-recovery": "Recovery plan for logins",
   "access-removal": "Old accounts switched off",
   "credential-rotation": "Passwords changed",
   "incident-register": "List of past problems",
@@ -708,7 +708,7 @@ const SCREENS = [
     if (!back) {
       const failed = d2 && d2.result !== "pass";
       return {
-        body: [failed ? h2(5, "It failed again.") : h2(5, "Same test. New plan."), say(newOne(), " runs the same drill on version two.")],
+        body: [failed ? h2(5, "It failed again.") : h2(5, "Same test. New plan."), say("Now ", newOne(), " runs the same drill on version two.")],
         picture: failed ? records(2) : el("figure", { class: "untested" }, records(0, "", "Not tested yet"), el("figcaption", { text: "Version two, not tested yet" })),
         main: button("drill-2", "Run the same drill", () => runDrill(2), { disabled: !fetchedVersion("R-07", 2) }),
       };
