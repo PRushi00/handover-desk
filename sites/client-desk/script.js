@@ -10,6 +10,7 @@ import { recordedExtraction } from "./lib/recorded-extraction.js";
 import { readiness } from "./lib/validate.js";
 import { canonRef, shownRef } from "./lib/reference.js";
 import { panel } from "./panel.js";
+import { place } from "./travel.js";
 
 /** Demo: the incident register is stored with the exception status "Refused" (our check refused it). */
 const EXCEPTION_STATUS_FOR = { "incident-register": "Refused" };
@@ -175,12 +176,12 @@ function signedBy(item, served) {
 /** Who ran the test and how it is labelled. The real drill and the stored runs are kept apart. */
 function testBasis(item, served) {
   if (item.kind === "record") {
-    return item.id === "access-removal" ? "The bank's own access log (checked in code)" : "No second source (provider text only)";
+    return item.id === "access-removal" ? "Your own access log (checked in code)" : "No second source (provider text only)";
   }
   if (item.code === "R-07") {
     return served && drill(served.version)
       ? "Real controlled drill on a disposable test database, run by the new provider"
-      : "Not run yet: the new provider's drill has not run on this version";
+      : "Not run yet: the new provider’s drill has not run on this version";
   }
   return "Stored demo run from the new provider (simulated, not a live drill)";
 }
@@ -211,7 +212,7 @@ function renderMessage() {
   else $(`#v-${at.view}`)?.prepend(messageNode);
 }
 
-// ---------- dialogs: the bank confirms every irreversible step ----------
+// ---------- dialogs: you confirm every irreversible step ----------
 
 const dialog = $("#confirm-dialog");
 
@@ -264,6 +265,12 @@ function heading() {
 }
 panel.returnFocus = () => heading()?.focus({ preventScroll: true });
 
+/** Bring the step up when its title is under the sticky bar (or, after a step change, too low). */
+function showStep(lowest = Infinity) {
+  const { top } = heading().getBoundingClientRect();
+  if (top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || top > lowest) $("#step-list").scrollIntoView({ behavior: "instant" });
+}
+
 /** Run one desk call. quiet: keep a "not yet" answer to ourselves. */
 async function run(label, work, { quiet = false } = {}) {
   const where = at.view === "check" ? `step-${at.step}` : at.view;
@@ -288,6 +295,8 @@ async function run(label, work, { quiet = false } = {}) {
     } else {
       setMessage(`${label}: done.`, "ok", where);
     }
+    // The new result starts at its title, never under the bar. A refusal leaves its message in view.
+    if (result?.ok !== false && at.view === "check" && where === `step-${at.step}`) queueMicrotask(() => showStep());
     return result;
   } catch (error) {
     if (!quiet) setMessage(`${label} failed: ${plain(error.message)}`, "error", where);
@@ -326,7 +335,7 @@ function findPassage() {
       found = status === 200 ? body : { ok: false, reason: `The leaving provider answered ${status}.` };
     }
     if (!Array.isArray(found?.results)) return found;
-    if (!found.results.length) return { ok: false, reason: "The leaving provider's evidence had no matching passage." };
+    if (!found.results.length) return { ok: false, reason: "The leaving provider’s evidence had no matching passage." };
     keep({ passages: found.results });
     return { ok: true };
   });
@@ -387,7 +396,7 @@ async function readPublished({ quiet = false } = {}) {
   const result = await run("Reading version two", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })), { quiet });
   // The provider answers with its current version when the reference is not published yet.
   if (result?.items && !result.items.some((entry) => entry.version === 2) && !quiet) {
-    setMessage(`${shownRef(reference)} has no version two yet. Publish it on the leaving provider's page first.`, "error", `step-${at.step}`);
+    setMessage(`${shownRef(reference)} has no version two yet. Publish it on the leaving provider’s page first.`, "error", `step-${at.step}`);
   }
 }
 
@@ -430,7 +439,7 @@ function approve() {
   const lines = args.acceptedVersions.map((entry) => `${entry.code} v${entry.version}  ${entry.hash}`).join("\n");
   return confirmDialog({
     title: "Approve the handover?",
-    body: "The bank accepts exactly these versions and hashes. Responsibility for the service moves on approval. This cannot be undone.",
+    body: "You accept exactly these versions and hashes. Responsibility for the service moves on approval. This cannot be undone.",
     args: lines,
     confirmLabel: "Approve handover",
   }).then(async ({ ok }) => {
@@ -462,7 +471,7 @@ const ASSISTANT_REVIEWS = {
     if (!review.ok) return { refusal: review.reason };
     return {
       title: "Approve the handover?",
-      body: "The assistant asks to approve. The bank accepts exactly these versions and hashes. Responsibility for the service moves on approval. This cannot be undone.",
+      body: "The assistant asks to approve. You accept exactly these versions and hashes. Responsibility for the service moves on approval. This cannot be undone.",
       lines: review.acceptedVersions.map((entry) => `${entry.code} v${entry.version}  ${entry.hash}`),
       confirmLabel: "Approve handover",
     };
@@ -540,41 +549,49 @@ function longDate(iso) {
   return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
 }
 
-/** The thread of the whole product: records 101, 102 and 103. */
-function records(back, extra = {}, untested = "") {
-  const label = untested ? `Records 101, 102 and 103. ${untested}` : back === 3 ? "All three records came back" : "Two of three records came back, 103 is missing";
-  return el("ul", { class: `records ${extra.class ?? ""}`, style: extra.style, "aria-label": label },
-    ...[101, 102, 103].map((id, index) => el("li", { class: untested ? "rec todo" : index < back ? "rec" : "rec gone" },
-      el("b", { text: String(id) }), el("span", { text: untested || (index < back ? "Came back" : "Missing") }))));
+// ---------- pictures: record tiles, document tiles and the pictogram figure ----------
+
+/** One record or plan step. kind "o" is an outline: not tested or not here yet. */
+const tile = (mark, label, kind = "") => el("li", { class: `tile rec ${kind}`.trim() }, el("span", { text: label }), el("b", { text: String(mark) }));
+/** The empty place of a record: travel.js puts the card "103" on it. */
+const hole = (say, { look = "", tilt = 0, kind = "" } = {}) => el("li", { class: `tile hole ${kind}`.trim() },
+  el("span", { class: "sr-only", text: `103: ${say}` }),
+  el("span", { class: "stop fill", "data-say": say, "data-look": look, "data-tilt": tilt }));
+const tiles = (label, items, extra = {}, name = "") => el("ul", { class: `tiles ${name} ${extra.class ?? ""}`.trim(), style: extra.style, "aria-label": label }, ...items);
+/** A place for 103 on the figure itself, in percent of its box. */
+const spot = (x, y, w, tilt = 0, look = "") => el("span", { class: "stop", style: `left:${x}%;top:${y}%;width:${w}%`, "data-look": look, "data-tilt": tilt });
+
+/** The figure drawn from its template in index.html. */
+const drawing = (name) => $(`#fig-${name}`).content.firstElementChild.cloneNode(true);
+const figure = (name, ...extra) => el("div", { class: "hold", "data-fig": name }, drawing(name), ...extra);
+
+/** Records 101, 102 and 103 after a test: back is how many came back. */
+const records = (back, extra = {}) => tiles(back === 3 ? "All three records came back" : "Two of three records came back, 103 is missing", [
+  tile(101, "Came back"), tile(102, "Came back"),
+  back === 3 ? hole("Came back", { look: "done", kind: "rec" }) : hole("Missing", { tilt: 3, kind: "rec gone" }),
+], extra, "records");
+
+/** Step 1: the six documents by their plain names, outlined until they are here. */
+function docs(here, extra = {}) {
+  return tiles(`Six documents: ${here ? "signed" : "not here yet"}`, ITEMS.map((item) => el("li", { class: here ? "tile doc" : "tile doc o" },
+    el("span", { text: PLAIN[item.id] }), el("span", { text: here ? "Signed" : "Not here yet" }))), extra);
 }
 
-/** Step 1 and 6: the six documents by their plain names, outlined until the given state is true of them. */
-function docs(state, filled, excepted = new Set(), extra = {}) {
-  return el("ul", { class: `docs ${extra.class ?? ""}`, style: extra.style, "aria-label": `Six documents: ${state.toLowerCase()}${excepted.size ? ", one as a named exception" : ""}` },
-    ...ITEMS.map((item) => el("li", { class: excepted.has(item.id) ? "rec found" : filled ? "rec" : "rec todo" },
-      el("strong", { text: PLAIN[item.id] }), el("span", { text: excepted.has(item.id) ? "Named exception" : state }))));
-}
-
-/** Step 3 and 4: the last two steps of the plan, with the gap where the missing one belongs. */
-function planBlocks(gap, state = "") {
-  return el("ol", { class: "plan", "aria-label": "The end of the recovery plan" },
-    el("li", { class: "rec" }, el("span", { text: "Step 4" }), el("strong", { text: "Restore the copy" })),
-    el("li", { class: state ? "rec found" : "rec gone" }, el("span", { text: state || "Missing step" }), el("strong", { text: gap })),
-    el("li", { class: "rec" }, el("span", { text: "Step 5" }), el("strong", { text: "Check and restart" })));
-}
+/** Steps 3 and 4: the middle of the plan, with the place where the missing step belongs. */
+const planTiles = (label, middle, extra = {}) => tiles(label, [tile(4, "Restore the copy"), middle, tile(5, "Count and restart")], extra);
 const REPLAY = "Replay the changes made since the copy";
 const inPlain = (text) => el("p", { class: "plain" }, el("b", { text: "In plain words: " }), text);
 
-const leaving = () => el("strong", { class: "co leaving", text: `the leaving provider, ${plainName(desk.state.outgoing.name).split(" ")[0]}` });
-const newOne = () => el("strong", { class: "co new", text: `the new provider, ${plainName(desk.state.incoming.name).split(" ")[0]}` });
+const firstName = (name) => plainName(name).split(" ")[0];
+const leaving = () => el("strong", { class: "co", text: `${firstName(desk.state.outgoing.name)}, the leaving provider` });
+const newOne = () => el("strong", { class: "co", text: `${firstName(desk.state.incoming.name)}, the new provider` });
 
 function button(key, label, onclick, { disabled = false, needsRuntime = true, secondary = false } = {}) {
   return el("button", { type: "button", class: secondary ? "link" : "btn", "data-key": key, disabled: disabled || queued || busy !== "" || (needsRuntime && assistant === "loading"), onclick, text: label });
 }
 const next = (step, label) => el("a", { class: "btn", "data-key": "next", href: `#check/${step}`, text: label });
 const h2 = (step, ...children) => el("h2", { tabindex: "-1", "data-key": `heading-${step}` }, ...children);
-const say = (...children) => el("p", { class: "say" }, ...children);
-const em = (text) => el("em", { text });
+const say = (...children) => el("p", { class: "lead" }, ...children);
 
 function proof(id, ...children) {
   const node = el("details", { class: "proof" }, el("summary", { "data-key": `proof-${id}`, text: "Show the proof" }), el("div", { class: "proof-body" }, ...children));
@@ -584,6 +601,10 @@ function proof(id, ...children) {
 }
 
 // ---------- the six steps: each returns its screen {body, main, extra} ----------
+
+/** A section's cards and signature arrive the first time it is seen. "js" hides them only then. */
+const seen = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add("seen")), { threshold: 0.15 });
+const reveal = (section) => seen.observe(section);
 
 /**
  * Entrance motion: a result arrives once, when it first shows. The page re-renders often, so a
@@ -606,9 +627,10 @@ const SCREENS = [
     const served = ITEMS.map((item) => latestFetched(item.code)).filter(Boolean);
     return {
       body: done
-        ? [h2(1, "Six documents arrived, signed."), say("They came from ", leaving(), ". Your bank's private terms stayed in this browser.")]
-        : [h2(1, "Collect the evidence."), say("Ask ", leaving(), ", for its documents. You say yes first. Your private terms stay in this browser.")],
-      picture: docs(done ? "Signed" : "Not here yet", done, undefined, done ? fresh("r1") : {}),
+        ? [h2(1, "Six documents, all signed."), say("Every one carries the signature of ", leaving(), ", so any later change would show.")]
+        : [h2(1, "Get the paperwork."), say("Ask ", leaving(), ", for six documents. You say yes first, and your private terms stay in this browser.")],
+      picture: docs(done, done ? fresh("r1") : {}),
+      side: figure("reach"),
       main: done ? next(2, "Test the plan") : button("read", "Ask for the documents", readEvidence),
       extra: done && proof(1, el("ul", null, ...served.map((entry) => el("li", null, `${dc(entry.code)} version ${entry.version} `, el("code", { text: short(entry.hash) }), entry.signedManifest ? " signed" : "")))),
     };
@@ -619,18 +641,20 @@ const SCREENS = [
     if (!d1) {
       return {
         ready: Boolean(fetchedVersion("R-07", 1)),
-        body: [h2(2, "Does the plan really work?"), say("Let ", newOne(), ", run it on a test database with three records. A controlled drill: nothing real is touched.")],
-        picture: records(0, "", "Not tested yet"),
+        body: [h2(2, "Does the plan really work?"), say("Let ", newOne(), ", run it on a throwaway copy with three records. A controlled drill: nothing real is touched.")],
+        picture: tiles("Records 101, 102 and 103. Not tested yet", [tile(101, "Untested", "o"), tile(102, "Untested", "o"), hole("Untested", { kind: "rec todo" })], {}, "records"),
+        side: figure("empty"),
         main: button("drill-1", "Test the plan", () => runDrill(1)),
       };
     }
     const failed = d1.result === "fail";
     return {
       body: [
-        failed ? h2(2, "The plan failed. ", em("One record is missing.")) : h2(2, "The plan passed."),
+        h2(2, failed ? "It failed. One record is missing." : "The plan passed."),
         say(failed ? "Two of three records came back. Sign now, and a restore would lose this record." : "All three records came back."),
       ],
       picture: records(failed ? 2 : 3, fresh("r2")),
+      side: figure("empty"),
       main: next(3, "Find out why"),
       extra: proof(2,
         d1.failure ? el("p", { text: `Drill failed at step ${d1.failure.step}, the ${opWords(d1.failure.op)}: ${reasonWords(d1.failure.reason)}. ${d1.failure.detail}` }) : null,
@@ -643,11 +667,14 @@ const SCREENS = [
     const d1 = drill(1);
     const passages = viewState().passages;
     const need = d1?.evidenceRequest?.need;
+    // Before the answer 103 lies beside the figure; after it, it is in the magnifying glass.
+    const lens = (found) => figure("look", found ? spot(68.5, 30.6, 19) : spot(60, 86, 24, -14));
     if (!d1?.incomingRequestCheckedAt) {
       return {
         ready: Boolean(d1),
-        body: [h2(3, "Why did it fail?"), say("Ask the agent of ", newOne(), ".")],
-        picture: planBlocks("What goes here?"),
+        body: [h2(3, d1?.result === "fail" ? "Why did 103 vanish?" : "Why did it fail?"), say("Ask the agent of ", newOne(), ", what it needs. Then we look for it in the old provider’s own files.")],
+        picture: planTiles("The end of the recovery plan", tile("?", "Something belongs here", "o")),
+        side: lens(false),
         main: keyless.active
           ? button("explain", "Find the missing step", solveWhy)
           : button("ask-live", "Ask the live assistant", () => askAssistant("Ask the new provider why the recovery drill on R-07 version 1 failed, check its evidence request against the signed one, and tell me what it needs.")),
@@ -657,32 +684,34 @@ const SCREENS = [
     const came = fresh(passages.length ? "r3" : "reply");
     const reply = d1.incomingRequestMode === "recorded"
       ? el("figure", { class: `bubble new recorded-output ${came.class ?? ""}`, style: came.style },
-          el("figcaption", { text: "Recorded reply from the new provider's assistant (no key, no model call)" }),
+          el("figcaption", { text: "Recorded reply from the new provider’s assistant (no key, no model call)" }),
           el("blockquote", { text: `I need: ${RECORDED_INCOMING_REPLY.need}.` }))
       : el("figure", { class: `bubble new ${came.class ?? ""}`, style: came.style },
-          el("figcaption", { text: "From the new provider's assistant" }),
+          el("figcaption", { text: "From the new provider’s assistant" }),
           el("blockquote", { text: `I need: ${need}.` }));
     if (!passages.length) {
       return {
         body: [h2(3, "The plan skips a step."), reply,
           /transaction-log replay/i.test(need) && inPlain("the backup is a copy taken earlier. Record 103 was added after that copy, so it only exists in the log of later changes. The plan never replays that log."),
           say("Our code matched this to the signed drill result.")],
-        picture: planBlocks("A step belongs here"),
+        picture: planTiles("The end of the recovery plan", tile("?", "A step belongs here", "o")),
+        side: lens(false),
         main: button("passage", "Find that step", findPassage),
         extra: proof(3, el("p", { text: d1.failure?.detail ?? "" }), el("p", { text: `Signed evidence request: ${need}` })),
       };
     }
     const [first, ...rest] = passages;
-    const figure = (result) => el("figure", { class: "passage" },
+    const quoted = (result) => el("figure", { class: "passage" },
       el("blockquote", null, el("mark", { text: result.passage.text })));
     return {
-      body: [h2(3, "Found the missing step."), reply, say("The evidence of ", leaving(), ", already had it."), el("div", { class: `passages ${came.class ?? ""}`, style: came.style }, figure(first)),
+      body: [h2(3, "Found the missing step."), reply, say("The evidence of ", leaving(), ", already had it."), el("div", { class: `passages ${came.class ?? ""}`, style: came.style }, quoted(first)),
         /replay the transaction log/i.test(first.passage.text) && inPlain("after restoring the copy, replay the changes made since.")],
-      picture: planBlocks("Replay the changes made since", first.docId.startsWith("INC") ? "Found in an old incident report" : "Found"),
+      picture: planTiles("The end of the recovery plan, with the step found", tile("+", first.docId.startsWith("INC") ? "Replay the changes, found in an old incident report" : REPLAY), came),
+      side: lens(true),
       main: next(4, "Get it fixed"),
       extra: proof(3,
         ...passages.map((result) => el("p", { text: `${result.docId}${result.version ? ` version ${result.version}` : ""}, characters ${result.passage.start} to ${result.passage.end}, document hash ${short(result.docHash)}` })),
-        ...rest.map(figure),
+        ...rest.map(quoted),
         el("p", { text: "Incident 2026/041 is a separate incident record (a review written after a log replay fix). It is not part of the runbook." })),
     };
   },
@@ -695,18 +724,18 @@ const SCREENS = [
       const replay = changed.added.filter((line) => /replay the transaction log/i.test(line));
       const others = changed.added.filter((line) => !replay.includes(line));
       return {
-        body: [h2(4, "Version two is here."), say("The new plan from ", leaving(), ", includes the missing step.")],
-        // The new plan's own words for the added step, between the two it sits between.
-        picture: el("div", { class: "added" },
-          el("ol", { ...fresh("r4"), class: `plan tall ${fresh("r4").class ?? ""}`, "aria-label": "The end of the recovery plan, version two" },
-            el("li", { class: "rec" }, el("span", { text: "Step 4" }), el("strong", { text: "Restore the copy" })),
-            ...replay.map((line) => el("li", { class: "rec found" }, el("span", { text: "Added in version two" }), el("ins", { text: line }))),
-            el("li", { class: "rec" }, el("span", { text: "Step 6" }), el("strong", { text: "Check and restart" }))),
-          replay.length && inPlain("replay the changes made since the copy.")),
+        body: [h2(4, "Version two is out."), say("The new plan from ", leaving(), ", includes the missing step, and it is signed.")],
+        picture: el("div", null,
+          tiles("Version one skips a step. Version two has it.", [tile("v1", "Skips a step"), tile("v2", "Has the step, signed"), hole("Fixed", { look: "won" })], fresh("r4")),
+          // The new plan's own words for the added step.
+          replay.length && el("div", { class: "added" }, ...replay.map((line) => el("p", null, "Added in version two: ", el("ins", { text: line }))), inPlain("replay the changes made since the copy."))),
+        side: figure("letter"),
         main: next(5, "Test it again"),
         extra: v1 && proof(4, el("p", null, "Version 1 ", el("code", { text: short(v1.hash) }), ", version 2 ", el("code", { text: short(v2.hash) })), others.length ? lineList("Also changed in version 2:", "ins", others) : null, changed.removed.length ? lineList("Replaced from version 1:", "del", changed.removed) : null),
       };
     }
+    const versions = () => tiles("Version one skips a step. Version two is not published yet.", [tile("v1", "Skips a step"), tile("v2", "Waiting for the leaving provider", "o")]);
+    const waiting = () => figure("letter", spot(60, 86, 24, -14));
     const sent = desk.correctionRequest("backup-restore", 1);
     const live = !sent && viewState().reference;
     const manual = !sent && !live && viewState().manual;
@@ -714,13 +743,9 @@ const SCREENS = [
       const need = drill(1)?.evidenceRequest?.need;
       return {
         ready: Boolean(need),
-        body: [h2(4, "Ask for the fix."), say("Ask ", leaving(), ", to add the step. Its own window opens, and nothing is sent until you confirm there.")],
-        picture: el("div", { class: "route", role: "img", "aria-label": `The missing step, on its way from your desk to the leaving provider: ${REPLAY.toLowerCase()}` },
-          el("p", { class: "from desk", text: "Your desk" }),
-          el("i", { "aria-hidden": "true", text: "\u2192" }),
-          el("p", { class: "cargo", text: REPLAY }),
-          el("i", { "aria-hidden": "true", text: "\u2192" }),
-          el("p", { class: "to leaving", text: "The leaving provider" })),
+        body: [h2(4, "Send it back."), say("Only the leaving provider can change its own plan. Ask ", leaving(), ", to add the step. Its own window opens, and nothing is sent until you confirm there.")],
+        picture: versions(),
+        side: waiting(),
         main: keyless.active
           ? button("correction", "Ask for the fix", requestCorrection)
           : button("ask-live", "Ask the live assistant", () => askAssistant(`Send the leaving provider a correction request for the backup restore runbook: ${need}`)),
@@ -733,7 +758,7 @@ const SCREENS = [
     const link = new URL(desk.state.outgoing.origin);
     if (reference) link.searchParams.set("request", reference);
     const opened = viewState().opened;
-    const open = el("a", { class: opened ? "link touch-link" : "btn touch-link", "data-key": "provider-link", href: link.href, target: "_blank", rel: "noopener", text: "Open the leaving provider's page", onclick: () => { keep({ opened: true }); setTimeout(renderAll, 0); } });
+    const open = el("a", { class: opened ? "link touch-link" : "btn touch-link", "data-key": "provider-link", href: link.href, target: "_blank", rel: "noopener", text: "Open the leaving provider’s page", onclick: () => { keep({ opened: true }); setTimeout(renderAll, 0); } });
     const read = button("published", "Read version two", () => readPublished(), { secondary: !opened });
     return {
       body: [
@@ -742,11 +767,10 @@ const SCREENS = [
         reference
           ? el("p", { class: "ref" }, "Your request: ", el("b", { text: shownRef(reference) }))
           : el("label", { class: "ref" }, "Request reference", el("input", { id: "reference", "data-key": "reference", autocomplete: "off", maxlength: 10, placeholder: "REQA1B2C3" })),
-        !reference && el("p", { class: "fine", text: "The assistant's reply under Ask shows the reference. It starts with REQ." }),
+        !reference && el("p", { class: "fine", text: "The assistant’s reply under Ask shows the reference. It starts with REQ." }),
       ],
-      picture: el("figure", { class: "peek" },
-        el("div", { class: "peek-site leaving" }, el("span", { class: "peek-button", text: "Publish version two" })),
-        el("figcaption", { text: "A picture of the button you'll press there" })),
+      picture: versions(),
+      side: waiting(),
       main: opened ? read : open,
       extra: opened ? open : read,
     };
@@ -759,14 +783,16 @@ const SCREENS = [
       const failed = d2 && d2.result !== "pass";
       return {
         ready: Boolean(fetchedVersion("R-07", 2)),
-        body: [failed ? h2(5, "It failed again.") : h2(5, "Same test. New plan."), say("Now ", newOne(), " runs the same drill on version two.")],
-        picture: failed ? records(2) : el("figure", { class: "untested" }, records(0, "", "Not tested yet"), el("figcaption", { text: "Version two, not tested yet" })),
+        body: [h2(5, failed ? "It failed again." : "Same test. New plan."), say("Now ", newOne(), ", runs exactly the same drill on version two.")],
+        picture: failed ? records(2) : tiles("Records 101, 102 and 103. Version two, not tested yet", [tile(101, "Untested", "o"), tile(102, "Untested", "o"), tile(103, "Untested", "o")], {}, "records"),
+        side: figure("cheer", failed ? null : spot(66, 86, 24, -14)),
         main: button("drill-2", "Run the same drill", () => runDrill(2)),
       };
     }
     return {
-      body: [h2(5, "All three came back."), say("Same drill. Signed, and tied to version two.")],
-      picture: records(3, { class: `allback ${fresh("r5").class ?? ""}`, style: fresh("r5").style }),
+      body: [h2(5, "All three came back."), say("Exactly the same drill. The result is signed and tied to version two, so it can’t be reused for another plan.")],
+      picture: records(3, fresh("r5")),
+      side: figure("cheer"),
       main: next(6, "Go to signing"),
       extra: proof(5,
         el("p", null, "Version 2 ", el("code", { text: short(d2.versionHash) })),
@@ -775,10 +801,18 @@ const SCREENS = [
   },
 
   function sign() {
+    const who = figure("sign", spot(55, 50, 17, 0, "done"));
     if (desk.state.receipt) {
+      const excepted = desk.state.receipt.items.filter((entry) => entry.exception).map((entry) => PLAIN[entry.id]);
+      const came = fresh("r6");
+      // The signature draws once, when the approval first shows.
+      if (came.class) {
+        who.classList.add("arrive-sig");
+        who.setAttribute("style", came.style);
+      }
       return {
-        body: [h2(6, "Signed."), say("The receipt names every version.")],
-        picture: docs("Accepted", true, new Set(desk.state.receipt.items.filter((entry) => entry.exception).map((entry) => entry.id)), fresh("r6")),
+        body: [h2(6, "Signed."), say(`The receipt names every version${excepted.length ? `, and the named exception: ${excepted.join(", ").toLowerCase()}` : ""}. Anyone can check it without asking us.`)],
+        side: who,
         main: el("a", { class: "btn", "data-key": "next", href: "#receipt", text: "See the receipt" }),
       };
     }
@@ -787,8 +821,8 @@ const SCREENS = [
     if (ahead || !Object.keys(results).length) {
       return {
         ready: !ahead,
-        body: [h2(6, "Before the bank signs."), say("Code checks six items against the evidence, word for word.")],
-        picture: docs("Not checked yet", false),
+        body: [h2(6, "Check before you sign."), say("Code checks six items against the evidence, word for word. Then you decide.")],
+        side: who,
         main: button("check", "Check the six items", checkReadings),
       };
     }
@@ -798,12 +832,13 @@ const SCREENS = [
       const result = results[item.id];
       const excepted = desk.state.exceptions.some((entry) => entry.id === item.id);
       const word = excepted ? "Named exception" : result?.passes ? "Passes" : item.id === "incident-register" ? "Refused" : "Blocked";
-      return el("li", { class: result?.passes && !excepted ? "pass" : "stop" }, el("span", { text: PLAIN[item.id] }), el("b", { text: word }));
+      return el("li", { class: result?.passes && !excepted ? "pass" : "no" }, el("span", { text: PLAIN[item.id] }), el("b", { text: word }));
     }));
     const more = proof(6, el("p", null, el("a", { href: "#how", onclick: () => { $("#all-items").open = true; }, text: "All six items in full, with versions, keys and quotes" })));
     if (ready) {
       return {
         body: [h2(6, "Ready to sign."), say("This cannot be undone. The receipt names every version."), list],
+        side: who,
         main: button("approve", "Approve the handover", approve, { needsRuntime: false }),
         extra: more,
       };
@@ -812,12 +847,13 @@ const SCREENS = [
     const canExcept = ITEMS.find((item) => results[item.id]?.needsException && !item.critical);
     return {
       body: [
-        h2(6, `${NUMBER[ITEMS.filter((item) => results[item.id]?.passes).length]} pass. `, em(canExcept && blocking.length === 1 ? "One is refused." : "Something is blocked.")),
-        list,
+        h2(6, `${NUMBER[ITEMS.filter((item) => results[item.id]?.passes).length]} pass. ${canExcept && blocking.length === 1 ? "One is refused." : "Something is blocked."}`),
         canExcept
           ? say("Our check refused the list of past problems: no named owner. To sign anyway, record a named exception.")
           : say(`Still blocking: ${blocking.map((entry) => `${PLAIN[ITEMS.find((item) => item.code === entry.code)?.id] ?? entry.code} (${plain(entry.reason)})`).join("; ")}.`),
+        list,
       ],
+      side: who,
       main: canExcept
         ? button(`exception-${canExcept.id}`, "Record a named exception", () => runExceptionDialog(canExcept.id), { needsRuntime: false })
         : button("check", "Check again", checkReadings),
@@ -847,15 +883,25 @@ function changedSteps(oldDoc, newDoc) {
 }
 const lineList = (title, tag, lines) => el("div", null, el("p", { text: title }), el("ul", null, ...lines.map((line) => el("li", null, el(tag, { text: line })))));
 
+/** The colour of each step's station and stage. */
+const STEP_COLOURS = ["blue", "green", "red", "blue", "green", "white"];
+/** Who each step deals with. */
+function stepWho(step) {
+  if (step === 6) return "You decide. No AI can approve anything.";
+  if (step === 3) return "The new provider’s AI explains, then the old evidence is searched";
+  return step === 1 || step === 4
+    ? `Asks ${firstName(desk.state.outgoing.name)}, the leaving provider`
+    : `Asks ${firstName(desk.state.incoming.name)}, the new provider`;
+}
+
 function renderRail(done) {
   $("#rail-now").textContent = `Step ${at.step} of 6: ${STEP_NAMES[at.step - 1]}`;
   $("#rail-list").replaceChildren(...STEP_NAMES.map((name, index) => {
     const step = index + 1;
-    const now = step === at.step;
-    const label = [el("i", { "aria-hidden": "true", text: String(step) }), el("span", { text: name }), done[index] ? el("span", { class: "sr-only", text: " (done)" }) : null];
     const tick = done[index] ? fresh(`t${step}`) : {};
-    return el("li", { class: `${done[index] ? "done" : ""} ${now ? "now" : ""} ${tick.class ?? ""}`.trim(), style: tick.style },
-      el("a", { href: `#check/${step}`, "data-key": `rail-${step}`, "aria-current": now ? "step" : null }, ...label));
+    return el("li", { class: tick.class, style: tick.style },
+      el("a", { class: STEP_COLOURS[index], href: `#check/${step}`, "data-key": `rail-${step}`, "aria-current": step === at.step ? "step" : null },
+        el("span", { text: `${step}. ${name}` }), el("em", { text: done[index] ? "\u2713 Done" : "Open" })));
   }));
 }
 
@@ -870,25 +916,49 @@ function renderSteps() {
     screen.extra = null;
     screen.tip = el("p", { class: "tip", text: jumpTip(missing) });
   }
-  $("#step-list").replaceChildren(el("section", { id: `step-${at.step}`, class: `step ${done[at.step - 1] ? "done" : "current"}` },
-    ...screen.body.filter(Boolean),
-    ...(screen.picture ? [screen.picture] : []),
-    el("div", { class: "go" },
-      screen.main,
-      screen.extra || null,
-      el("a", { class: "back", "data-key": "back", href: at.step === 1 ? "#home" : `#check/${at.step - 1}`, text: "Back" })),
-    ...(screen.tip ? [screen.tip] : [])));
+  const [title, ...rest] = screen.body.filter(Boolean);
+  const signed = at.step === 6 && desk.state.receipt ? " signed" : "";
+  $("#step-list").replaceChildren(el("section", { id: `step-${at.step}`, class: `step stage ${STEP_COLOURS[at.step - 1]} ${done[at.step - 1] ? "done" : "current"}${signed}` },
+    el("div", { class: "two" },
+      el("div", null,
+        el("p", { class: "who", text: stepWho(at.step) }),
+        title,
+        ...rest,
+        screen.picture,
+        el("div", { class: "go" },
+          screen.main,
+          screen.extra || null,
+          el("a", { class: "link back", "data-key": "back", href: at.step === 1 ? "#home" : `#check/${at.step - 1}`, text: "Back" })),
+        screen.tip),
+      el("div", { class: "side" }, screen.side))));
 }
 
 // ---------- receipt ----------
 
+/** "What was accepted": one card per item, the named exception in red. */
+const cards = (rows) => el("ul", { class: "doc-cards" }, ...rows.map(([title, note, excepted]) => el("li", { class: excepted ? "excepted" : null }, el("h3", { text: title }), el("span", { text: note }))));
+const EXAMPLE = [
+  ["Recovery plan for backups", "Version two. Tested, passed."], ["Recovery plan for payments", "Version one. Passed."], ["Recovery plan for logins", "Version one. Passed."],
+  ["Old accounts switched off", "Matches the customer’s own log."], ["Passwords changed", "Signed record."], ["List of past problems", "Named exception: no owner.", true],
+];
+/** The example shown before anything is signed, built once so its motion never replays. */
+let example = null;
+
 function renderReceipt() {
   const body = $("#receipt-body");
   const { receipt } = desk.state;
+  $("#get-receipt").hidden = Boolean(receipt);
   if (!receipt) {
-    body.replaceChildren(
-      say("Nothing is signed yet. A receipt appears here after the bank approves."),
-      el("p", null, el("a", { class: "btn", href: "#check", text: "Go to the check" })));
+    example ??= el("section", { class: "blue" },
+      el("p", { class: "example", text: "Example. Nothing is signed yet: your own receipt appears here after you approve." }),
+      el("h2", { text: "All three came back" }),
+      records(3),
+      el("h2", { text: "What was accepted" }),
+      cards(EXAMPLE));
+    if (!example.isConnected) {
+      body.replaceChildren(example);
+      reveal(example);
+    }
     return;
   }
   const json = desk.receiptJson();
@@ -900,16 +970,7 @@ function renderReceipt() {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  body.replaceChildren(
-    el("p", { class: "receipt-line", text: `${plainName(desk.state.bank)} approved the handover of the ${receipt.service.toLowerCase()} on ${longDate(receipt.decision.decidedAt.slice(0, 10))}.` }),
-    records(3, "small"),
-    el("div", { class: "actions no-print" },
-      button("download", "Download the receipt", download, { needsRuntime: false }),
-      button("verify", "Verify this receipt", verifyStoredReceipt, { needsRuntime: false, secondary: true }),
-      button("print", "Print or save as PDF", () => window.print(), { needsRuntime: false, secondary: true })),
-    // replaceChildren() prints null as text, so the check result is spread in only when it exists.
-    ...(verification ? [renderVerification(verification)] : []),
-    el("p", { class: "no-print" }, "Check it yourself offline: run ", el("code", { text: "node tools/verify-receipt.mjs receipt.json" }), " from ", el("a", { href: "https://github.com/PRushi00/handover-desk", rel: "noopener", target: "_blank", text: "the public code" }), "."),
+  const record = el("section", { class: "white dense" },
     el("h2", { text: "Accepted versions" }),
     el("div", { class: "table-wrap" }, el("table", { class: "receipt-table" },
       el("thead", null, el("tr", null, el("th", { scope: "col", text: "Item" }), el("th", { scope: "col", text: "Version" }), el("th", { scope: "col", text: "Hash" }), el("th", { scope: "col", text: "Status" }))),
@@ -920,12 +981,28 @@ function renderReceipt() {
         el("td", { text: entry.exception ? `${entry.status}, exception: ${entry.exception}` : entry.status })))))),
     el("p", { text: receipt.meaning }),
     // How the readings were made, so a printed keyless receipt is never mistaken for a model run (BUG-015).
-    el("p", { class: "receipt-mode", text: `Readings: ${{ model: "read by the visitor's chosen model (code checked every reading)", recorded: `${receipt.extraction?.label}: no model request was used for the readings`, mixed: `partly ${receipt.extraction?.label}, partly read by the visitor's chosen model` }[receipt.extraction?.mode] ?? "not stated"}.` }),
+    el("p", { class: "receipt-mode", text: `Readings: ${{ model: "read by the visitor’s chosen model (code checked every reading)", recorded: `${receipt.extraction?.label}: no model request was used for the readings`, mixed: `partly ${receipt.extraction?.label}, partly read by the visitor’s chosen model` }[receipt.extraction?.mode] ?? "not stated"}.` }),
     el("h2", { text: "Signatures" }),
     el("ul", { class: "signatures" }, ...signatureLines(receipt)),
     el("p", { class: "limits", text: receipt.limits }),
-    el("p", { class: "fine", text: `${caseLabel(receipt.handoverId)}. All companies and records are made up.` }),
-  );
+    el("p", { class: "fine", text: `${caseLabel(receipt.handoverId)}. All companies and records are made up.` }));
+  const accepted = el("section", { class: "blue seen" },
+    el("h2", { text: "All three came back" }),
+    records(3),
+    el("h2", { text: "What was accepted" }),
+    cards(receipt.items.map((entry) => [PLAIN[entry.id], entry.exception ? `Named exception: ${entry.exception}` : `Version ${entry.version}. ${entry.status}.`, Boolean(entry.exception)])));
+  body.replaceChildren(
+    el("section", { class: "white" },
+      el("p", { class: "receipt-line", text: `${plainName(desk.state.bank)} approved the handover of the ${receipt.service.toLowerCase()} on ${longDate(receipt.decision.decidedAt.slice(0, 10))}.` }),
+      el("div", { class: "actions no-print" },
+        button("download", "Download the receipt", download, { needsRuntime: false }),
+        button("verify", "Verify this receipt", verifyStoredReceipt, { needsRuntime: false, secondary: true }),
+        button("print", "Print or save as PDF", () => window.print(), { needsRuntime: false, secondary: true })),
+      // replaceChildren() prints null as text, so the check result is spread in only when it exists.
+      ...(verification ? [renderVerification(verification)] : []),
+      el("p", { class: "no-print" }, "Check it yourself offline: run ", el("code", { text: "node tools/verify-receipt.mjs receipt.json" }), " from ", el("a", { href: "https://github.com/PRushi00/handover-desk", rel: "noopener", target: "_blank", text: "the public code" }), ".")),
+    accepted,
+    record);
 }
 
 /** The signed claims, each with its key id (the keys are demo trust anchors). */
@@ -981,7 +1058,7 @@ function renderChecklist() {
   const ready = readiness(desk.state.results);
   $("#readiness").textContent = desk.state.receipt
     ? "Approved. The versions are fixed on the receipt."
-    : ready.ready ? "Every required item passes. The bank can approve." : `${ready.blocking.length} of 6 items still block approval.`;
+    : ready.ready ? "Every required item passes. You can approve." : `${ready.blocking.length} of 6 items still block approval.`;
 }
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -1033,7 +1110,7 @@ function renderOwnCase() {
   const rows = [
     ["Case", caseLabel(summary.handoverId)],
     ["Service", summary.service],
-    ["Bank", summary.organisations.client],
+    ["Company", summary.organisations.client],
     ["Leaving provider", summary.organisations.outgoing],
     ["New provider", summary.organisations.incoming],
     ["Move date (private)", longDate(state.private.cutoverDate)],
@@ -1071,6 +1148,8 @@ function renderAll() {
   const active = document.activeElement;
   const focusKey = active?.dataset?.key;
   const typed = $("#reference")?.value;
+  // travel.js reads this: a working page is left at once, with no falling card.
+  document.documentElement.classList.toggle("working", Boolean(busy) || queued);
   const toggle = $("#keyless-switch");
   toggle.checked = keyless.active;
   $("#keyless-banner").hidden = !keyless.active;
@@ -1088,6 +1167,7 @@ function renderAll() {
     const same = document.querySelector(`[data-key="${CSS.escape(focusKey)}"]:not(:disabled)`);
     (same ?? heading())?.focus({ preventScroll: true });
   }
+  place();
 }
 
 // ---------- routing ----------
@@ -1108,22 +1188,23 @@ function route({ moved = true } = {}) {
     if (asked !== step) history.replaceState(null, "", `#check/${step}`);
   }
   const newStep = view === "check" && (at.view !== "check" || step !== at.step);
-  if (view !== at.view || step !== at.step) message.at = message.kind === "ok" ? "" : message.at;
+  const newView = view !== at.view;
+  if (newView || step !== at.step) message.at = message.kind === "ok" ? "" : message.at;
   at = { view, step };
   document.documentElement.dataset.view = view;
   document.title = VIEW_TITLES[view];
+  for (const link of document.querySelectorAll("[data-view-link]")) {
+    if (link.dataset.viewLink === view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
   // The screen to come back to from a provider's site (view.js reads it for "#back").
   keep({ at: view === "check" ? `#check/${step}` : `#${view}` });
   renderAll();
   if (!moved) return;
-  if (newStep) {
-    // One short transition, restarted on the list that stays: a re-render never replays it.
-    const list = $("#step-list");
-    list.classList.remove("enter");
-    void list.offsetWidth;
-    list.classList.add("enter");
-  }
-  window.scrollTo(0, 0);
+  // A new page starts at the top. A new step keeps the stations where they are, unless its own
+  // title would be out of sight.
+  if (newView) window.scrollTo({ top: 0, behavior: "instant" });
+  else if (newStep) showStep(innerHeight * 0.7);
   heading()?.focus({ preventScroll: true });
 }
 
@@ -1158,12 +1239,6 @@ $("#create-form").addEventListener("submit", (event) => {
 for (const name of ["month", "year"]) cutoverPart(name).addEventListener("change", () => { fillCutoverDays(); syncCutover(); });
 cutoverPart("day").addEventListener("change", syncCutover);
 $("#reset").addEventListener("click", startOver);
-for (const block of document.querySelectorAll(".records.big button")) {
-  block.addEventListener("click", () => {
-    $("#rec-says").textContent = block.dataset.say;
-    $("#rec-link").hidden = firstOpen() < 2;
-  });
-}
 // Going to the leaving provider by the switcher or Home counts like step 4's own button.
 document.addEventListener("click", (event) => {
   if (event.target.closest?.('a[data-site="outgoing"]') && savedReference() && !fetchedVersion("R-07", 2)) keep({ opened: true });
@@ -1198,6 +1273,94 @@ desk.save = () => {
   renderAll();
   return written;
 };
+
+// ---------- the static pages: figures, entrance motion, the yes barrier, the company picker ----------
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+for (const holder of document.querySelectorAll("[data-fig]:empty, [data-fig]:not(:has(.fig))")) holder.prepend(drawing(holder.dataset.fig));
+for (const section of document.querySelectorAll("main section")) reveal(section);
+document.documentElement.classList.add("js");
+
+for (const demo of document.querySelectorAll(".barrier")) {
+  const road = demo.querySelector(".road");
+  demo.querySelector(".gate-button").addEventListener("click", (event) => {
+    const open = road.classList.toggle("open");
+    event.currentTarget.textContent = open ? "Close it again" : "Allow it";
+    demo.querySelector(".gate-say").textContent = open
+      ? "You said yes: the question goes over, and the missing record can come back. Your private terms stay with you."
+      : "Every contact works like this. Try it.";
+    setTimeout(() => {
+      road.querySelector(".b1").classList.toggle("on", !road.classList.contains("open"));
+      road.querySelector(".b2").classList.toggle("on", road.classList.contains("open"));
+      place();
+    }, open && !calm.matches ? 900 : 0);
+  });
+}
+
+/** "Not just for banks": the same three records under the visitor's kind of company. */
+const KINDS = [
+  ["Account", "One lost account is a customer locked out of their money. Our live example uses this one."],
+  ["Patient", "One lost record is a patient treated without their history."],
+  ["Order", "One lost order is a customer who paid and got nothing."],
+  ["Student", "One lost record is a student without their grades."],
+  ["Record", "If one went missing, would you find out before you signed?"],
+];
+function nameRecords(name) {
+  for (const record of document.querySelectorAll(".kind-tiles .tile")) record.firstElementChild.textContent = name;
+  $("#kind-stop").dataset.say = name;
+  place();
+}
+for (const choice of document.querySelectorAll("[data-k]")) {
+  choice.addEventListener("click", () => {
+    const [name, text] = KINDS[choice.dataset.k];
+    for (const other of document.querySelectorAll("[data-k]")) other.setAttribute("aria-pressed", String(other === choice));
+    document.querySelectorAll(".kind-tiles .tile").forEach((record, index) => {
+      record.classList.remove("on");
+      void record.offsetWidth;
+      record.style.animationDelay = `${index * 70}ms`;
+      record.classList.add("on");
+    });
+    $("#kind-say").textContent = text;
+    nameRecords(name);
+    // 103 hops as the records change, then settles again.
+    const card = $("#lost");
+    if (card && !calm.matches) {
+      card.style.transform += " translateY(-46px) rotate(-9deg)";
+      setTimeout(() => place(), 170);
+    }
+    const own = choice.dataset.k === "4";
+    $(".kind-own").hidden = !own;
+    if (own) {
+      $("#kind-own").value = "";
+      $("#kind-own").focus({ preventScroll: true });
+    }
+  });
+}
+$("#kind-own").addEventListener("input", (event) => nameRecords(event.currentTarget.value.trim() || "Record"));
+
+// 103 follows a door while it widens, and is placed again when the assistant panel opens or closes.
+for (const door of document.querySelectorAll(".door")) {
+  for (const type of ["pointerenter", "pointerleave"]) {
+    door.addEventListener(type, () => {
+      const end = performance.now() + 520;
+      // Snap only a settled card: one still travelling keeps its flight.
+      const follow = () => {
+        if (performance.now() < end) {
+          if (!$("#lost").getAnimations().length) place(true);
+          requestAnimationFrame(follow);
+        } else place();
+      };
+      follow();
+    });
+  }
+}
+let asking = false;
+new MutationObserver(() => {
+  const now = document.documentElement.classList.contains("asking");
+  if (now === asking) return;
+  asking = now;
+  place(true);
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
 $("#limits-line").textContent = LIMITS_LINE;
 // The demo case is made with a random id on each load until saved: save it, so view state keeps matching.

@@ -83,14 +83,14 @@ check("keyless switch re-renders at once (off: no banner; on: banner)", !viewOff
 // Step 1: the evidence arrives, signed.
 await act("read").click();
 await allowIfAsked();
-await onStep(1, "Six documents arrived, signed.");
+await onStep(1, "Six documents, all signed.");
 check("step 1 evidence read, six items", true);
 await next();
 
 // Step 2: drill v1 fails.
 await act("drill-1").click();
 await allowIfAsked();
-await onStep(2, "The plan failed.");
+await onStep(2, "It failed.");
 check("step 2 drill v1 fails with a missing record", await page.locator("#step-2 .rec.gone").count() === 1);
 check("step 2 result shows inside step 2, not at the top (BUG-006)", await page.locator("#step-2 h2").isVisible() && await page.locator("#step-2 .records").isVisible());
 await next();
@@ -145,7 +145,7 @@ await provider.close();
 await page.bringToFront();
 if (await act("published").count()) await act("published").click();
 await allowIfAsked(8000).catch(() => {});
-await onStep(4, "Version two is here.");
+await onStep(4, "Version two is out.");
 check("step 4 client reads published v2", true);
 await next();
 
@@ -159,7 +159,7 @@ await next();
 // Step 6: readings checked (recorded, labelled); REC-03 needs an exception.
 await act("check").click();
 await onStep(6, "One is refused.");
-check("step 6 readings checked, approval blocked only by REC-03", await page.locator("#step-6 .items li.stop").count() === 1);
+check("step 6 readings checked, approval blocked only by REC-03", await page.locator("#step-6 .items li.no").count() === 1);
 await page.locator('[data-key="exception-incident-register"]').click();
 await page.locator("#dialog-title").filter({ hasText: "REC03" }).waitFor({ timeout: 10000 });
 check("REC-03 exception dialog says Refused", (await page.locator("#dialog-body").textContent()).includes('the status "Refused"'));
