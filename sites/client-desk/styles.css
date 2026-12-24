@@ -375,3 +375,4 @@ dialog .actions { margin: 16px 0 0; }
   body { background: var(--paper); }
   .rec { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+#receipt-body .say + p { margin-top: 32px; }

@@ -23,6 +23,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { APPROVER_KEY_LABEL, KEYLESS_LABEL, LIMITS_LINE, RECEIPT_MEANING, RECORDED_EXTRACTION_LABEL, signPayload, verifyReceipt } from "../../contract/handover-contract.js";
 import { RECEIPT_PINS } from "../../sites/client-desk/lib/pinned-keys.js";
+import { openAssistant, publishVersionTwo, serveLocal } from "./local.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(here, "..", "..");
@@ -98,6 +99,7 @@ function flipLeaf(receipt, at) {
 async function partA() {
   log("\n== A. Keyless mode: the whole scenario with no key and no model request");
   const context = await browser("keyless");
+  await serveLocal(context);
   const requests = [];
   context.on("request", (r) => requests.push({ url: r.url(), method: r.method() }));
   const page = context.pages()[0] || (await context.newPage());
@@ -109,7 +111,7 @@ async function partA() {
     await page.goto(CLIENT);
     // Wait for site.js to finish wiring (desk.consent = the runtime's card), not just the engine:
     // before that, desk falls back to the browser's confirm(), which headless dismisses as a decline.
-    await page.waitForFunction(() => /^Assistant (needs|connected)/.test(document.querySelector("#assistant-status")?.textContent || ""), null, { timeout: 60000 });
+    await page.waitForFunction(() => /^(To chat|Assistant connected)/.test(document.querySelector("#assistant-status")?.textContent || ""), null, { timeout: 60000 });
     const mode = await keyless(page, "on");
     let ok = check("keyless mode switched on, with its label", mode.active === true && mode.label === KEYLESS_LABEL, mode.label);
 
@@ -140,9 +142,7 @@ async function partA() {
     // 6: the outgoing operator publishes v2 on its own site (human click).
     const provider = await context.newPage();
     provider.on("dialog", (d) => d.accept());
-    await provider.goto(`${OUTGOING}/`);
-    await provider.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${String(sent.reference).replace("-", "-?")}`) }).click();
-    await provider.getByText(new RegExp(`Published version 2 for ${String(sent.reference).replace("-", "-?")}\\.`)).waitFor({ timeout: 30000 });
+    await publishVersionTwo(provider, `${OUTGOING}/`, sent.reference);
     await provider.close();
     const v2 = await keyless(page, "readPublished", sent.reference);
     ok = check("6 v2 read under the reference (no new card: Always allow)", v2.items?.[0]?.version === 2, v2.items?.[0]?.hash?.slice(0, 12)) && ok;
@@ -250,7 +250,7 @@ async function idleRun(name, blockKeepWarm) {
   };
   try {
     await page.goto(`${CLIENT}?dev=1`);
-    await page.waitForFunction(() => Boolean(window.__nsweb?.engine), null, { timeout: 60000 });
+    await openAssistant(page);
     await page.getByText("AI model settings", { exact: false }).first().click();
     await page.getByText("Advanced settings", { exact: false }).first().click();
     await page.locator("#ns-router").fill(ROUTER);
@@ -258,6 +258,7 @@ async function idleRun(name, blockKeepWarm) {
     await page.locator("#ns-key").fill(KEY);
     await page.getByRole("button", { name: "Save and start" }).click();
     await page.waitForTimeout(2500);
+    await openAssistant(page); // saving reloads the page
     await send("Ask outgoing_handover_network: website_get_runbook");
     const consentAt = Date.now();
     await allowCard(page, 90000);

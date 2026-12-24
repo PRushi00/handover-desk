@@ -1,10 +1,10 @@
 // Keyless UI pass on the deployed origins, clicking the real page controls (popup blocking ON).
 // Steps 1-8 of the call graph, the REC-03 exception dialog, Verify this receipt, and the receipt
 // download. Screenshots and the downloaded receipt go to tools/.tmp/evidence/integration/.
-// HD_LOCAL=1: the client desk and leaving provider pages come from sites/ (on their production
-// origins, so CORS, the bridge, drills and signatures behave as live); /api/* stays live.
+// HD_LOCAL=1: see local.mjs.
 import { chromium } from "playwright";
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { serveLocal } from "./local.mjs";
 import os from "node:os";
 import path from "node:path";
 
@@ -22,20 +22,7 @@ const context = await chromium.launchPersistentContext(mkdtempSync(path.join(os.
   ignoreDefaultArgs: ["--disable-popup-blocking"],
   args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn"],
 });
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".hocon": "text/plain" };
-if (process.env.HD_LOCAL) {
-  for (const [origin, site] of [[CLIENT, "client-desk"], ["https://handover-outgoing-provider.vercel.app/", "outgoing-provider"]]) {
-    await context.route(`${origin}**`, (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname.startsWith("/api/")) return route.fallback();
-      const file = path.resolve("sites", site, url.pathname === "/" ? "index.html" : url.pathname.slice(1));
-      if (!existsSync(file)) return route.fulfill({ status: 404, body: "not found" });
-      const headers = { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", "access-control-allow-origin": "*" };
-      if (url.pathname === "/runtime/sandbox-worker.js") headers["content-security-policy"] = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'";
-      return route.fulfill({ status: 200, headers, body: readFileSync(file) });
-    });
-  }
-}
+await serveLocal(context);
 const page = context.pages()[0] || (await context.newPage());
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -232,6 +219,7 @@ check("receipt downloaded", true, path.relative(process.cwd(), file));
 
 // BUG-021: at phone and tablet widths the six items have no sideways scroller and the quote sits inside its panel.
 await page.goto(`${CLIENT}#how`);
+await page.getByText("Show all six items in full", { exact: true }).click();
 for (const width of [390, 768, 1024]) {
   await page.setViewportSize({ width, height: 900 });
   const t = await page.evaluate(() => { const wrap = document.querySelector("#checklist .table-wrap"); const panel = document.querySelector("#checklist").getBoundingClientRect(); const q = document.querySelector("#items-table .quote").getBoundingClientRect(); return { client: wrap.clientWidth, scroll: wrap.scrollWidth, quoteInside: q.left >= panel.left && q.right <= panel.right, page: document.documentElement.scrollWidth <= innerWidth }; });

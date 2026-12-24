@@ -17,6 +17,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, wr
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
+import { openAssistant, publishVersionTwo } from "./local.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const EVIDENCE = path.join(here, "..", ".tmp", "evidence");
@@ -46,6 +47,7 @@ async function waitText(page, text, timeout = 90000) {
 }
 
 async function openSettingsAndSave(page) {
+  await openAssistant(page);
   await page.getByText("AI model settings", { exact: false }).first().click();
   await page.getByText("Advanced settings", { exact: false }).first().click();
   // Field ids from the runtime's settings form: ns-router (provider URL), ns-model, ns-key.
@@ -54,6 +56,7 @@ async function openSettingsAndSave(page) {
   await page.locator("#ns-key").fill("test-mock-key-local-only");
   await page.getByRole("button", { name: "Save and start" }).click();
   await page.waitForTimeout(2500);
+  await openAssistant(page); // saving reloads the page
 }
 
 async function sendChat(page, text) {
@@ -117,7 +120,8 @@ async function main() {
   const runStart = mockCalls();
   const before = runStart;
   await page.goto(CLIENT);
-  await waitText(page, "Exit checklist for the IT service transition");
+  await page.getByRole("heading", { name: "They said the backup plan works. Test it." }).waitFor();
+  await openAssistant(page);
   await page.screenshot({ path: path.join(EVIDENCE, "00-client-no-key.png"), fullPage: true });
   step("client desk renders", true);
   step("no key: setup error shown, no model call", mockCalls() === before);
@@ -162,10 +166,7 @@ async function main() {
   // Step 4: the provider publishes runbook v2 on its own page (operator action).
   const providerPage = await context.newPage();
   providerPage.on("dialog", (dialog) => dialog.accept()); // the operator confirms the publish (Gate 2)
-  await providerPage.goto(PROVIDER);
-  await providerPage.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${String(reference).replace("-", "-?")}`) }).waitFor({ timeout: 30000 });
-  await providerPage.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${String(reference).replace("-", "-?")}`) }).click();
-  await providerPage.getByText(new RegExp(`Published version 2 for ${String(reference).replace("-", "-?")}\\.`)).waitFor({ timeout: 30000 });
+  await publishVersionTwo(providerPage, PROVIDER, reference);
   await providerPage.screenshot({ path: path.join(EVIDENCE, "04-provider-published-v2.png"), fullPage: true });
   step("step 4: provider publishes runbook v2 on its own origin", true, reference);
 

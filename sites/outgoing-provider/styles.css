@@ -159,3 +159,5 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+/* 404 */
+.more-info > h1 { font-size: clamp(32px, 6vw, 64px); margin: 24px 0 20px; }

@@ -19,6 +19,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { CLIENT_DEMO } from "../../sites/client-desk/lib/demo-handover.js";
 import { privateValues } from "../../tests/helpers.mjs";
+import { openAssistant, serveLocal } from "./local.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(here, "..", "..");
@@ -85,6 +86,7 @@ async function waitText(page, text, timeout = 90000) {
   await page.getByText(text, { exact: false }).first().waitFor({ timeout });
 }
 async function saveSettings(page) {
+  await openAssistant(page);
   await page.getByText("AI model settings", { exact: false }).first().click();
   await page.getByText("Advanced settings", { exact: false }).first().click();
   await page.locator("#ns-router").fill(ROUTER);
@@ -92,6 +94,7 @@ async function saveSettings(page) {
   await page.locator("#ns-key").fill(KEY);
   await page.getByRole("button", { name: "Save and start" }).click();
   await page.waitForTimeout(2500);
+  await openAssistant(page); // saving reloads the page
 }
 async function send(page, text) {
   await page.getByPlaceholder("Type a request…").fill(text);
@@ -177,6 +180,7 @@ async function main() {
     viewport: { width: 1200, height: 1400 },
     args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn"],
   });
+  await serveLocal(context);
   context.on("request", (request) => { capture(request); });
   const page = context.pages()[0] || (await context.newPage());
   page.on("pageerror", (error) => log(`  [pageerror] ${error.message}`));
@@ -186,7 +190,7 @@ async function main() {
     // ------------------------------------------------------------ 2. runs in a browser
     log("\n== 2. Runs in a browser");
     await page.goto(`${CLIENT}?dev=1`);
-    await waitText(page, "Exit checklist for the IT service transition");
+    await openAssistant(page);
     const before = captured.length;
     await send(page, "Hello");
     await page.waitForTimeout(3000);

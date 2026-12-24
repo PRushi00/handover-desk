@@ -1084,6 +1084,8 @@ window.addEventListener("storage", (event) => {
   }
   setMessage("This case changed in another tab. This tab now shows the latest version.", "ok");
   renderAll();
+  // After "Start over" elsewhere, a later step is not open any more: go back to the first open one.
+  route({ moved: false });
 });
 
 // Every save (page button, assistant action, approval) re-renders the whole page.

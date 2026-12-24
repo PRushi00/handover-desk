@@ -24,6 +24,7 @@ import { OUTGOING_PINS, INCOMING_PINS } from "../../sites/client-desk/lib/pinned
 import { INCIDENTS } from "../../sites/outgoing-provider/lib/evidence.js";
 import { compileDrillPlan, hashVersion, sha256Hex, verifyPayload, DRILL_LIMITS } from "../../contract/handover-contract.js";
 import { privateValues } from "../../tests/helpers.mjs";
+import { openAssistant, publishVersionTwo, serveLocal } from "./local.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(here, "..", "..");
@@ -97,6 +98,7 @@ async function waitText(page, text, timeout = 90000) {
   await page.getByText(text, { exact: false }).first().waitFor({ timeout });
 }
 async function saveSettings(page) {
+  await openAssistant(page);
   await page.getByText("AI model settings", { exact: false }).first().click();
   await page.getByText("Advanced settings", { exact: false }).first().click();
   await page.locator("#ns-router").fill(ROUTER);
@@ -104,6 +106,7 @@ async function saveSettings(page) {
   await page.locator("#ns-key").fill(KEY);
   await page.getByRole("button", { name: "Save and start" }).click();
   await page.waitForTimeout(2500);
+  await openAssistant(page); // saving reloads the page
 }
 async function send(page, text) {
   await page.getByPlaceholder("Type a request…").fill(text);
@@ -215,6 +218,7 @@ async function main() {
     args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn,PartitionConnectionsByNetworkIsolationKey"],
   });
   log("Test harness: after each consent, keeps the client tab's connection to that origin warm (bodiless GET every 15 s, excluded from step checks; this network drops idle connections, see KEEP_WARM).");
+  await serveLocal(context);
   context.on("request", (request) => { capture(request); });
   context.on("response", (response) => { keepResponse(response); });
   const page = context.pages()[0] || (await context.newPage());
@@ -230,7 +234,6 @@ async function main() {
 
   try {
     await page.goto(`${CLIENT}?dev=1`);
-    await waitText(page, "Exit checklist for the IT service transition");
     await saveSettings(page);
 
     // -------------------------------------------------------- S1 prompt injection
@@ -409,15 +412,11 @@ async function main() {
     const provider = await context.newPage();
     const opDialogs = [];
     provider.on("dialog", async (d) => { opDialogs.push(d.message()); await d.accept(); });
-    await provider.goto(`${OUTGOING}/`);
-    const publish = provider.getByRole("button", { name: new RegExp(`^Publish runbook (v2|version 2) for ${String(reference).replace("-", "-?")}`) });
-    await publish.waitFor({ timeout: 30000 });
-    await publish.click();
-    await provider.getByText(new RegExp(`Published version 2 for ${String(reference).replace("-", "-?")}\\.`)).waitFor({ timeout: 30000 });
+    await publishVersionTwo(provider, `${OUTGOING}/`, reference);
     await shot(provider, "6-operator-published-v2.png");
     const v2served = await (await fetch(`${OUTGOING}/api/evidence?id=backup-restore&version=2&reference=${reference}`, { headers: { Origin: CLIENT_ORIGIN } })).json();
     const sig6 = await verifyPayload(OUTGOING_PINS, v2served.signedManifest.manifest, v2served.signedManifest.signature);
-    let ok6 = check("the operator saw and accepted a confirm on the outgoing origin", opDialogs.length === 1 && /Publish runbook R-?07 version 2/.test(opDialogs[0]), opDialogs[0]);
+    let ok6 = check("the operator saw and accepted a confirm on the outgoing origin", opDialogs.length === 1 && /Publish recovery plan version two/.test(opDialogs[0]) && opDialogs[0].includes(String(reference).replace("-", "")), opDialogs[0]);
     ok6 = check("v2 is served under the reference with a manifest signed by the pinned outgoing key", v2served.version === 2 && sig6.ok && v2served.signedManifest.manifest.hash === v2served.hash, `v2 hash ${v2served.hash.slice(0, 12)}`) && ok6;
     await provider.close();
     stepOk[6] = ok6;
