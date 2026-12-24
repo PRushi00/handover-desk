@@ -4,8 +4,8 @@
 
 const ROOT = new URL("./", import.meta.url);
 const RUNS = [
-  { code: "R-03", version: 1, title: "Payment failover runbook" },
-  { code: "R-11", version: 1, title: "Identity recovery runbook" },
+  { code: "R-03", version: 1, title: "Recovery plan for payments" },
+  { code: "R-11", version: 1, title: "Recovery plan for logins" },
 ];
 
 /** Display only: "2026-12-09" reads as "9 December 2026". */
@@ -36,28 +36,19 @@ async function loadRun({ code, version, title }) {
   const response = await fetch(url);
   const body = await response.json();
   if (!response.ok) {
-    return el("article", { class: "run" }, el("h3", { text: `${code.replace(/-/g, "")} ${title}` }), el("p", { class: "error", text: body.reason ?? `No test run (${response.status}).` }));
+    return el("article", { class: "doc2" }, el("h3", { text: title }), el("p", { class: "error", text: body.reason ?? `No test run (${response.status}).` }));
   }
   const passed = body.result === "pass";
-  return el("article", { class: "run" },
-    el("div", { class: "run-head" },
-      el("h3", { text: `${code.replace(/-/g, "")} ${title}, version ${body.runbookVersion}` }),
-      el("span", { class: passed ? "result pass" : "result fail", text: passed ? "Passed" : "Failed" })),
-    el("dl", { class: "facts" },
-      el("dt", { text: "Tested on" }), el("dd", { text: longDate(body.testedOn) }),
-      el("dt", { text: "Tested text" }), el("dd", null, el("code", { text: `${body.versionHash.slice(0, 12)}…` })),
-      el("dt", { text: "Failed step" }), el("dd", { text: body.failedStep ?? "None" })),
-    el("p", { class: "muted", text: body.detail }),
-    el("p", { class: "demo-label", text: body.label }));
+  return el("article", { class: "doc2" },
+    el("h3", { text: title }),
+    el("p", null, el("b", { text: passed ? "Passed." : "Failed." }), ` ${code.replace(/-/g, "")}, version ${body.runbookVersion}, tested ${longDate(body.testedOn)}. Failed step: ${body.failedStep ?? "none"}.`),
+    el("p", { text: body.detail }),
+    el("p", null, "Tested text ", el("code", { text: `${body.versionHash.slice(0, 12)}…` })),
+    el("span", { text: body.label }));
 }
 
 async function renderRuns() {
   const runs = await Promise.all(RUNS.map(loadRun));
-  // Each stored run carries the same demo label: show it once, on the first run that has it.
-  const seen = new Set();
-  for (const run of runs) for (const label of run.querySelectorAll(".demo-label")) {
-    if (seen.has(label.textContent)) label.remove(); else seen.add(label.textContent);
-  }
   document.querySelector("#runs").replaceChildren(...runs);
 }
 

@@ -1,7 +1,6 @@
-// Ridgeline's page: one task at a time. With ?request=REQ-XXXXXX (the link from the client desk)
-// it shows only that request and one button to publish version two; without it, what this company
-// is. Page data comes from the site's own API. App.page is imported by site-actions.js, so its
-// method names stay as they are.
+// Ridgeline's page. With ?request=REQ-XXXXXX (the link from the client desk) that request and one
+// button to publish version two come first; without it, what this company is. Page data comes from
+// the site's own API. App.page is imported by site-actions.js, so its method names stay as they are.
 
 const API = new URL("./api/", import.meta.url);
 
@@ -78,7 +77,7 @@ function linkedReference() {
 }
 
 /** Display only: the stored note's contract wording in plain words. */
-const plainNote = (note) => String(note ?? "").replace(/^Evidence request from the incoming drill:/, "Missing from the new provider's test:");
+const plainNote = (note) => String(note ?? "").replace(/^Evidence request from the incoming drill:/, "Missing from the new provider’s test:");
 
 function setPublishStatus(text, kind = "") {
   const node = document.querySelector("#publish-status");
@@ -125,8 +124,13 @@ export function planSteps(doc) {
   });
 }
 
-/** Which block's text is open: "" for none. */
+/** travel.js (the travelling record 103) is decoration and needs a document, so it is loaded late. */
+let place = () => {};
+
+/** Which step's text is open: "" for none. */
 let openStep = "";
+/** What the line under the plan says when no step is open. */
+let resting = [];
 
 function openText(key) {
   openStep = key;
@@ -134,14 +138,24 @@ function openText(key) {
     const mine = button.dataset.key === key;
     button.setAttribute("aria-expanded", String(mine));
     if (!mine) continue;
-    const data = button.step;
-    const panel = document.querySelector("#step-text") ?? el("li", { id: "step-text", class: "step-text" });
-    panel.replaceChildren(
-      el("p", { class: "our", text: data.words }),
-      data.plain ? el("p", null, el("b", { text: "In plain words: " }), data.plain) : "");
-    button.setAttribute("aria-controls", "step-text");
-    button.parentElement.after(panel);
+    const { words, plain } = button.step;
+    document.querySelector("#say").replaceChildren(...(plain ? [el("p", { text: plain }), el("p", { class: "signed", text: words })] : [el("p", { text: words })]));
   }
+}
+
+function closeText() {
+  openStep = "";
+  document.querySelector("#say").replaceChildren(...resting);
+  for (const button of document.querySelectorAll("#steps button")) button.setAttribute("aria-expanded", "false");
+}
+
+/** 103's place in the plan: on the step where the count is made, once it has come back. */
+function settle() {
+  const stop = document.querySelector("#steps .stop");
+  if (stop?.dataset.won === undefined) return;
+  stop.classList.add("on");
+  stop.dataset.look = "won";
+  place();
 }
 
 /** The plan as blocks. Between restoring and restarting, version 1 has a gap. */
@@ -155,35 +169,36 @@ function renderSteps(runbook, request, dropped) {
     steps.splice(at, 0, {
       gap: true,
       number: "?",
-      title: asked ? "Your client asks for this step" : "No step here",
+      title: asked ? "Your client asks for this step" : "Nothing here in version one",
       words: asked
         ? `${plainNote(request.note)}.`
         : `Version ${runbook.version} goes from restoring the copy straight to restarting. No step replays the changes made after the copy.`,
-      plain: asked && /transaction-log replay after snapshot restore/i.test(request.note) ? "replay the changes made since the copy." : "",
+      plain: asked && /transaction-log replay after snapshot restore/i.test(request.note) ? "Replay the changes made since the copy." : "",
     });
   }
-  const list = document.querySelector("#steps");
-  list.replaceChildren(...steps.map((step, index) => {
+  const version = runbook.version === 2 ? "two" : "one";
+  document.querySelector("#steps").replaceChildren(...steps.map((step) => {
     const added = replayed && step.title === "Replay the changes";
     const key = step.gap ? "gap" : step.title;
     const button = el("button", { type: "button", "data-key": key, "aria-expanded": "false" },
       el("b", { "aria-hidden": step.gap ? "true" : undefined, text: step.number }),
       el("strong", { text: step.title }),
-      added ? el("span", { text: `Added in version ${runbook.version}` }) : null);
+      added ? el("span", { text: `New in version ${version}` }) : null);
     button.step = step;
     button.addEventListener("focus", () => openText(key));
     button.addEventListener("click", () => openText(key));
-    return el("li", { class: `step ${step.gap ? "gap" : ""} ${asked && step.gap ? "asked" : ""} ${added ? "added" : ""} ${added && dropped ? "drop" : ""}` }, button);
+    // 103 sits in the gap; in version two it sits where the records are counted.
+    const stop = step.gap ? el("span", { class: "stop on", "data-tilt": "-6" })
+      : replayed && step.title === "Check and restart" ? el("span", { class: "stop", "data-won": true }) : null;
+    return el("li", { class: ["step", step.gap && "gap", asked && step.gap && "asked", added && "added", added && dropped && "drop"].filter(Boolean).join(" ") }, button, stop);
   }));
+  resting = [el("p", { text: `Press a step to read it. Version ${version}${runbook.signedManifest ? ", signed" : ""}, published ${longDate(runbook.publishedOn)}.` })];
   if (openStep) openText(openStep);
-  const mark = document.querySelector("#mark");
-  mark.className = `mark ${replayed ? "new-version" : ""} ${dropped ? "stamp" : ""}`;
-  mark.replaceChildren(
-    el("b", { text: `Version ${runbook.version}${runbook.signedManifest ? ", signed" : ""}` }), " ",
-    el("span", { text: `Published ${longDate(runbook.publishedOn)}. Press a step to read it.` }));
+  else closeText();
+  if (!dropped) settle();
 }
 
-/** The page's one screen: the linked request, or what this company is. */
+/** The first thing on the page: the linked request, or what this company is. */
 function renderTask(reference, request) {
   const set = (title, say, ...actions) => {
     document.querySelector("#task-heading").textContent = title;
@@ -195,36 +210,58 @@ function renderTask(reference, request) {
     set(`We have no request ${shownRef(reference)}.`, "Go back to your Handover Desk tab and send it again.");
   } else if (request.publishedVersion) {
     set(`Version ${request.publishedVersion === 2 ? "two" : request.publishedVersion} is published.`, "Go back to your Handover Desk tab, or use the button.",
-      el("a", { class: "btn", href: document.querySelector('.sitebar a[data-site="client"]').href, text: "Back to the bank's desk" }));
+      el("a", { class: "btn w", "data-site": "client", href: document.querySelector('.sitebar a[data-site="client"]').href, text: "Back to Handover Desk" }),
+      el("a", { class: "link", href: "#plan", text: "See the new step" }));
   } else {
-    set("A client asks you to fix your recovery plan.", `Request ${shownRef(reference)}. ${plainNote(request.note)}`,
+    set("A client asks you to fix your recovery plan.", `Request ${shownRef(reference)}. ${plainNote(request.note)}.`,
       // The same sentence the client desk shows, only for the request it is true of.
-      /transaction-log replay after snapshot restore/i.test(request.note) && el("p", { class: "say", text: "In plain words: replay the changes made since the copy." }),
-      el("button", { class: "btn", type: "button", onclick: () => publishRequest(reference), text: "Publish version two" }));
+      /transaction-log replay after snapshot restore/i.test(request.note) && el("p", { class: "plain", text: "In plain words: replay the changes made since the copy." }),
+      el("button", { class: "btn w", type: "button", onclick: (event) => publishRequest(reference, event.currentTarget), text: "Publish version two" }));
   }
 }
 
-/** Without a link, open requests stay reachable, folded away. */
+/** Without a link, the real open requests, or that none is waiting. */
 function renderRequests(requests) {
-  const open = linkedReference() ? [] : requests.filter((request) => request.status === "open");
-  document.querySelector("#waiting").hidden = open.length === 0;
-  document.querySelector("#requests").replaceChildren(...open.map((request) => el("p", null,
+  const open = requests.filter((request) => request.status === "open");
+  document.querySelector("#requests-heading").textContent = open.length ? "A client asks for a fix" : "Requests from clients";
+  document.querySelector("#requests-say").textContent = open.length
+    ? "Open a request to read it. Nothing is published until you confirm."
+    : "No request is waiting. A client sends one from Handover Desk.";
+  document.querySelector("#waiting").replaceChildren(...open.map((request) => el("li", null,
     el("a", { href: `?request=${request.reference}`, text: `Request ${shownRef(request.reference)}` }),
     ` ${plainNote(request.note)}`)));
 }
 
-async function publishRequest(reference) {
+async function publishRequest(reference, button) {
   // The operator's own decision: a human confirm on this site before anything is published.
   if (!globalThis.confirm(`Publish recovery plan version two for ${shownRef(reference)}? It is signed by Ridgeline and the client can read it. This cannot be undone.`)) {
     setPublishStatus(`Not published: ${shownRef(reference)} is still open.`);
     return;
   }
-  const result = await App.page.publish(reference);
+  button.disabled = true;
+  let result;
+  try {
+    result = await App.page.publish(reference);
+  } catch (error) {
+    button.disabled = false;
+    setPublishStatus(`Could not publish: ${error.message}`, "error");
+    return;
+  }
   setPublishStatus(result.ok ? "" : `Publish refused: ${result.reason}`, "error");
-  // The drop happens only for a publish made here and now, never on a later visit.
-  await render({ dropped: result.ok });
+  try {
+    // The drop happens only for a publish made here and now, never on a later visit.
+    await render({ dropped: result.ok });
+  } catch {
+    if (result.ok) setPublishStatus("Version two is published, but this page could not refresh. Reload it.");
+    else button.disabled = false;
+    return;
+  }
+  button.disabled = false;
+  if (!result.ok) return;
   document.querySelector("#task-heading").focus({ preventScroll: true });
-  if (result.ok) document.querySelector("#steps .added")?.scrollIntoView({ block: "nearest" });
+  document.querySelector("#plan-back").hidden = false;
+  document.querySelector("#steps").scrollIntoView({ block: "center" });
+  setTimeout(settle, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900);
 }
 
 async function render({ dropped = false } = {}) {
@@ -236,20 +273,35 @@ async function render({ dropped = false } = {}) {
   renderSteps(runbook, request, dropped);
   renderRequests(requests);
   renderTask(reference, request);
+  const tested = new Date(`${runbook.items[0].lastTestedOn}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  document.querySelector("#backup-tested").textContent = `Last tested ${tested}`;
+  place();
 }
 
 if (typeof document !== "undefined") {
+  import("./travel.js").then((travel) => { place = travel.place; place(); }, () => {});
+  // Cards rise in as their section comes into view. Without this script nothing is hidden.
+  document.documentElement.classList.add("js");
+  const seen = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add("seen")), { rootMargin: "0px 0px -15% 0px" });
+  document.querySelectorAll("main section").forEach((section) => seen.observe(section));
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !openStep || event.target.closest("#assistant")) return;
-    openStep = "";
-    document.querySelector("#step-text")?.remove();
-    for (const button of document.querySelectorAll("#steps button")) button.setAttribute("aria-expanded", "false");
+    closeText();
   });
   // Said at once, so the words do not change height under the plan when the request has loaded.
-  if (linkedReference()) document.querySelector("#task-say").textContent = `Loading request ${shownRef(linkedReference())}.`;
+  const linked = linkedReference();
+  if (linked) {
+    document.querySelector("#task-heading").textContent = `Request ${shownRef(linked)}`;
+    document.querySelector("#task-say").textContent = "Loading it.";
+  }
 
   render().catch((error) => {
     document.querySelector("#runbook").replaceChildren(el("p", { class: "error", text: `Could not load the plan: ${error.message}` }));
-    setPublishStatus(`Could not reach this site's data: ${error.message}`, "error");
+    document.querySelector("#requests-say").textContent = "Could not load the requests.";
+    if (linked) {
+      document.querySelector("#task-heading").textContent = `We could not load request ${shownRef(linked)}.`;
+      document.querySelector("#task-say").textContent = "Reload this page to try again.";
+    }
+    setPublishStatus(`Could not reach this site’s data: ${error.message}`, "error");
   });
 }

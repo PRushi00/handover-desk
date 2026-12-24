@@ -1,4 +1,4 @@
-// "See how the test works": the drill in lib/drill.js shown one step at a time. It is an
+// "Run a plan yourself": the drill in lib/drill.js played on three records. It is an
 // explanation drawn from that code, not a live run; tests/walkthrough.test.mjs keeps them equal.
 // Nothing here calls the API, and it never loops by itself.
 
@@ -17,62 +17,74 @@ export const FRAMES = [
 
 if (typeof document !== "undefined") {
   const $ = (selector) => document.querySelector(selector);
+  const slots = [...document.querySelectorAll(".slot")];
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  let at = -1;
-  let timer = 0;
+  const wait = (ms) => new Promise((done) => setTimeout(done, still.matches ? 0 : ms));
+  const why = $("#why").textContent;
+  let version = 1;
+  // Changing the plan or running again takes a new turn, which ends the run before it.
+  let turn = 0;
 
-  function stop() {
-    clearTimeout(timer);
-    timer = 0;
-    $("#walk-play").textContent = "Play";
+  // travel.js (the travelling record 103) is decoration and needs a document, so it is loaded late.
+  let place = () => {};
+  import("./travel.js").then((travel) => { place = travel.place; place(); }, () => {});
+
+  /** 103 sits in its slot, or waits beside the words. It says "Came back" only when it has. */
+  function inSlot(yes, cameBack = false) {
+    Object.assign($("#s3").dataset, { look: cameBack ? "won" : "", say: cameBack ? "Came back" : "" });
+    $("#s3").classList.toggle("on", yes);
+    $("#wait").classList.toggle("on", !yes);
+    place();
   }
 
-  function show(index) {
-    at = Math.max(0, Math.min(index, FRAMES.length - 1));
-    const frame = FRAMES[at];
-    const failed = frame.result === "failed";
-    document.querySelectorAll("#walk-records li").forEach((block, i) => {
-      const state = i < frame.back ? "back" : failed ? "gone" : "empty";
-      const changed = block.dataset.state !== state;
-      block.dataset.state = state;
-      block.querySelector("span").textContent = { back: "Came back", gone: "Missing", empty: "Not restored" }[state];
-      block.classList.remove("land");
-      if (changed && state !== "empty") {
-        void block.offsetWidth;
-        block.classList.add("land");
+  function clear() {
+    for (const slot of slots) slot.classList.remove("in", "miss");
+    inSlot(false);
+  }
+
+  async function run() {
+    const mine = ++turn;
+    clear();
+    for (const frame of FRAMES.filter((entry) => entry.version === version)) {
+      $("#why").textContent = frame.text;
+      if (!frame.result) $("#v").textContent = `${frame.title}…`;
+      if (frame.back === slots.length && !slots[2].classList.contains("in")) {
+        inSlot(true, true);
+        await wait(500);
+        if (mine !== turn) return;
       }
+      slots.slice(0, frame.back).forEach((slot) => slot.classList.add("in"));
+      if (frame.result === "failed") {
+        // 103 tries its place and does not stay.
+        inSlot(true);
+        await wait(620);
+        if (mine !== turn) return;
+        inSlot(false);
+        slots[2].classList.add("miss");
+        $("#v").textContent = "Two of three. 103 is gone. Try the fixed plan.";
+      } else if (frame.result) {
+        $("#v").textContent = "Three of three. It works.";
+      } else {
+        await wait(600);
+        if (mine !== turn) return;
+      }
+    }
+  }
+
+  for (const button of document.querySelectorAll(".pick button")) {
+    button.addEventListener("click", () => {
+      version = Number(button.dataset.v);
+      turn += 1;
+      for (const other of document.querySelectorAll(".pick button")) other.setAttribute("aria-pressed", String(other === button));
+      clear();
+      $("#why").textContent = why;
+      $("#v").textContent = version === 1 ? "Which records will come back?" : "The missing step is in. Try again.";
     });
-    $("#walk-now").textContent = `Version ${frame.version}, ${at + 1} of ${FRAMES.length}: ${frame.title}${frame.result ? `. ${frame.result === "passed" ? "Passed" : "Failed"}` : ""}`;
-    $("#walk-text").textContent = frame.text;
-    // Kept focusable at the ends, so a keyboard visitor never loses their place.
-    $("#walk-back").setAttribute("aria-disabled", String(at === 0));
-    $("#walk-next").setAttribute("aria-disabled", String(at === FRAMES.length - 1));
-    $("#walk-play").hidden = at === FRAMES.length - 1;
   }
+  $("#run").addEventListener("click", run);
 
-  function play() {
-    $("#walk-play").textContent = "Pause";
-    const wait = FRAMES[at].result ? 4000 : 2400;
-    timer = setTimeout(() => {
-      show(at + 1);
-      if (at < FRAMES.length - 1) play();
-      else stop();
-    }, wait);
-  }
-
-  /** From the first step; it plays by itself only when the visitor has not asked for less motion. */
-  function start() {
-    stop();
-    $("#walk-start").hidden = true;
-    $("#walk-controls").hidden = false;
-    show(0);
-    if (!still.matches) play();
-    $("#walk-next").focus({ preventScroll: true });
-  }
-
-  $("#walk-start").addEventListener("click", start);
-  $("#walk-replay").addEventListener("click", start);
-  $("#walk-back").addEventListener("click", () => { stop(); show(at - 1); });
-  $("#walk-next").addEventListener("click", () => { stop(); show(at + 1); });
-  $("#walk-play").addEventListener("click", () => (timer ? stop() : play()));
+  // Cards rise in as their section comes into view. Without this script nothing is hidden.
+  document.documentElement.classList.add("js");
+  const seen = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add("seen")), { rootMargin: "0px 0px -15% 0px" });
+  document.querySelectorAll("main section").forEach((section) => seen.observe(section));
 }

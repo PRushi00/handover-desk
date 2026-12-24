@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="page">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="only light">
   <title>Keystone Managed Ops (fictional): the new provider</title>
-  <meta name="description" content="Keystone Managed Ops, a fictional new provider in the Handover Desk demo. It tests the old provider's recovery plan on a disposable database and signs what came back. All data is made up.">
+  <meta name="description" content="Keystone Managed Ops, a fictional new provider in the Handover Desk demo. It tests the old provider’s recovery plan on a disposable database and signs what came back. All data is made up.">
   <meta property="og:title" content="Keystone Managed Ops: the new provider (demo)">
-  <meta property="og:description" content="A fictional provider that tests a recovery plan before a bank signs. All data is made up.">
+  <meta property="og:description" content="A fictional provider that tests a recovery plan before you sign. All data is made up.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#006b3f">
@@ -18,89 +19,105 @@
   <script type="module" src="script.js"></script>
   <script type="module" src="walkthrough.js"></script>
   <script type="module" src="site.js"></script>
+  <script type="module" src="travel.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the content</a>
   <nav class="sitebar" aria-label="The three websites">
-    <a href="https://handover-client-desk.vercel.app/#back" data-site="client">Bank's desk</a>
-    <a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing">Leaving provider</a>
-    <span aria-current="page">New provider</span>
+    <span class="sitebar-label">Three websites</span>
+    <a href="https://handover-client-desk.vercel.app/#back" data-site="client"><i style="background:#ffc814"></i>The customer</a>
+    <a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing"><i style="background:#2b8ae0"></i>Leaving provider</a>
+    <span aria-current="page"><i style="background:#1fae70"></i>New provider</span>
   </nav>
-  <header class="masthead">
-    <div class="masthead-inner">
-      <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Keystone Managed Ops</p>
-      <p class="fictional">Fictional company, demo only</p>
-      <button type="button" id="ask" class="ask" aria-controls="assistant" aria-expanded="false">Ask</button>
-    </div>
+  <header class="bar">
+    <a class="logo" href="#main"><svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M4 3h22l-6 24H10z"/></svg>Keystone Managed Ops</a>
+    <nav aria-label="On this site"><a href="#test">Run the test</a><a href="#checks">What we check</a><a href="#log">Past tests</a></nav>
+    <button type="button" id="ask" class="ask" aria-controls="assistant" aria-expanded="false">Ask our AI</button>
+    <a class="btn small w" href="https://handover-client-desk.vercel.app/#back" data-site="client">Back to Handover Desk</a>
   </header>
 
   <main id="main">
-    <section class="hero" aria-labelledby="task-heading">
-      <div class="hero-copy">
-        <h1 id="task-heading">We run the old plan before you trust it.</h1>
+    <section class="hero green" aria-labelledby="task-heading">
+      <div class="two">
         <div>
-          <p class="say">Keystone is the new provider. We run the old plan on a test database with three records and sign what came back. A missing record fails it.</p>
+          <h1 id="task-heading">We run it before you trust it.</h1>
+          <p class="lead">Keystone is taking over the customer’s backups. A plan on paper isn’t enough for us, so we run it and count what comes back.</p>
+          <div class="go"><a class="btn w" href="#test">Try the test</a><a class="link" href="#log">See past tests</a></div>
         </div>
+        <div class="hold" style="--r:1.3200"><svg class="fig" viewBox="0 0 330 250" role="img" aria-label="A figure running out with nothing in its hands" fill="none" stroke="currentColor" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"><path d="M232 244V20h84v224" stroke-width="12"/><circle cx="142" cy="38" r="21" fill="currentColor" stroke="none"/><path d="M130 80l-20 62M110 142l46 28-8 58M110 142l-30 42-56 4"/><path d="M132 86l44 20 26-22M128 86l-46 14-18 32" stroke-width="17"/></svg><span class="stop" style="left:53.3%;top:13.6%;width:21.8%" ></span></div>
       </div>
-      <div class="walk">
-        <p class="walk-label">An explanation of the test, not a live run.</p>
-        <div class="walk-controls">
-          <button type="button" id="walk-start" class="btn">See how the test works</button>
-          <div id="walk-controls" hidden>
-            <button type="button" id="walk-back" class="btn">Back</button>
-            <button type="button" id="walk-next" class="btn">Next</button>
-            <button type="button" id="walk-play" class="link">Play</button>
-            <button type="button" id="walk-replay" class="link">Start again</button>
-          </div>
-        </div>
-        <div class="walk-says" role="status">
-          <p id="walk-now">Three records on a test database</p>
-          <p id="walk-text">Record 103 was written after the backup copy was taken.</p>
-        </div>
-      </div>
-      <ul class="records" id="walk-records" aria-label="The three test records">
-        <li data-state="idle"><span>In the database</span><b>101</b></li>
-        <li data-state="idle"><span>In the database</span><b>102</b></li>
-        <li data-state="idle"><span>Written after the copy</span><b>103</b></li>
-      </ul>
     </section>
 
-    <div class="more-info">
-      <details id="drill">
-        <summary>What the test does</summary>
-        <p>The client desk sends the leaving provider's signed plan. Keystone turns it into a fixed list of allowed operations and runs it in memory. Nothing reaches a real system.</p>
-        <ul>
-          <li>Choose a named backup</li>
-          <li>Check the backup is intact</li>
-          <li>Restore the snapshot: records 101 and 102</li>
-          <li>Replay the transaction log: record 103</li>
-          <li>Check that the expected records exist</li>
-        </ul>
-        <p>The signed result is shown on the client desk, tied to the version it tested.</p>
-      </details>
-      <details>
-        <summary>Our tests of two other plans</summary>
-        <p>Stored demo runs. They are not signed.</p>
-        <div id="runs"><p>Loading the test runs.</p></div>
-      </details>
-      <details>
+    <section id="test" class="green" aria-labelledby="test-heading">
+      <div class="two flip">
+        <div>
+          <h2 id="test-heading">Run a plan yourself</h2>
+          <p class="lead">This shows how our test behaves. It is not a live run: the real one runs from Handover Desk, on a fresh throwaway database.</p>
+          <span class="stop on" id="wait" data-tilt="-7"></span>
+        </div>
+        <div class="rig">
+          <div class="pick" role="group" aria-label="Which plan"><button type="button" aria-pressed="true" data-v="1">First plan</button><button type="button" aria-pressed="false" data-v="2">Fixed plan</button></div>
+          <div class="slots"><div class="slot"><span>101</span><div class="tile"><span>Came back</span><b>101</b></div></div><div class="slot"><span>102</span><div class="tile"><span>Came back</span><b>102</b></div></div><div class="slot"><span>103</span><div class="tile"><span>Came back</span><b>103</b></div><span class="stop fill" id="s3"></span></div></div>
+          <div class="verdict"><button type="button" class="btn w" id="run">Run the plan</button><output id="v">Which records will come back?</output></div>
+          <p id="why">Record 103 was written after the backup copy was taken.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="checks" class="yellow" aria-labelledby="checks-heading">
+      <h2 id="checks-heading">What we check</h2>
+      <div class="three">
+        <div><svg class="fig" viewBox="0 0 210 250" role="img" aria-label="A figure looking through a magnifying glass" fill="none" stroke="currentColor" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"><circle cx="90" cy="30" r="21" fill="currentColor" stroke="none"/><path d="M90 76v76M84 154l-12 84M96 154l12 84"/><path d="M90 82l44 32" stroke-width="17"/><circle cx="164" cy="90" r="27" stroke-width="11"/><path d="M145 110l-10 11" stroke-width="13"/></svg><h3>Is the plan signed?</h3><p>If one letter changed since Ridgeline signed it, we refuse to run it.</p></div>
+        <div><svg class="fig" viewBox="0 0 210 250" role="img" aria-label="A figure pushing a block into place" fill="none" stroke="currentColor" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"><circle cx="74" cy="46" r="21" fill="currentColor" stroke="none"/><path d="M80 88l-20 64M60 152l-32 86M60 152l28 40-4 46"/><path d="M80 94l44 14" stroke-width="17"/><rect x="130" y="74" width="70" height="70" rx="7" fill="#00539c" stroke="none"/></svg><h3>Does each step work?</h3><p>We follow it on a throwaway database. No shortcuts, no guessing.</p></div>
+        <div><svg class="fig" viewBox="0 0 210 250" role="img" aria-label="A figure with both arms up" fill="none" stroke="currentColor" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"><circle cx="105" cy="30" r="21" fill="currentColor" stroke="none"/><path d="M105 76v76M99 154l-12 84M111 154l12 84"/><path d="M105 84L58 38M105 84l47-46" stroke-width="17"/></svg><h3>Did everything return?</h3><p>We count the records. One missing means the whole plan fails.</p></div>
+      </div>
+      <div class="faq">
+        <details id="drill">
+          <summary>What the test does</summary>
+          <p>The client desk sends the leaving provider’s signed plan. Keystone turns it into a fixed list of allowed operations and runs it in memory. Nothing reaches a real system.</p>
+          <ul>
+            <li>Choose a named backup</li>
+            <li>Check the backup is intact</li>
+            <li>Restore the snapshot: records 101 and 102</li>
+            <li>Replay the transaction log: record 103</li>
+            <li>Check that the expected records exist</li>
+          </ul>
+          <p>The signed result is shown on the client desk, tied to the version it tested.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="log" class="lo" aria-labelledby="log-heading">
+      <h2 id="log-heading">Past tests</h2>
+      <p class="lead">Stored demo results, not live runs. They are not signed.</p>
+      <div class="docs runs" id="runs">
+        <div class="doc2"><h3>Recovery plan for payments</h3><span>Loading the result.</span></div>
+        <div class="doc2"><h3>Recovery plan for logins</h3><span>Loading the result.</span></div>
+      </div>
+      <details class="card">
         <summary>Our public keys</summary>
         <p>The client desk trusts only the key identifiers it pins.</p>
         <div id="keys"><p>Loading the keys.</p></div>
       </details>
-    </div>
+    </section>
   </main>
 
   <footer class="site-footer">
-    <p>Keystone signs each test result with <a href=".well-known/handover-keys.json">the public key it publishes</a>. Keystone and its records are made up.</p>
+    <div class="cols">
+      <div><b>Keystone Managed Ops</b><p>Keystone is a made-up company. Its test runs on a throwaway database with three records, and it signs each result of the real test with <a href=".well-known/handover-keys.json">the public key it publishes</a>.</p></div>
+      <div><b>On this site</b><a href="#test">Run the test</a><a href="#checks">What we check</a><a href="#log">Past tests</a></div>
+      <div><b>The other websites</b><a href="https://handover-client-desk.vercel.app/#back" data-site="client">Handover Desk, the customer</a><a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing">Ridgeline, the leaving provider</a><a href="https://github.com/PRushi00/handover-desk">The code on GitHub</a></div>
+    </div>
+    <p class="legal">Open source under the MIT licence. Made for the Open Agentic Web Challenge, 2026.</p>
+    <p class="wordmark" aria-hidden="true">Keystone</p>
   </footer>
 
   <aside id="assistant" class="chat" aria-labelledby="assistant-heading" hidden>
     <div class="chat-head">
-      <h2 id="assistant-heading" tabindex="-1">Ask Keystone's assistant</h2>
+      <h2 id="assistant-heading" tabindex="-1">Ask Keystone’s assistant</h2>
       <button type="button" id="assistant-close" class="ask">Close</button>
     </div>
-    <p class="chat-note">Answers come from this site's test runs and drill description only. Your messages and this page's data go to the AI provider you choose below. You confirm any change before it happens.</p>
+    <p class="chat-note">Answers come from this site’s test runs and drill description only. Your messages and this page’s data go to the AI provider you choose below. You confirm any change before it happens.</p>
     <p id="assistant-status" role="status">Connecting the assistant. If this stays, it could not load. The page still works.</p>
     <div id="agent-app">
       <div data-ns-slot="header"></div>

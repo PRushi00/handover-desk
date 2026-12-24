@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="page">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="only light">
   <title>Ridgeline IT Services (fictional): the leaving provider</title>
   <meta name="description" content="Ridgeline IT Services, a fictional leaving provider in the Handover Desk demo. Publishes its recovery plan, signed, one version at a time. All data is made up.">
   <meta property="og:title" content="Ridgeline IT Services: the leaving provider (demo)">
-  <meta property="og:description" content="A fictional provider's signed recovery plan. All data is made up.">
+  <meta property="og:description" content="A fictional provider’s signed recovery plan. All data is made up.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#00539c">
@@ -17,67 +18,97 @@
   <script type="module" src="panel.js"></script>
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
+  <script type="module" src="travel.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the content</a>
   <nav class="sitebar" aria-label="The three websites">
-    <a href="https://handover-client-desk.vercel.app/#back" data-site="client">Bank's desk</a>
-    <span aria-current="page">Leaving provider</span>
-    <a href="https://handover-incoming-provider.vercel.app/" data-site="incoming">New provider</a>
+    <span class="sitebar-label">Three websites</span>
+    <a href="https://handover-client-desk.vercel.app/#back" data-site="client"><i style="background:#ffc814"></i>The customer</a>
+    <span aria-current="page"><i style="background:#2b8ae0"></i>Leaving provider</span>
+    <a href="https://handover-incoming-provider.vercel.app/" data-site="incoming"><i style="background:#1fae70"></i>New provider</a>
   </nav>
-  <header class="masthead">
-    <div class="masthead-inner">
-      <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Ridgeline IT Services</p>
-      <p class="fictional">Fictional company, demo only</p>
-      <button type="button" id="ask" class="ask" aria-controls="assistant" aria-expanded="false">Ask</button>
-    </div>
+  <header class="bar">
+    <a class="logo" href="#main"><svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M0 26L10 7l6 10 4-6 10 15z"/></svg>Ridgeline IT Services</a>
+    <nav aria-label="On this site"><a href="#plan">Our plan</a><a href="#requests">Requests</a><a href="#documents">Documents</a></nav>
+    <button type="button" id="ask" class="ask" aria-controls="assistant" aria-expanded="false">Ask our AI</button>
+    <a class="btn small w" href="https://handover-client-desk.vercel.app/#back" data-site="client">Back to Handover Desk</a>
   </header>
 
   <main id="main">
-    <section id="task" class="hero" aria-labelledby="task-heading">
-      <div class="hero-copy">
-        <h1 id="task-heading" tabindex="-1">We are the leaving provider.</h1>
+    <section id="task" class="hero blue" aria-labelledby="task-heading">
+      <div class="two">
         <div>
-          <p class="say" id="task-say">Ridgeline runs a bank's backups today and is handing them over. We publish our recovery plan here, signed.</p>
-          <div id="task-action"></div>
+          <h1 id="task-heading" tabindex="-1">We’re leaving. Here’s our plan.</h1>
+          <p class="lead" id="task-say">Ridgeline runs a customer’s backups today. Before we go, we hand over the plan for getting everything back.</p>
+          <div class="go hero-links"><a class="btn w" href="#plan">Read the plan</a><a class="link" href="#requests">Someone asked for a fix?</a></div>
+          <div class="go" id="task-action"></div>
           <p id="publish-status" role="status" class="message" hidden></p>
         </div>
+        <div class="hold" style="--r:1.1538"><svg class="fig" viewBox="0 0 300 260" role="img" aria-label="A figure leaving through a door with a box" fill="none" stroke="currentColor" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"><path d="M30 250V22h92v228" stroke-width="12"/><circle cx="196" cy="42" r="21" fill="currentColor" stroke="none"/><path d="M190 84l-8 66M182 150l34 40 4 54M182 150l-26 46-34 44"/><path d="M192 90l44 34 26-6" stroke-width="17"/><rect x="238" y="72" width="54" height="50" rx="6" fill="#ffc814" stroke="none"/></svg><span class="stop" style="left:14%;top:78%;width:20%" data-tilt="-9"></span></div>
       </div>
-      <p class="mark" id="mark"><b>Version 1</b> <span>Our recovery plan. Press a step to read it.</span></p>
-      <ol class="steps" id="steps" aria-label="Our recovery plan, step by step">
-          <li class="step"><button type="button" aria-expanded="false"><b>1</b><strong>Stop the batch jobs</strong></button></li>
-          <li class="step"><button type="button" aria-expanded="false"><b>2</b><strong>Pick the backup</strong></button></li>
-          <li class="step"><button type="button" aria-expanded="false"><b>3</b><strong>Check the backup</strong></button></li>
-          <li class="step"><button type="button" aria-expanded="false"><b>4</b><strong>Restore the copy</strong></button></li>
-          <li class="step gap"><button type="button" aria-expanded="false"><b aria-hidden="true">?</b><strong>No step here</strong></button></li>
-          <li class="step"><button type="button" aria-expanded="false"><b>5</b><strong>Check and restart</strong></button></li>
-      </ol>
     </section>
 
-    <div class="more-info">
-      <details id="plan">
-        <summary>Read our recovery plan</summary>
+    <section id="plan" class="blue" aria-labelledby="plan-heading">
+      <h2 id="plan-heading">Our recovery plan</h2>
+      <ol class="steps" id="steps" aria-label="Our recovery plan, step by step">
+        <li class="step"><button type="button" aria-expanded="false"><b>1</b><strong>Stop the batch jobs</strong></button></li>
+        <li class="step"><button type="button" aria-expanded="false"><b>2</b><strong>Pick the backup</strong></button></li>
+        <li class="step"><button type="button" aria-expanded="false"><b>3</b><strong>Check the backup</strong></button></li>
+        <li class="step"><button type="button" aria-expanded="false"><b>4</b><strong>Restore the copy</strong></button></li>
+        <li class="step gap"><button type="button" aria-expanded="false"><b aria-hidden="true">?</b><strong>Nothing here in version one</strong></button></li>
+        <li class="step"><button type="button" aria-expanded="false"><b>5</b><strong>Check and restart</strong></button></li>
+      </ol>
+      <div id="say" aria-live="polite"><p>Loading the plan. Then press a step to read it.</p></div>
+      <div class="go" id="plan-back" hidden><a class="btn w" href="https://handover-client-desk.vercel.app/#back" data-site="client">Back to Handover Desk</a></div>
+      <details class="card full">
+        <summary>Read the signed plan in full</summary>
         <p>Its restore steps are adapted from a real runbook GitLab publishes for its own databases.</p>
         <div id="runbook"><p>Loading the plan.</p></div>
       </details>
-      <details id="waiting" hidden>
-        <summary>Requests waiting from clients</summary>
-        <div id="requests"></div>
-      </details>
-    </div>
+    </section>
+
+    <section id="requests" class="yellow" aria-labelledby="requests-heading">
+      <div class="two flip">
+        <svg class="fig" viewBox="0 0 210 250" role="img" aria-label="A figure pushing a block into place" fill="none" stroke="currentColor" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"><circle cx="74" cy="46" r="21" fill="currentColor" stroke="none"/><path d="M80 88l-20 64M60 152l-32 86M60 152l28 40-4 46"/><path d="M80 94l44 14" stroke-width="17"/><rect x="130" y="74" width="70" height="70" rx="7" fill="#00539c" stroke="none"/></svg>
+        <div>
+          <h2 id="requests-heading">Requests from clients</h2>
+          <p class="lead" id="requests-say">Checking for requests.</p>
+          <ul id="waiting"></ul>
+          <div class="go"><a class="btn" href="https://handover-client-desk.vercel.app/#back" data-site="client">Open Handover Desk</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="documents" class="lo" aria-labelledby="documents-heading">
+      <h2 id="documents-heading">Everything we hand over</h2>
+      <div class="docs">
+        <div class="doc2"><h3>Recovery plan for backups</h3><span id="backup-tested">Last tested October 2025</span></div>
+        <div class="doc2"><h3>Recovery plan for payments</h3><span>Last tested September 2026</span></div>
+        <div class="doc2"><h3>Recovery plan for logins</h3><span>Last tested October 2026</span></div>
+        <div class="doc2"><h3>Old accounts switched off</h3><span>14 accounts, December 2026</span></div>
+        <div class="doc2"><h3>Passwords changed</h3><span>9 changed, none shown</span></div>
+        <div class="doc2"><h3>List of past problems</h3><span>No named owner yet</span></div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
-    <p>Ridgeline signs each version with <a href=".well-known/handover-keys.json">the public key it publishes</a>.</p>
-    <p>Restore steps adapted from GitLab's public runbook <a href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md">PostgreSQL Backups: WAL-G</a>, MIT licence, Copyright GitLab, Inc. Ridgeline and its records are made up.</p>
+    <div class="cols">
+      <div><b>Ridgeline IT Services</b><p>Ridgeline is a made-up company. Its restore steps are adapted from GitLab’s public runbook <a href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md">PostgreSQL Backups: WAL-G</a>, MIT licence, Copyright GitLab, Inc. Each version is signed with <a href=".well-known/handover-keys.json">the public key Ridgeline publishes</a>.</p></div>
+      <div><b>On this site</b><a href="#plan">Our plan</a><a href="#requests">Requests</a><a href="#documents">Documents</a></div>
+      <div><b>The other websites</b><a href="https://handover-client-desk.vercel.app/#back" data-site="client">Handover Desk, the customer</a><a href="https://handover-incoming-provider.vercel.app/" data-site="incoming">Keystone, the new provider</a><a href="https://github.com/PRushi00/handover-desk">The code on GitHub</a></div>
+    </div>
+    <p class="legal">Open source under the MIT licence. Made for the Open Agentic Web Challenge, 2026.</p>
+    <p class="wordmark" aria-hidden="true">Ridgeline</p>
   </footer>
 
   <aside id="assistant" class="chat" aria-labelledby="assistant-heading" hidden>
     <div class="chat-head">
-      <h2 id="assistant-heading" tabindex="-1">Ask Ridgeline's assistant</h2>
+      <h2 id="assistant-heading" tabindex="-1">Ask Ridgeline’s assistant</h2>
       <button type="button" id="assistant-close" class="ask">Close</button>
     </div>
-    <p class="chat-note">Answers come from this site's recovery plan only. Your messages and this page's text go to the AI provider you choose below. You confirm any change before it happens.</p>
+    <p class="chat-note">Answers come from this site’s recovery plan only. Your messages and this page’s text go to the AI provider you choose below. You confirm any change before it happens.</p>
     <p id="assistant-status" role="status">Connecting the assistant. If this stays, it could not load. The page still works.</p>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
