@@ -52,7 +52,7 @@ let busy = "";
 /** True while one click works through several steps: no other control may start in between. */
 let queued = false;
 /** The last result: errors are shown on the screen, the rest is only read out. */
-const message = { text: "", kind: "", at: "" };
+const message = { text: "", kind: "", at: "", link: null };
 /** Proof drawers the visitor opened: a re-render keeps them open. */
 const openProofs = new Set();
 
@@ -115,9 +115,20 @@ const short = (hash) => (hash ? `${hash.slice(0, 12)}…` : "not read");
 const originHost = (origin) => { try { return new URL(origin).host; } catch { return origin || "unknown"; } };
 const plainName = (name) => String(name || "").replace(/\s*\(fictional\)\s*$/i, "");
 
+/**
+ * What the runtime says about the provider's window, in plain words. An unknown outcome is looked
+ * for first: lib/keyless.js adds "Nothing was sent." to every error, also to that one.
+ */
+const WINDOW_WORDS = [
+  [/outcome unknown/, "We can’t tell whether your request arrived. Look at the leaving provider’s page before you ask again."],
+  [/window cancelled|Action was cancelled|cancelled in the provider's window/, "The window was closed. Nothing was sent."],
+  [/Action bridge/, "The leaving provider’s window did not answer. Nothing was sent."],
+];
+
 /** Display only: refusals from the desk carry codes and contract words; the screen uses the recording's. */
 function plain(text) {
-  return String(text ?? "")
+  const [, words] = WINDOW_WORDS.find(([said]) => said.test(text)) ?? [];
+  return words ?? String(text ?? "")
     .replace(/R-?07/g, "the recovery plan")
     .replace(/outgoing provider/g, "leaving provider").replace(/incoming provider/g, "new provider")
     .replace(/outgoing/g, "leaving provider").replace(/incoming/g, "new provider")
@@ -194,16 +205,17 @@ function testBasis(item, served) {
 const liveRegion = $("#message");
 const messageNode = el("p", { class: "message", hidden: true });
 
-function setMessage(text, kind = "", where = "") {
+function setMessage(text, kind = "", where = "", link = null) {
   message.text = text;
   message.kind = kind;
   message.at = where;
+  message.link = link;
   renderMessage();
 }
 
 function renderMessage() {
   const text = busy ? `Working: ${busy}` : message.text;
-  messageNode.textContent = text;
+  messageNode.replaceChildren(text, ...(!busy && message.link ? [" ", el("a", { class: "link", "data-key": "message-link", href: message.link.href, target: "_blank", rel: "noopener", text: message.link.text })] : []));
   // renderAll runs on every save: an unchanged text is not set again, so it is not announced again.
   if (liveRegion.textContent !== text) liveRegion.textContent = text;
   messageNode.className = `message ${busy ? "busy" : message.kind}`.trim();
@@ -291,7 +303,9 @@ async function run(label, work, { quiet = false } = {}) {
       return null;
     }
     if (result && result.ok === false) {
-      setMessage(plain(result.reason), "error", where);
+      // The provider's page lists the requests it holds, so the visitor can see for themselves.
+      const look = /outcome unknown/.test(result.reason) && { href: new URL("#requests", desk.state.outgoing.origin).href, text: "Open the leaving provider’s page" };
+      setMessage(plain(result.reason), "error", where, look || null);
     } else if (result && result.result) {
       // A drill that fails is a finished drill: say what it found, not that it "succeeded".
       setMessage(`${label}: the drill ${result.result === "pass" ? "passed" : "failed"}.`, "ok", where);

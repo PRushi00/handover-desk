@@ -38,6 +38,19 @@ const hash = (page) => page.evaluate(() => location.hash);
   await page.locator("#assistant-close").click();
   await page.locator('[data-key="correction"]:enabled').waitFor({ timeout: 30000 });
   check("closing the provider's window prompt leaves step 4 ready to try again", (await saved(page)).sent === 0);
+  const sent = page.locator("#step-4 .message.error");
+  check("closing that prompt says nothing was sent, in plain words", (await sent.innerText()) === "The window was closed. Nothing was sent.", await sent.innerText());
+  // The provider takes the request, but the window is closed before its answer arrives. Mocked, so nothing is stored.
+  let took = 0;
+  await page.context().route("**/api/requests", async (route) => { if (route.request().method() !== "POST") return route.fallback(); took += 1; });
+  await page.locator('[data-key="correction"]').click();
+  const [popup] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("button", { name: /^Open Ridgeline/ }).last().click()]);
+  await popup.getByLabel("Your name").fill("Demo client service manager");
+  await popup.getByRole("button", { name: "Send the request to the provider" }).click();
+  while (!took) await page.waitForTimeout(100);
+  await popup.close();
+  await sent.filter({ hasText: "can’t tell" }).waitFor({ timeout: 10000 }).catch(() => {});
+  check("a window closed after Send: the desk can't tell, and links to the provider's page (BUG-034)", /can’t tell whether your request arrived/.test(await sent.innerText()) && !/Nothing was sent/.test(await sent.innerText()) && /\/#requests$/.test(await sent.locator("a").getAttribute("href")), await sent.innerText());
   await page.context().close();
 }
 // 2. No on the second card: the first step is kept, the rest does not start.
