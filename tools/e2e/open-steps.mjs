@@ -9,16 +9,18 @@ const check = (name, ok, detail = "") => { results.push(Boolean(ok)); console.lo
 const browser = await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn"] });
 const errors = [];
 
-/** A new visitor on one step, with the assistant ready. */
-async function visit(step) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+/** A new visitor on one step, with the assistant ready. saved: a browser that already holds a case. */
+async function visit(step, { width = 1440, height = 900, saved: storageState, key = "run-to" } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, storageState });
   await serveLocal(context);
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${CLIENT}#check/${step}`);
-  await page.locator('[data-key="run-to"]:enabled').waitFor({ timeout: 60000 });
+  await page.locator(`[data-key="${key}"]:not(:disabled)`).waitFor({ timeout: 60000 });
   return page;
 }
+/** Where a box is, and whether all of it can be seen. */
+const inView = async (locator) => { const box = await locator.boundingBox(); const { height } = locator.page().viewportSize(); return { ok: Boolean(box) && box.y >= 0 && box.y + box.height <= height, at: box ? `${Math.round(box.y)}..${Math.round(box.y + box.height)} of ${height}` : "not shown" }; };
 const answer = async (page, name) => { const button = page.locator(".ns-consent-actions").getByRole("button", { name, exact: true }).first(); await button.waitFor({ timeout: 60000 }); await button.click(); };
 const saved = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("handover-desk:v1")); return { read: Object.keys(s.fetched).length, drills: Object.keys(s.drills ?? {}), exceptions: s.exceptions.length, receipt: Boolean(s.receipt), sent: s.providerResponses.filter((e) => e.reference).length }; });
 const hash = (page) => page.evaluate(() => location.hash);
@@ -77,7 +79,39 @@ const hash = (page) => page.evaluate(() => location.hash);
   const state = await saved(page);
   check("a decline stops on that step with a message", await hash(page) === "#check/2" && state.read === 6 && state.drills.length === 0, await page.locator("#step-2 .message.error").innerText());
   check("the declined step can be tried again", await page.locator('[data-key="drill-1"]').isEnabled());
+  await page.locator('[data-key="drill-1"]').click();
+  await answer(page, "Allow");
+  await page.locator('#step-2 [data-key="next"]').waitFor({ timeout: 60000 });
+  const tested = await page.context().storageState();
   await page.context().close();
+  // BUG-052: on the way through the story, what the desk says after a press can be seen without a scroll.
+  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
+    const story = await visit(2, { width, height, saved: tested, key: "next" });
+    await story.locator('[data-key="next"]').click();
+    await story.locator('[data-key="explain"]').click();
+    await answer(story, "Decline");
+    const said = story.locator("#step-3 .message.error");
+    await said.waitFor({ timeout: 10000 });
+    const declined = await inView(said);
+    // The same again: the line is in view already, so nothing moves.
+    const y = await story.evaluate(() => scrollY);
+    await story.locator('[data-key="passage"]').click();
+    await answer(story, "Decline");
+    await said.waitFor({ timeout: 10000 });
+    const still = await story.evaluate(() => scrollY) === y;
+    // The work itself, held open for a moment, then failing.
+    let fail = null;
+    await story.context().route("**/api/evidence/search*", (route) => { fail = () => route.abort(); });
+    await story.locator('[data-key="passage"]').click();
+    await answer(story, "Allow");
+    while (!fail) await story.waitForTimeout(50);
+    const working = await inView(story.locator("#step-3 .message.busy"));
+    await fail();
+    await said.filter({ hasText: "failed" }).waitFor({ timeout: 10000 });
+    const failed = await inView(said);
+    check(`at ${width} a decline, the work and an error are said in view, and the page keeps still when they are (BUG-052)`, declined.ok && working.ok && failed.ok && still, `declined ${declined.at}, working ${working.at}, failed ${failed.at}, still ${still}`);
+    await story.context().close();
+  }
 }
 // 3. Leaving halfway: what ran is kept, nothing more starts.
 {

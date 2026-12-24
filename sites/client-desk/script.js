@@ -212,7 +212,11 @@ function setMessage(text, kind = "", where = "", link = null) {
   message.at = where;
   message.link = link;
   renderMessage();
+  if (!busy) showMessage();
 }
+
+/** What was just said is on the screen (BUG-052). Nothing moves when it is there already, or hidden. */
+const showMessage = () => messageNode.scrollIntoView({ block: "nearest", behavior: "instant" });
 
 function renderMessage() {
   const text = busy ? `Working: ${busy}` : message.text;
@@ -295,6 +299,7 @@ async function run(label, work, { quiet = false } = {}) {
   desk.staleWrite = false;
   message.at = where;
   renderAll();
+  showMessage();
   try {
     const result = await work();
     if (desk.staleWrite) {
@@ -313,7 +318,7 @@ async function run(label, work, { quiet = false } = {}) {
     } else {
       setMessage(`${label}: done.`, "ok", where);
     }
-    // The new result starts at its title, never under the bar. A refusal leaves its message in view.
+    // The new result starts at its title, never under the bar. A refusal shows its message instead.
     if (result?.ok !== false && at.view === "check" && where === `step-${at.step}`) queueMicrotask(() => showStep());
     return result;
   } catch (error) {
@@ -322,6 +327,7 @@ async function run(label, work, { quiet = false } = {}) {
   } finally {
     busy = "";
     renderAll();
+    showMessage();
     // A dialog that closed onto a re-rendered opener leaves focus on <body>: bring it back here (BUG-023).
     if (!document.activeElement || document.activeElement === document.body) heading()?.focus({ preventScroll: true });
   }
