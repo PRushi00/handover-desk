@@ -1018,7 +1018,7 @@ function renderReceipt() {
     cards(receipt.items.map((entry) => [PLAIN[entry.id], entry.exception ? `Named exception: ${entry.exception}` : `Version ${entry.version}. ${entry.status}.`, Boolean(entry.exception)])));
   body.replaceChildren(
     el("section", { class: "white" },
-      el("p", { class: "receipt-line", text: `${plainName(desk.state.bank)} approved the handover of the ${receipt.service.toLowerCase()} on ${longDate(receipt.decision.decidedAt.slice(0, 10))}.` }),
+      el("p", { class: "receipt-line", text: `${plainName(desk.state.bank)} approved the handover of “${receipt.service}” on ${longDate(receipt.decision.decidedAt.slice(0, 10))}.` }),
       el("div", { class: "actions no-print" },
         button("download", "Download the receipt", download, { needsRuntime: false }),
         button("verify", "Verify this receipt", verifyStoredReceipt, { needsRuntime: false, secondary: true }),
@@ -1239,6 +1239,15 @@ function go(hash) {
 
 // ---------- wiring ----------
 
+/** What to say for each field that the desk refuses, in the words of the form. */
+const FIELD_WORDS = {
+  bank: "Enter your company’s name, up to 120 characters.",
+  service: "Enter the service that moves, up to 120 characters.",
+  outgoingName: "Enter the leaving provider’s name, up to 120 characters.",
+  incomingName: "Enter the new provider’s name, up to 120 characters.",
+  cutoverDate: "Choose a real move date.",
+  maxTestAgeDays: "For the oldest acceptable test, enter a whole number of days from 1 to 730.",
+};
 $("#create-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -1246,7 +1255,7 @@ $("#create-form").addEventListener("submit", (event) => {
   const result = desk.create({ ...Object.fromEntries(new FormData(form)) });
   const error = $("#create-error");
   error.hidden = result.ok;
-  error.textContent = result.ok ? "" : plain(result.reason);
+  error.textContent = result.ok ? "" : FIELD_WORDS[result.field] ?? plain(result.reason);
   if (result.ok) {
     delete form.dataset.filled;
     localStorage.removeItem(VIEW_KEY);
