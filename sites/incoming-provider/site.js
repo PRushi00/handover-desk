@@ -30,7 +30,7 @@ export class AssistantMount {
       }
       return booted.engine;
     } catch (error) {
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = "The assistant could not load. The page still works.";
       console.error("Assistant startup failed", error);
       return null;
     }

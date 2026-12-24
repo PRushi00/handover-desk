@@ -3,7 +3,7 @@
 // write window asks the visitor before any change, so this file adds no dialogs.
 
 export class AssistantMount {
-  static GREETING = "I can read this provider's runbook evidence for the backup restore item, and send a corrective request when you ask. Everything here is simulated demo data.";
+  static GREETING = "I can read our recovery plan for backups and send a request to fix it when you ask. Everything here is made-up demo data.";
 
   static async start() {
     const status = document.querySelector("#assistant-status");
@@ -30,7 +30,7 @@ export class AssistantMount {
       }
       return booted.engine;
     } catch (error) {
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = "The assistant could not load. The page still works.";
       console.error("Assistant startup failed", error);
       return null;
     }

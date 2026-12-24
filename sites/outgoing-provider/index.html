@@ -3,63 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ridgeline IT Services (fictional): runbook evidence, demo</title>
-  <meta name="description" content="Ridgeline IT Services, a fictional outgoing provider in the Handover Desk demo. Publishes the backup restore runbook, signed, with a versioned history. Simulated demo data.">
-  <meta property="og:title" content="Ridgeline IT Services: runbook evidence (demo)">
-  <meta property="og:description" content="A fictional outgoing provider's signed runbook evidence. Simulated demo data.">
+  <title>Ridgeline IT Services (fictional): the leaving provider</title>
+  <meta name="description" content="Ridgeline IT Services, a fictional leaving provider in the Handover Desk demo. Publishes its recovery plan, signed, one version at a time. All data is made up.">
+  <meta property="og:title" content="Ridgeline IT Services: the leaving provider (demo)">
+  <meta property="og:description" content="A fictional provider's signed recovery plan. All data is made up.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#00539c">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script type="module" src="panel.js"></script>
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to the runbook</a>
+  <a class="skip-link" href="#main">Skip to the content</a>
   <header class="masthead">
     <div class="masthead-inner">
       <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Ridgeline IT Services</p>
-      <p class="fictional">Fictional provider · simulated demo data</p>
+      <p class="fictional">Fictional company, demo only</p>
+      <button type="button" id="ask" class="ask" aria-controls="assistant" aria-expanded="false">Ask</button>
     </div>
   </header>
 
   <main id="main">
-    <section class="intro" aria-labelledby="runbook-heading">
-      <h1 id="runbook-heading">Backup restore runbook</h1>
-      <p class="lede">Ridgeline publishes the backup restore runbook here, signed, one version at a time. Its restore steps are adapted from a real runbook GitLab publishes for its own databases.</p>
-    </section>
-
-    <section class="panel" aria-labelledby="current-heading">
-      <h2 id="current-heading">Current evidence</h2>
-      <div id="runbook" aria-live="polite"><p class="muted">Loading the runbook.</p></div>
-    </section>
-
-    <section class="panel" aria-labelledby="requests-heading">
-      <h2 id="requests-heading">Corrective requests from clients</h2>
-      <p class="muted">A request names the item and a note. Publishing is the operator's own decision: it signs and publishes the next version, and the operator confirms it first.</p>
+    <section id="task" class="hero" aria-labelledby="task-heading">
+      <h1 id="task-heading" tabindex="-1">We are the leaving provider.</h1>
+      <p class="say" id="task-say">Ridgeline runs a bank's backups today and is handing them over. We publish our recovery plan here, signed.</p>
+      <div id="task-action"></div>
       <p id="publish-status" role="status" class="message" hidden></p>
-      <div id="requests"></div>
     </section>
 
-    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask Ridgeline's assistant</h2>
-      <p>Answers come from this site's runbook evidence only.</p>
-      <p class="assistant-note">Your messages and this page's evidence text go to the model router you choose in the settings below. You confirm anything that changes this site before it happens.</p>
-      <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still read the evidence above.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
-      </div>
-    </section>
+    <div class="more-info">
+      <details id="plan">
+        <summary>Read our recovery plan</summary>
+        <p>Its restore steps are adapted from a real runbook GitLab publishes for its own databases.</p>
+        <div id="runbook"><p>Loading the plan.</p></div>
+      </details>
+      <details id="waiting" hidden>
+        <summary>Requests waiting from clients</summary>
+        <div id="requests"></div>
+      </details>
+    </div>
   </main>
 
   <footer class="site-footer">
-    <p>Ridgeline signs each runbook version with <a href=".well-known/handover-keys.json">the public key it publishes</a>.</p>
-    <p>Restore steps adapted from GitLab's public runbook <a href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md">PostgreSQL Backups: WAL-G</a>, MIT licence, Copyright GitLab, Inc. Ridgeline and its records are fictional.</p>
+    <p>Ridgeline signs each version with <a href=".well-known/handover-keys.json">the public key it publishes</a>.</p>
+    <p>Restore steps adapted from GitLab's public runbook <a href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md">PostgreSQL Backups: WAL-G</a>, MIT licence, Copyright GitLab, Inc. Ridgeline and its records are made up.</p>
   </footer>
+
+  <aside id="assistant" class="chat" aria-labelledby="assistant-heading" hidden>
+    <div class="chat-head">
+      <h2 id="assistant-heading" tabindex="-1">Ask Ridgeline's assistant</h2>
+      <button type="button" id="assistant-close" class="ask">Close</button>
+    </div>
+    <p class="chat-note">Answers come from this site's recovery plan only. Your messages and this page's text go to the AI provider you choose below. You confirm any change before it happens.</p>
+    <p id="assistant-status" role="status">Connecting the assistant. If this stays, it could not load. The page still works.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </aside>
 </body>
 </html>

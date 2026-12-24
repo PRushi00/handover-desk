@@ -1,20 +1,18 @@
-// The client desk's page. All state and rules live in lib/desk.js (the one page object the
-// buttons, the keyless driver and the assistant's actions share). This file only renders
-// desk.state and calls desk methods. Every render is driven by the "desk:change" event, which
-// fires on every save, so the checklist updates after an approval or an assistant action too.
-// The private terms stay in this browser: they are held in localStorage, checked in code,
-// and never sent.
+// The client desk's page: four views in one document (Home, The check, Receipt, How it works).
+// All case state and rules live in lib/desk.js (the one page object the buttons, the keyless
+// driver and the assistant's actions share). This file only renders desk.state and calls desk
+// methods. One document, so "Always allow", the chat and the runtime survive moving around.
+// The private terms stay in this browser: held in localStorage, checked in code, never sent.
 import { STALE_CASE, desk } from "./lib/desk.js";
 import { ITEMS, LIMITS_LINE, RECORDED_EXTRACTION_LABEL, STORAGE_KEY } from "./lib/handover-contract.js";
 import { RECORDED_INCOMING_REPLY, keyless } from "./lib/keyless.js";
 import { recordedExtraction } from "./lib/recorded-extraction.js";
 import { readiness } from "./lib/validate.js";
 import { canonRef, shownRef } from "./lib/reference.js";
+import { panel } from "./panel.js";
 
-/** Demo: the incident register is refused by the provider, so its exception carries "Refused". */
+/** Demo: the incident register is stored with the exception status "Refused" (our check refused it). */
 const EXCEPTION_STATUS_FOR = { "incident-register": "Refused" };
-/** The receipt check result shown under the "Verify this receipt" button (null until run). */
-let verification = null;
 
 const TITLES = {
   "backup-restore": "Backup restore runbook",
@@ -24,30 +22,55 @@ const TITLES = {
   "credential-rotation": "Credential rotation record (no values)",
   "incident-register": "Incident register",
 };
-const INCIDENT_NOTE = "Incident 2026/041 is a separate incident record (a review written after a log replay fix). It is not part of the runbook.";
+/** The same six items in plain words, for the check. */
+const PLAIN = {
+  "backup-restore": "Recovery plan for backups",
+  "payment-failover": "Recovery plan for payments",
+  "identity-recovery": "Recovery plan for sign-ins",
+  "access-removal": "Old accounts switched off",
+  "credential-rotation": "Passwords changed",
+  "incident-register": "List of past problems",
+};
+const STEP_NAMES = ["Collect the evidence", "Test the plan", "Find out why", "Get it fixed", "Test it again", "Sign"];
+const VIEW_TITLES = { home: "Handover Desk: test the handover before you sign it", check: "The check: Handover Desk", receipt: "The receipt: Handover Desk", how: "How it works: Handover Desk" };
 
+/** The receipt check result shown under "Verify this receipt" (null until run). */
+let verification = null;
+/** What the address bar shows: the view and, in the check, the step. */
+let at = { view: "home", step: 1 };
 /**
- * Show the runtime-independent status of a pending action, and keep the last refusal readable.
- * at: where it shows, next to what the visitor clicked: a step's li id ("step-3"), "checklist",
- * or "" (below the intro). The visible copy is moved there; the live region (#message) never moves
- * and only has its text changed, so screen readers announce it (BUG-024).
- */
-const message = { text: "", kind: "", at: "" };
-/**
- * The assistant runtime: "loading" until site.js has booted it, then "ready" or "failed". Steps
+ * The assistant runtime: "loading" until site.js has booted it, then "ready" or "failed". Buttons
  * that open a consent card or the provider's window wait for it, so a click on a slow first load
  * never falls back to a browser confirm or the runtime's generic window dialog (BUG-017).
  */
 let assistant = "loading";
+let busy = "";
+/** The last result: errors are shown on the screen, the rest is only read out. */
+const message = { text: "", kind: "", at: "" };
+/** Proof drawers the visitor opened: a re-render keeps them open. */
+const openProofs = new Set();
 
 /** site.js reports the runtime's boot: "ready" (cards and window prompt wired) or "failed". */
 export function assistantBooted(state) {
   assistant = state;
   renderAll();
 }
-const liveRegion = document.querySelector("#message");
-const messageNode = el("p", { class: "message", hidden: true });
-let busy = "";
+
+// ---------- view state: what the page needs across a reload and the desk does not keep ----------
+
+const VIEW_KEY = "handover-desk:view";
+function viewState() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(VIEW_KEY)); } catch { /* a damaged entry is dropped */ }
+  return saved?.handoverId === desk.state.handoverId ? saved : { handoverId: desk.state.handoverId, passages: [], opened: false, always: {} };
+}
+function keep(change) {
+  localStorage.setItem(VIEW_KEY, JSON.stringify({ ...viewState(), ...change }));
+}
+/** site.js reports an "Always allow": only then is version two read without a click. */
+export function rememberAlways(host) {
+  keep({ always: { ...viewState().always, [host]: true } });
+}
 
 // ---------- small DOM helpers (text is always set with textContent) ----------
 
@@ -67,8 +90,20 @@ function el(tag, props, ...children) {
   return node;
 }
 
+const $ = (selector) => document.querySelector(selector);
 const short = (hash) => (hash ? `${hash.slice(0, 12)}…` : "not read");
 const originHost = (origin) => { try { return new URL(origin).host; } catch { return origin || "unknown"; } };
+const plainName = (name) => String(name || "").replace(/\s*\(fictional\)\s*$/i, "");
+
+/** Display only: refusals from the desk carry codes and contract words; the screen uses the recording's. */
+function plain(text) {
+  return String(text ?? "")
+    .replace(/R-?07/g, "the recovery plan")
+    .replace(/outgoing provider/g, "leaving provider").replace(/incoming provider/g, "new provider")
+    .replace(/outgoing/g, "leaving provider").replace(/incoming/g, "new provider")
+    .replace(/^The visitor declined/, "You declined")
+    .replace(/[Kk]eyless/g, "recorded");
+}
 
 function badge(status) {
   const kind = String(status || "not checked").toLowerCase().replace(/\s+/g, "-");
@@ -80,13 +115,30 @@ function latestFetched(code) {
   const versions = Object.values(desk.state.fetched).filter((entry) => entry.code === code);
   return versions.length ? versions.sort((a, b) => b.version - a.version)[0] : null;
 }
+const fetchedVersion = (code, version) => desk.state.fetched[`${code}@v${version}`] ?? null;
+const drill = (version) => desk.state.drills?.[`R-07@v${version}`] ?? null;
 
-function fetchedVersion(code, version) {
-  return desk.state.fetched[`${code}@v${version}`] ?? null;
+/** The reference of the correction request, when the desk holds one. */
+function savedReference() {
+  return desk.state.providerResponses.filter((entry) => entry.reference).pop()?.reference ?? "";
 }
 
-function drill(version) {
-  return desk.state.drills?.[`R-07@v${version}`] ?? null;
+/** Which of the six steps are finished, from saved state only, so a reload never undoes one. */
+function doneSteps() {
+  const d1 = drill(1);
+  const v2 = fetchedVersion("R-07", 2);
+  return [
+    ITEMS.every((item) => latestFetched(item.code)),
+    Boolean(d1),
+    Boolean(d1?.incomingRequestCheckedAt) && Boolean(viewState().passages.length || desk.correctionRequest("backup-restore", 1) || v2),
+    Boolean(v2),
+    drill(2)?.result === "pass",
+    Boolean(desk.state.receipt),
+  ];
+}
+function firstOpen() {
+  const index = doneSteps().indexOf(false);
+  return index < 0 ? 6 : index + 1;
 }
 
 /** The "Signed by" text for one item: who signed the evidence and who tested it. */
@@ -98,8 +150,8 @@ function signedBy(item, served) {
     parts.push("Provider: not signed");
   }
   if (item.code === "R-07") {
-    const run = drill(served?.version ?? 0);
-    if (run) parts.push(`Drill: ${keyName(run.signature?.keyId) || "signed"}, checked against the pinned key`);
+    const result = drill(served?.version ?? 0);
+    if (result) parts.push(`Drill: ${keyName(result.signature?.keyId) || "signed"}, checked against the pinned key`);
   }
   return parts.length ? parts.join("; ") : "Not read yet";
 }
@@ -107,41 +159,44 @@ function signedBy(item, served) {
 /** Who ran the test and how it is labelled. The real drill and the stored runs are kept apart. */
 function testBasis(item, served) {
   if (item.kind === "record") {
-    return item.id === "access-removal" ? "Client's own access log (checked in code)" : "No second source (provider text only)";
+    return item.id === "access-removal" ? "The bank's own access log (checked in code)" : "No second source (provider text only)";
   }
   if (item.code === "R-07") {
     return served && drill(served.version)
-      ? "Real controlled drill on a disposable test database, run by the incoming provider"
-      : "Not run yet: the incoming drill has not run on this version";
+      ? "Real controlled drill on a disposable test database, run by the new provider"
+      : "Not run yet: the new provider's drill has not run on this version";
   }
-  return "Stored demo run from the incoming provider (simulated, not a live drill)";
+  return "Stored demo run from the new provider (simulated, not a live drill)";
 }
 
-function setMessage(text, kind = "", at = "") {
+// ---------- messages ----------
+
+const liveRegion = $("#message");
+const messageNode = el("p", { class: "message", hidden: true });
+
+function setMessage(text, kind = "", where = "") {
   message.text = text;
   message.kind = kind;
-  message.at = at;
+  message.at = where;
   renderMessage();
 }
 
 function renderMessage() {
-  const node = messageNode;
   const text = busy ? `Working: ${busy}` : message.text;
-  node.hidden = !text;
-  node.textContent = text;
+  messageNode.textContent = text;
   // renderAll runs on every save: an unchanged text is not set again, so it is not announced again.
   if (liveRegion.textContent !== text) liveRegion.textContent = text;
-  node.className = `message ${busy ? "busy" : message.kind}`.trim();
-  // Steps re-render on every save, so the node is placed again after each render.
-  const step = message.at.startsWith("step-") ? document.querySelector(`#${message.at} .step-body`) : null;
-  if (step) step.append(node);
-  else if (message.at === "checklist") document.querySelector("#readiness").after(node);
-  else document.querySelector(".intro").after(node);
+  messageNode.className = `message ${busy ? "busy" : message.kind}`.trim();
+  const here = at.view === "check" ? `step-${at.step}` : at.view;
+  messageNode.hidden = !text || (!busy && message.at !== here) || (!busy && message.kind === "ok");
+  const home = at.view === "check" ? $(`#step-${at.step} .go`) : at.view === "receipt" ? $("#receipt-body") : null;
+  if (home) home.before(messageNode);
+  else $(`#v-${at.view}`)?.prepend(messageNode);
 }
 
 // ---------- dialogs: the bank confirms every irreversible step ----------
 
-const dialog = document.querySelector("#confirm-dialog");
+const dialog = $("#confirm-dialog");
 
 /**
  * Ask the visitor to confirm. Shows the exact arguments first (C38).
@@ -149,17 +204,17 @@ const dialog = document.querySelector("#confirm-dialog");
  * :return: {ok, reason} where ok is true on confirm.
  */
 function confirmDialog({ title, body, args = "", confirmLabel, reason = false }) {
-  document.querySelector("#dialog-title").textContent = title;
-  document.querySelector("#dialog-body").textContent = body;
-  document.querySelector("#dialog-args").textContent = args;
-  document.querySelector("#dialog-args").hidden = !args;
-  const reasonLabel = document.querySelector("#dialog-reason-label");
-  const reasonInput = document.querySelector("#dialog-reason");
+  $("#dialog-title").textContent = title;
+  $("#dialog-body").textContent = body;
+  $("#dialog-args").textContent = args;
+  $("#dialog-args").hidden = !args;
+  const reasonLabel = $("#dialog-reason-label");
+  const reasonInput = $("#dialog-reason");
   reasonLabel.hidden = !reason;
   reasonInput.value = "";
   dialog.dataset.reason = reason ? "1" : "";
   showReasonError(false);
-  document.querySelector("#dialog-confirm").textContent = confirmLabel;
+  $("#dialog-confirm").textContent = confirmLabel;
   // Escape closes without a new returnValue; an earlier "confirm" must never carry over.
   dialog.returnValue = "";
   dialog.showModal();
@@ -171,13 +226,13 @@ function confirmDialog({ title, body, args = "", confirmLabel, reason = false })
 }
 
 function showReasonError(show) {
-  document.querySelector("#dialog-reason-error").hidden = !show;
-  document.querySelector("#dialog-reason").setAttribute("aria-invalid", String(show));
+  $("#dialog-reason-error").hidden = !show;
+  $("#dialog-reason").setAttribute("aria-invalid", String(show));
 }
 
 // A reason is required: an empty or blank one keeps the dialog open with the error under the field.
-document.querySelector("#dialog-confirm").addEventListener("click", (event) => {
-  const input = document.querySelector("#dialog-reason");
+$("#dialog-confirm").addEventListener("click", (event) => {
+  const input = $("#dialog-reason");
   if (dialog.dataset.reason !== "1" || input.value.trim()) return;
   event.preventDefault();
   showReasonError(true);
@@ -186,142 +241,133 @@ document.querySelector("#dialog-confirm").addEventListener("click", (event) => {
 
 // ---------- actions (each calls one desk method, then the page re-renders) ----------
 
-// ---------- runtime cards: a page step can open a consent card or a provider-window prompt in the
-// assistant panel far below the step. Bring the card into view, then bring the visitor back. ----------
-
-/** The step (li id) the running page action started from, and whether a card took the visitor away. */
-const origin = { step: "", away: false };
-
-function bringCardIntoView(card) {
-  const title = card.querySelector(".ns-consent-title");
-  card.setAttribute("role", "group");
-  if (title) {
-    card.setAttribute("aria-label", title.textContent);
-    // tabIndex -1: the title takes focus, and a stray Enter cannot answer the card.
-    title.tabIndex = -1;
-  }
-  card.scrollIntoView({ block: "center" });
-  title?.focus({ preventScroll: true });
-  origin.away = true;
+/** The heading of the screen the visitor is on: where focus goes when its control is gone. */
+function heading() {
+  return $(at.view === "check" ? `#step-${at.step} h2` : `#v-${at.view} h1`);
 }
+panel.returnFocus = () => heading()?.focus({ preventScroll: true });
 
-function returnToStep() {
-  if (!origin.away) return;
-  origin.away = false;
-  const heading = document.querySelector(`#${origin.step} h3`);
-  heading?.closest("li").scrollIntoView({ block: "center" });
-  heading?.focus({ preventScroll: true });
-}
-
-async function run(label, work, step = "") {
+/** Run one desk call. quiet: keep a "not yet" answer to ourselves. */
+async function run(label, work, { quiet = false } = {}) {
+  const where = at.view === "check" ? `step-${at.step}` : at.view;
   busy = label;
   // A stale save flagged during an assistant action belongs to that action, not to this step.
   desk.staleWrite = false;
-  message.at = step;
-  origin.step = step;
-  origin.away = false;
+  message.at = where;
   renderAll();
   try {
     const result = await work();
     if (desk.staleWrite) {
       // Another tab saved the case while this step ran: its write was refused and the latest case loaded.
       desk.staleWrite = false;
-      setMessage(STALE_CASE, "error", step);
+      setMessage(STALE_CASE, "error", where);
       return null;
     }
     if (result && result.ok === false) {
-      // Refusals are written for the assistant too ("The visitor declined..."); here the visitor reads them.
-      setMessage(result.reason.replace(/^The visitor declined/, "You declined"), "error", step);
+      setMessage(plain(result.reason), "error", where);
     } else if (result && result.result) {
       // A drill that fails is a finished drill: say what it found, not that it "succeeded".
-      setMessage(`${label}: the drill ${result.result === "pass" ? "passed" : "failed"}.`, result.result === "pass" ? "ok" : "error", step);
+      setMessage(`${label}: the drill ${result.result === "pass" ? "passed" : "failed"}.`, "ok", where);
     } else {
-      setMessage(`${label}: done.`, "ok", step);
+      setMessage(`${label}: done.`, "ok", where);
     }
     return result;
   } catch (error) {
-    setMessage(`${label} failed: ${error.message}`, "error", step);
+    if (!quiet) setMessage(`${label} failed: ${plain(error.message)}`, "error", where);
     return null;
   } finally {
     busy = "";
     renderAll();
-    returnToStep();
     // A dialog that closed onto a re-rendered opener leaves focus on <body>: bring it back here (BUG-023).
-    if (step && (!document.activeElement || document.activeElement === document.body)) document.querySelector(step === "checklist" ? "#readiness" : `#${step} h3`)?.focus();
+    if (!document.activeElement || document.activeElement === document.body) heading()?.focus({ preventScroll: true });
   }
 }
 
-function readEvidence() {
-  return run("Reading the outgoing provider's evidence", () => desk.fetchEvidence({}), "step-1");
-}
+const readEvidence = () => run("Collecting the evidence", () => desk.fetchEvidence({}));
+const runDrill = (version) => run("Running the drill", () => desk.runDrill({ code: "R-07", version }));
+/** Step 3: the recorded reply of the new provider's agent, cross-checked in code against the signed request. */
+const explainFailure = () => run("Asking why", () => keyless.explainDrill(1));
+/** Step 4: the correction request, sent through the leaving provider's own window. */
+const requestCorrection = () => run("Sending your request", () => keyless.requestCorrection(1));
 
-function runDrill(version) {
-  return run(`Incoming drill on R07 version ${version}`, () => desk.runDrill({ code: "R-07", version }), version === 1 ? "step-2" : "step-6");
-}
-
-/** Route the need of a checked drill failure to the outgoing provider, read the cited passage. */
-async function findPassage() {
-  const drillV1 = drill(1);
-  const request = drillV1?.evidenceRequest;
-  if (keyless.active) {
-    return run("Asking the outgoing provider for the passage (keyless)", async () => {
-      const found = await keyless.searchOutgoing(1);
-      if (!Array.isArray(found?.results)) return found;
-      passages = found.results;
-      return { ok: true };
-    }, "step-4");
-  }
-  return run("Asking the outgoing provider for the passage", async () => {
-    const consent = await desk.ask(desk.state.outgoing.origin, desk.state.outgoing.name, `Search this provider's evidence for: ${request.need}. Sends that text only, no client data.`);
-    if (!consent) return { ok: false, reason: "The visitor declined contact with the outgoing provider. Nothing was searched." };
-    const url = new URL("/api/evidence/search", desk.state.outgoing.origin);
-    url.searchParams.set("q", request.need);
-    url.searchParams.set("limit", "3");
-    const { status, body } = await desk.getJson(url);
-    if (status !== 200 || !Array.isArray(body?.results)) return { ok: false, reason: `The outgoing provider answered ${status}.` };
-    passages = body.results;
+/** Route the need of a checked drill failure to the leaving provider, keep the cited passage. */
+function findPassage() {
+  const request = drill(1)?.evidenceRequest;
+  return run("Finding the passage", async () => {
+    let found;
+    if (keyless.active) {
+      found = await keyless.searchOutgoing(1);
+    } else {
+      const origin = desk.state.outgoing.origin;
+      if (!(await desk.ask(origin, desk.state.outgoing.name, `Search this provider's evidence for: ${request.need}. Sends that text only, no client data.`))) {
+        return { ok: false, reason: "You declined contact with the leaving provider. Nothing was searched." };
+      }
+      const url = new URL("/api/evidence/search", origin);
+      url.searchParams.set("q", request.need);
+      url.searchParams.set("limit", "3");
+      const { status, body } = await desk.getJson(url);
+      found = status === 200 ? body : { ok: false, reason: `The leaving provider answered ${status}.` };
+    }
+    if (!Array.isArray(found?.results)) return found;
+    if (!found.results.length) return { ok: false, reason: "The leaving provider's evidence had no matching passage." };
+    keep({ passages: found.results });
     return { ok: true };
-  }, "step-4");
+  });
 }
 
-/** Search results of the last step-4 call, kept in memory for the page. */
-let passages = [];
+/** With an AI key saved: put the question in the chat and send it. The visitor sees the whole turn. */
+function askAssistant(text) {
+  panel.open();
+  const input = $("#ns-input");
+  if (!input) return setMessage("The assistant could not load. Use the recorded reply.", "error", `step-${at.step}`);
+  input.value = text;
+  $("#ns-send").click();
+}
 
-async function checkReadings() {
+async function readPublished({ quiet = false } = {}) {
+  const reference = canonRef($("#reference")?.value ?? shownRef(savedReference()));
+  if (!reference) {
+    setMessage("Enter the request reference, for example REQA1B2C3, from the leaving provider.", "error", `step-${at.step}`);
+    return;
+  }
+  const result = await run("Reading version two", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })), { quiet });
+  // The provider answers with its current version when the reference is not published yet.
+  if (result?.items && !result.items.some((entry) => entry.version === 2) && !quiet) {
+    setMessage(`${shownRef(reference)} has no version two yet. Publish it on the leaving provider's page first.`, "error", `step-${at.step}`);
+  }
+}
+
+/** Back from the leaving provider's tab: read version two, only for a visitor who chose "Always allow". */
+function autoRead() {
+  if (document.visibilityState !== "visible" || busy || assistant === "loading" || at.view !== "check" || at.step !== 4) return;
+  const view = viewState();
+  if (!view.opened || !view.always[originHost(desk.state.outgoing.origin)] || !savedReference() || fetchedVersion("R-07", 2)) return;
+  readPublished({ quiet: true });
+}
+
+function checkReadings() {
   const extractions = ITEMS.map((item) => {
     const served = latestFetched(item.code);
     return served ? recordedExtraction(item.code, served.version) : null;
   }).filter(Boolean);
-  if (keyless.active) return run("Checking the readings (keyless)", () => keyless.checkAll(), "step-7");
-  return run("Checking the readings (recorded, no key used)", () => desk.checkEvidence({ extractions }, "recorded"), "step-7");
-}
-
-/** Keyless step 3: the recorded incoming reply, cross-checked in code against the signed request. */
-function explainFailure() {
-  return run("Explaining the failure (keyless, recorded)", () => keyless.explainDrill(1), "step-3");
-}
-
-/** Keyless step 4: the correction request, sent through the outgoing provider's own window. */
-function requestCorrection() {
-  return run("Sending the correction request (keyless)", () => keyless.requestCorrection(1), "step-4");
+  return run("Checking the six items", () => (keyless.active ? keyless.checkAll() : desk.checkEvidence({ extractions }, "recorded")));
 }
 
 function runExceptionDialog(id) {
   const item = ITEMS.find((entry) => entry.id === id);
   const status = EXCEPTION_STATUS_FOR[id] ?? "Unverified";
   return confirmDialog({
-    title: `Accept ${dc(item.code)} as a named exception?`,
+    title: `Accept "${PLAIN[id]}" (${dc(item.code)}) as a named exception?`,
     body: status === "Refused"
-      ? `The outgoing provider refused to supply this non-critical item, so it stays at Claim. Accepting it records a named exception on the receipt, with your reason and the status "Refused" (the provider's refusal). This cannot be undone once the handover is approved.`
-      : `This non-critical item stays at Claim. Accepting it records a named exception on the receipt, with your reason and the status "${status}". This cannot be undone once the handover is approved.`,
+      ? `Our check refused it: no named owner. It goes on the receipt as a named exception, with your reason and the status "Refused". This cannot be undone once the handover is approved.`
+      : `This item is not critical and is only a claim. It goes on the receipt as a named exception, with your reason and the status "${status}". This cannot be undone once the handover is approved.`,
     confirmLabel: "Accept exception",
     reason: true,
   }).then(async ({ ok, reason }) => {
-    if (!ok) return null;
-    const result = await run(`Exception for ${item.code}`, () => desk.addException({ id, reason, status }), "checklist");
-    // When the exception opens approval, the next action is Approve, far above the checklist: focus it (BUG-031).
-    if (desk.summary().readiness.ready) document.querySelector('[data-key="approve"]:not(:disabled)')?.focus();
-    return result;
+    if (!ok) return;
+    await run("Recording the exception", () => desk.addException({ id, reason, status }));
+    // When the exception opens approval, that is the next action: focus it (BUG-031).
+    $('[data-key="approve"]:not(:disabled)')?.focus();
   });
 }
 
@@ -329,13 +375,14 @@ function approve() {
   const args = desk.approvalArgs();
   const lines = args.acceptedVersions.map((entry) => `${entry.code} v${entry.version}  ${entry.hash}`).join("\n");
   return confirmDialog({
-    title: "Approve the versioned handover?",
+    title: "Approve the handover?",
     body: "The bank accepts exactly these versions and hashes. Responsibility for the service moves on approval. This cannot be undone.",
     args: lines,
     confirmLabel: "Approve handover",
-  }).then(({ ok }) => {
-    if (!ok) return null;
-    return run("Approving the handover", () => (keyless.active ? keyless.approve() : desk.approve(args)), "step-7");
+  }).then(async ({ ok }) => {
+    if (!ok) return;
+    const result = await run("Approving the handover", () => (keyless.active ? keyless.approve() : desk.approve(args)));
+    if (result?.ok) go("#receipt");
   });
 }
 
@@ -360,7 +407,7 @@ const ASSISTANT_REVIEWS = {
     const review = desk.reviewApproval(args);
     if (!review.ok) return { refusal: review.reason };
     return {
-      title: "Approve the versioned handover?",
+      title: "Approve the handover?",
       body: "The assistant asks to approve. The bank accepts exactly these versions and hashes. Responsibility for the service moves on approval. This cannot be undone.",
       lines: review.acceptedVersions.map((entry) => `${entry.code} v${entry.version}  ${entry.hash}`),
       confirmLabel: "Approve handover",
@@ -388,24 +435,34 @@ async function verifyStoredReceipt() {
   renderAll();
 }
 
-/** Turn keyless mode on or off from the switch or a step's "No key?" button. */
-function setKeyless(on, at = "") {
+/** Recorded replies on or off. */
+function setKeyless(on) {
   if (on) keyless.on();
   else keyless.off();
-  setMessage(on ? keyless.label : "Keyless mode is off: the AI assistant runs the steps when a key is set.", "ok", at);
-  // The banner and the keyless step buttons depend on the mode: re-render at once.
+  setMessage(on ? keyless.label : "Recorded replies are off: the live assistant answers with your key.", "ok", at.view === "check" ? `step-${at.step}` : at.view);
   renderAll();
 }
 
-// ---------- rendering ----------
+function startOver() {
+  if (!globalThis.confirm("Start over? This clears the case in this browser, including the private terms and any approval.")) return;
+  localStorage.removeItem(VIEW_KEY);
+  desk.reset();
+  delete $("#create-form").dataset.filled;
+  verification = null;
+  openProofs.clear();
+  setMessage("The demo case is loaded again. Nothing was sent to a provider.", "ok");
+  go("#check/1");
+}
+
+// ---------- rendering helpers ----------
 
 /** Display only: "HD-20261217-54E0" reads as "Case 54E0 · opened 17 December 2026"; the stored id is unchanged. */
 function caseLabel(id) {
   const m = /^HD-(\d{4})(\d{2})(\d{2})-([0-9A-Z]+)$/.exec(id || "");
-  return m ? `Case ${m[4]} · opened ${longDate(`${m[1]}-${m[2]}-${m[3]}`)}` : (id || "Handover case");
+  return m ? `Case ${m[4]}, opened ${longDate(`${m[1]}-${m[2]}-${m[3]}`)}` : (id || "Handover case");
 }
 
-/** Display only: "R-07" reads "R07", "REC-03" reads "REC03". Stored codes, the receipt JSON and signed data are unchanged. */
+/** Display only: "R-07" reads "R07". Stored codes, the receipt JSON and signed data are unchanged. */
 function dc(code) { return String(code ?? "").replace(/-/g, ""); }
 
 /** Display only: drill operations and failure reasons in plain words. */
@@ -428,10 +485,378 @@ function longDate(iso) {
   return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
 }
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const cutoverPart = (name) => document.querySelector(`#create-form [data-date=${name}]`);
+/** The thread of the whole product: records 101, 102 and 103. */
+function records(back, extra = "") {
+  const all = back === 3;
+  return el("ul", { class: `records ${extra}`, "aria-label": all ? "All three records came back" : "Two of three records came back, 103 is missing" },
+    ...[101, 102, 103].map((id, index) => el("li", { class: index < back ? "rec" : "rec gone" },
+      el("b", { text: String(id) }), el("span", { text: index < back ? "Came back" : "Missing" }))));
+}
 
-/** The cutover date is three selects (day, month as words, year). Years run from this year for three more. */
+const leaving = () => el("strong", { class: "co leaving", text: `the leaving provider, ${plainName(desk.state.outgoing.name).split(" ")[0]}` });
+const newOne = () => el("strong", { class: "co new", text: `the new provider, ${plainName(desk.state.incoming.name).split(" ")[0]}` });
+
+function button(key, label, onclick, { disabled = false, needsRuntime = true, secondary = false } = {}) {
+  return el("button", { type: "button", class: secondary ? "link" : "btn", "data-key": key, disabled: disabled || busy !== "" || (needsRuntime && assistant === "loading"), onclick, text: label });
+}
+const next = (step, label) => el("a", { class: "btn", "data-key": "next", href: `#check/${step}`, text: label });
+const h2 = (step, ...children) => el("h2", { tabindex: "-1", "data-key": `heading-${step}` }, ...children);
+const say = (...children) => el("p", { class: "say" }, ...children);
+const em = (text) => el("em", { text });
+
+function proof(id, ...children) {
+  const node = el("details", { class: "proof" }, el("summary", { "data-key": `proof-${id}`, text: "Show the proof" }), el("div", { class: "proof-body" }, ...children));
+  node.open = openProofs.has(id);
+  node.addEventListener("toggle", () => openProofs[node.open ? "add" : "delete"](id));
+  return node;
+}
+
+// ---------- the six steps: each returns its screen {body, main, extra} ----------
+
+/** Step 5's moment: the missing block fills once, when the passing result first shows. */
+let sawAllBack = drill(2)?.result === "pass";
+
+const SCREENS = [
+  function collect() {
+    const done = doneSteps()[0];
+    const served = ITEMS.map((item) => latestFetched(item.code)).filter(Boolean);
+    return {
+      body: done
+        ? [h2(1, "Six documents arrived, signed."), say("They came from ", leaving(), ". Your bank's private terms stayed in this browser.")]
+        : [h2(1, "Collect the evidence."), say("Ask ", leaving(), ", for its documents. You say yes first. Your private terms stay in this browser.")],
+      main: done ? next(2, "Test the plan") : button("read", "Ask for the documents", readEvidence),
+      extra: done && proof(1, el("ul", null, ...served.map((entry) => el("li", null, `${dc(entry.code)} version ${entry.version} `, el("code", { text: short(entry.hash) }), entry.signedManifest ? " signed" : "")))),
+    };
+  },
+
+  function test() {
+    const d1 = drill(1);
+    if (!d1) {
+      return {
+        body: [h2(2, "Does the plan really work?"), say("Let ", newOne(), ", run it on a test database with three records. A controlled drill: nothing real is touched.")],
+        main: button("drill-1", "Test the plan", () => runDrill(1), { disabled: !fetchedVersion("R-07", 1) }),
+      };
+    }
+    const failed = d1.result === "fail";
+    return {
+      body: [
+        failed ? h2(2, "The plan failed. ", em("One record is missing.")) : h2(2, "The plan passed."),
+        say(failed ? "Two of three records came back. Sign now, and a restore would lose this record." : "All three records came back."),
+        records(failed ? 2 : 3),
+      ],
+      main: next(3, "Find out why"),
+      extra: proof(2,
+        d1.failure ? el("p", { text: `Drill failed at step ${d1.failure.step}, the ${opWords(d1.failure.op)}: ${reasonWords(d1.failure.reason)}. ${d1.failure.detail}` }) : null,
+        el("p", null, "Recovery plan version ", String(d1.runbookVersion), " ", el("code", { text: short(d1.versionHash) })),
+        el("p", { text: `Signed with the ${keyName(d1.signature?.keyId)}. Checked against the key this desk pinned.` })),
+    };
+  },
+
+  function why() {
+    const d1 = drill(1);
+    const passages = viewState().passages;
+    const need = d1?.evidenceRequest?.need;
+    if (!d1?.incomingRequestCheckedAt) {
+      return {
+        body: [h2(3, "Why did it fail?"), say("Ask the agent of ", newOne(), ".")],
+        main: keyless.active
+          ? button("explain", "Ask why", explainFailure, { needsRuntime: false, disabled: !d1 })
+          : button("ask-live", "Ask the live assistant", () => askAssistant("Ask the new provider why the recovery drill on R-07 version 1 failed, check its evidence request against the signed one, and tell me what it needs."), { disabled: !d1 }),
+        extra: !keyless.active && button("explain", "Use the recorded reply", explainFailure, { needsRuntime: false, secondary: true }),
+      };
+    }
+    const reply = d1.incomingRequestMode === "recorded"
+      ? el("figure", { class: "bubble new recorded-output" },
+          el("figcaption", { text: "Recorded reply from the new provider's assistant (no key, no model call)" }),
+          el("blockquote", { text: `I need: ${RECORDED_INCOMING_REPLY.need}.` }))
+      : el("figure", { class: "bubble new" },
+          el("figcaption", { text: "From the new provider's assistant" }),
+          el("blockquote", { text: `I need: ${need}.` }));
+    if (!passages.length) {
+      return {
+        body: [h2(3, "The plan skips a step."), reply, say("Without it, record 103 does not come back. Our code matched this to the signed drill result.")],
+        main: button("passage", "Find that step", findPassage),
+        extra: proof(3, el("p", { text: d1.failure?.detail ?? "" }), el("p", { text: `Signed evidence request: ${need}` })),
+      };
+    }
+    const [first, ...rest] = passages;
+    const figure = (result) => el("figure", { class: "passage" },
+      el("blockquote", null, el("mark", { text: result.passage.text })));
+    return {
+      body: [h2(3, "Found the missing step."), say("It was in the own evidence of ", leaving(), "."), el("div", { class: "passages" }, figure(first))],
+      main: next(4, "Get it fixed"),
+      extra: proof(3,
+        ...passages.map((result) => el("p", { text: `${result.docId}${result.version ? ` version ${result.version}` : ""}, characters ${result.passage.start} to ${result.passage.end}, document hash ${short(result.docHash)}` })),
+        ...rest.map(figure),
+        el("p", { text: "Incident 2026/041 is a separate incident record (a review written after a log replay fix). It is not part of the runbook." })),
+    };
+  },
+
+  function fix() {
+    const v1 = fetchedVersion("R-07", 1);
+    const v2 = fetchedVersion("R-07", 2);
+    if (v2) {
+      return {
+        body: [h2(4, "Version two is here."), say("The plan of ", leaving(), ", now includes the missing step."), v1 && addedLines(v1.document, v2.document)],
+        main: next(5, "Test it again"),
+        extra: v1 && proof(4, el("p", null, "Version 1 ", el("code", { text: short(v1.hash) }), ", version 2 ", el("code", { text: short(v2.hash) })), removedLines(v1.document, v2.document)),
+      };
+    }
+    const sent = desk.correctionRequest("backup-restore", 1);
+    const manual = !sent && viewState().manual;
+    if (!sent && !manual) {
+      const need = drill(1)?.evidenceRequest?.need;
+      return {
+        body: [h2(4, "Ask for the fix."), say("Ask ", leaving(), ", to add the step. Its own window opens, and nothing is sent until you confirm there.")],
+        main: keyless.active
+          ? button("correction", "Ask for the fix", requestCorrection)
+          : button("ask-live", "Ask the live assistant", () => askAssistant(`Send the leaving provider a correction request for the backup restore runbook: ${need}`)),
+        extra: !keyless.active && el("span", { class: "extras" },
+          button("correction", "Send the recorded request", requestCorrection, { secondary: true }),
+          button("have-reference", "I have a reference", () => { keep({ manual: true }); renderAll(); }, { secondary: true, needsRuntime: false })),
+      };
+    }
+    const reference = sent?.reference ?? "";
+    const link = new URL(desk.state.outgoing.origin);
+    if (reference) link.searchParams.set("request", reference);
+    const opened = viewState().opened;
+    const open = el("a", { class: opened ? "link touch-link" : "btn touch-link", "data-key": "provider-link", href: link.href, target: "_blank", rel: "noopener", text: "Open the leaving provider's page", onclick: () => { keep({ opened: true }); setTimeout(renderAll, 0); } });
+    const read = button("published", "Read version two", () => readPublished(), { secondary: !opened });
+    return {
+      body: [
+        h2(4, "Now you play the leaving provider."),
+        say("Publish version two on the page of ", leaving(), ". Then come back to this tab."),
+        reference
+          ? el("p", { class: "ref" }, "Your request: ", el("b", { text: shownRef(reference) }))
+          : el("label", { class: "ref" }, "Request reference", el("input", { id: "reference", "data-key": "reference", autocomplete: "off", maxlength: 10, placeholder: "REQA1B2C3" })),
+      ],
+      main: opened ? read : open,
+      extra: opened ? open : read,
+    };
+  },
+
+  function again() {
+    const d2 = drill(2);
+    const back = d2?.result === "pass" && !busy;
+    let arrive = "";
+    if (back && !sawAllBack) {
+      sawAllBack = true;
+      arrive = "arrive";
+    }
+    if (!back) {
+      const failed = d2 && d2.result !== "pass";
+      return {
+        body: [failed ? h2(5, "It failed again.") : h2(5, "Same test. New plan."), say(newOne(), " runs the same drill on version two."), records(2)],
+        main: button("drill-2", "Run the same drill", () => runDrill(2), { disabled: !fetchedVersion("R-07", 2) }),
+      };
+    }
+    return {
+      body: [h2(5, "All three came back."), say("Same drill. Signed, and tied to version two."), records(3, arrive)],
+      main: next(6, "Go to signing"),
+      extra: proof(5,
+        el("p", null, "Version 2 ", el("code", { text: short(d2.versionHash) })),
+        el("p", { text: `Signed with the ${keyName(d2.signature?.keyId)}. Checked against the key this desk pinned.` })),
+    };
+  },
+
+  function sign() {
+    if (desk.state.receipt) {
+      return {
+        body: [h2(6, "Signed."), say("The receipt names every version.")],
+        main: el("a", { class: "btn", "data-key": "next", href: "#receipt", text: "See the receipt" }),
+      };
+    }
+    const results = desk.state.results;
+    if (!Object.keys(results).length) {
+      return {
+        body: [h2(6, "Before the bank signs."), say("Code checks six items against the evidence, word for word.")],
+        main: button("check", "Check the six items", checkReadings),
+      };
+    }
+    const ready = desk.summary().readiness.ready;
+    const list = el("ul", { class: "items" }, ...ITEMS.map((item) => {
+      const result = results[item.id];
+      const excepted = desk.state.exceptions.some((entry) => entry.id === item.id);
+      const word = excepted ? "Named exception" : result?.passes ? "Passes" : item.id === "incident-register" ? "Refused" : "Blocked";
+      return el("li", { class: result?.passes && !excepted ? "pass" : "stop" }, el("span", { text: PLAIN[item.id] }), el("b", { text: word }));
+    }));
+    const more = proof(6, el("p", null, el("a", { href: "#how", text: "All six items in full, with versions, keys and quotes" })));
+    if (ready) {
+      return {
+        body: [h2(6, "Ready to sign."), say("This cannot be undone. The receipt names every version."), list],
+        main: button("approve", "Approve the handover", approve, { needsRuntime: false }),
+        extra: more,
+      };
+    }
+    const blocking = readiness(results).blocking;
+    const canExcept = ITEMS.find((item) => results[item.id]?.needsException && !item.critical);
+    return {
+      body: [
+        h2(6, "Five pass. ", em(canExcept ? "One is refused." : "Something is blocked.")),
+        list,
+        canExcept
+          ? say("Our check refused the list of past problems: no named owner. To sign anyway, record a named exception.")
+          : say(`Still blocking: ${blocking.map((entry) => `${PLAIN[ITEMS.find((item) => item.code === entry.code)?.id] ?? entry.code} (${plain(entry.reason)})`).join("; ")}.`),
+      ],
+      main: canExcept
+        ? button(`exception-${canExcept.id}`, "Record a named exception", () => runExceptionDialog(canExcept.id), { needsRuntime: false })
+        : button("check", "Check again", checkReadings),
+      extra: more,
+    };
+  },
+];
+
+/** The plan's steps that differ between two signed versions (step numbers ignored). */
+function changedSteps(oldDoc, newDoc) {
+  const steps = (doc) => String(doc).split("Steps:")[1]?.trim().split(/\s(?=\d{1,2}\. )/) ?? [];
+  const bare = (line) => line.replace(/^\d{1,2}\.\s*/, "");
+  const before = new Set(steps(oldDoc).map(bare));
+  const after = new Set(steps(newDoc).map(bare));
+  return { added: steps(newDoc).filter((line) => !before.has(bare(line))), removed: steps(oldDoc).filter((line) => !after.has(bare(line))) };
+}
+function addedLines(oldDoc, newDoc) {
+  return el("div", { class: "changed" }, el("p", { text: "Added to the plan:" }), el("ul", null, ...changedSteps(oldDoc, newDoc).added.map((line) => el("li", null, el("ins", { text: line })))));
+}
+function removedLines(oldDoc, newDoc) {
+  const { removed } = changedSteps(oldDoc, newDoc);
+  return removed.length ? el("div", null, el("p", { text: "Replaced from version 1:" }), el("ul", null, ...removed.map((line) => el("li", null, el("del", { text: line }))))) : null;
+}
+
+function renderRail(done) {
+  const open = firstOpen();
+  $("#rail-now").textContent = `Step ${at.step} of 6: ${STEP_NAMES[at.step - 1]}`;
+  $("#rail-list").replaceChildren(...STEP_NAMES.map((name, index) => {
+    const step = index + 1;
+    const now = step === at.step;
+    const label = [el("i", { "aria-hidden": "true", text: String(step) }), el("span", { text: name }), done[index] ? el("span", { class: "sr-only", text: " (done)" }) : null];
+    return el("li", { class: `${done[index] ? "done" : ""} ${now ? "now" : ""}`.trim() },
+      done[index] || step <= open
+        ? el("a", { href: `#check/${step}`, "data-key": `rail-${step}`, "aria-current": now ? "step" : null }, ...label)
+        : el("span", { class: "locked" }, ...label));
+  }));
+}
+
+function renderSteps() {
+  const done = doneSteps();
+  renderRail(done);
+  // Only the step on screen is built: one screen at a time, one main button.
+  const screen = SCREENS[at.step - 1]();
+  $("#step-list").replaceChildren(el("section", { id: `step-${at.step}`, class: `step ${done[at.step - 1] ? "done" : "current"}` },
+    ...screen.body.filter(Boolean),
+    el("div", { class: "go" },
+      screen.main,
+      screen.extra || null,
+      el("a", { class: "back", "data-key": "back", href: at.step === 1 ? "#home" : `#check/${at.step - 1}`, text: "Back" }))));
+}
+
+// ---------- receipt ----------
+
+function renderReceipt() {
+  const body = $("#receipt-body");
+  const { receipt } = desk.state;
+  if (!receipt) {
+    body.replaceChildren(
+      say("Nothing is signed yet. A receipt appears here after the bank approves."),
+      el("p", null, el("a", { class: "btn", href: "#check", text: "Go to the check" })));
+    return;
+  }
+  const json = desk.receiptJson();
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const link = el("a", { href: url, download: `${receipt.handoverId}-receipt.json` });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  body.replaceChildren(
+    el("p", { class: "receipt-line", text: `${plainName(desk.state.bank)} approved the handover of the ${receipt.service.toLowerCase()} on ${longDate(receipt.decision.decidedAt.slice(0, 10))}.` }),
+    records(3, "small"),
+    el("div", { class: "actions no-print" },
+      button("download", "Download the receipt", download, { needsRuntime: false }),
+      button("verify", "Verify this receipt", verifyStoredReceipt, { needsRuntime: false, secondary: true }),
+      button("print", "Print or save as PDF", () => window.print(), { needsRuntime: false, secondary: true })),
+    // replaceChildren() prints null as text, so the check result is spread in only when it exists.
+    ...(verification ? [renderVerification(verification)] : []),
+    el("p", { class: "no-print" }, "Check it yourself offline: run ", el("code", { text: "node tools/verify-receipt.mjs receipt.json" }), " from ", el("a", { href: "https://github.com/PRushi00/handover-desk", rel: "noopener", target: "_blank", text: "the public code" }), "."),
+    el("h2", { text: "Accepted versions" }),
+    el("div", { class: "table-wrap" }, el("table", { class: "receipt-table" },
+      el("thead", null, el("tr", null, el("th", { scope: "col", text: "Item" }), el("th", { scope: "col", text: "Version" }), el("th", { scope: "col", text: "Hash" }), el("th", { scope: "col", text: "Status" }))),
+      el("tbody", null, ...receipt.items.map((entry) => el("tr", null,
+        el("th", { scope: "row", text: `${dc(entry.code)} ${TITLES[entry.id]}` }),
+        el("td", { text: `v${entry.version}` }),
+        el("td", null, el("code", { text: short(entry.hash) })),
+        el("td", { text: entry.exception ? `${entry.status}, exception: ${entry.exception}` : entry.status })))))),
+    el("p", { text: receipt.meaning }),
+    // How the readings were made, so a printed keyless receipt is never mistaken for a model run (BUG-015).
+    el("p", { class: "receipt-mode", text: `Readings: ${{ model: "read by the visitor's chosen model (code checked every reading)", recorded: `${receipt.extraction?.label}: no model request was used for the readings`, mixed: `partly ${receipt.extraction?.label}, partly read by the visitor's chosen model` }[receipt.extraction?.mode] ?? "not stated"}.` }),
+    el("h2", { text: "Signatures" }),
+    el("ul", { class: "signatures" }, ...signatureLines(receipt)),
+    el("p", { class: "limits", text: receipt.limits }),
+    el("p", { class: "fine", text: `${caseLabel(receipt.handoverId)}. All companies and records are made up.` }),
+  );
+}
+
+/** The signed claims, each with its key id (the keys are demo trust anchors). */
+function signatureLines(receipt) {
+  const sig = receipt.signatures ?? {};
+  const lines = (sig.outgoing ?? []).map((entry) => `Outgoing provider: ${dc(entry.manifest.code)} version ${entry.manifest.version} signed by ${keyName(entry.signature.keyId)} (demo trust anchor).`);
+  lines.push(sig.incoming?.result
+    ? `Incoming provider: drill on ${dc(sig.incoming.result.code)} version ${sig.incoming.result.runbookVersion} ${sig.incoming.result.result}, signed by ${keyName(sig.incoming.result.signature.keyId)} (demo trust anchor).`
+    : "Incoming provider: no signed drill result.");
+  lines.push(sig.bankOrganisation
+    ? `Bank organisation: approval signed by ${keyName(sig.bankOrganisation.signature.keyId)} on ${longDate(String(sig.bankOrganisation.signature.signedAt).slice(0, 10))}.`
+    : "Bank organisation: not signed.");
+  lines.push(sig.approver
+    ? `Approver: ${sig.approver.label}, key ${sig.approver.event.approverKeyId} (proves this browser only).`
+    : "Approver: not signed.");
+  return lines.map((text) => el("li", { text }));
+}
+
+/** One line per check from desk.verifyReceipt. */
+function renderVerification(result) {
+  const passed = result.checks.filter((check) => check.ok).length;
+  return el("div", { class: "verify" },
+    el("h2", { text: result.ok ? `Receipt is valid: ${passed} of ${result.checks.length} checks pass` : "Receipt check: not valid" }),
+    el("ul", null, ...result.checks.map((check) => el("li", { class: check.ok ? "pass" : "fail", text: `${check.ok ? "Pass" : "Fail"}, ${check.check}: ${check.reason}` }))));
+}
+
+// ---------- How it works: the six items in full, and the visitor's own case ----------
+
+function renderChecklist() {
+  $("#items-body").replaceChildren(...ITEMS.map((item) => {
+    const result = desk.state.results[item.id];
+    const served = result ? fetchedVersion(item.code, result.version) : latestFetched(item.code);
+    const checks = result?.checks ?? [];
+    // data-label: below 66rem each row is a card and each cell shows its column name (BUG-021).
+    return el("tr", { role: "row" },
+      el("th", { scope: "row", role: "rowheader" },
+        el("span", { class: "item-title", text: `${dc(item.code)} ${TITLES[item.id]}` }),
+        el("span", { class: "item-critical", text: item.critical ? "Critical: must be Verified" : "Not critical" })),
+      el("td", { role: "cell", "data-label": "Status" }, badge(result?.status ?? "Not checked"), result?.passes ? el("span", { text: " Passes" }) : null),
+      el("td", { role: "cell", "data-label": "Version and hash" }, served ? el("code", { text: `v${served.version} ${short(served.hash)}` }) : "Not read yet"),
+      el("td", { role: "cell", "data-label": "Test basis" }, testBasis(item, served)),
+      el("td", { role: "cell", "data-label": "Signed by" }, signedBy(item, served)),
+      el("td", { role: "cell", "data-label": "Checks" }, checks.length
+        ? el("details", null, el("summary", { text: `${checks.filter((c) => c.pass).length} of ${checks.length} checks pass` }),
+            el("ul", null, ...checks.map((c) => el("li", { class: c.pass ? "pass" : "fail", text: `${c.pass ? "Pass" : "Fail"}: ${c.reason}` }))))
+        : "Not checked"),
+      el("td", { role: "cell", "data-label": "Quote checked in code" }, result?.quote ? el("blockquote", { class: "quote", text: result.quote }) : null));
+  }));
+  const mode = [...new Set(Object.values(desk.state.results).map((r) => r.extractionMode))];
+  $("#reading-mode").textContent = mode.length === 0
+    ? "Readings: none checked yet."
+    : `Readings: ${mode.includes("recorded") ? RECORDED_EXTRACTION_LABEL : "model reading (live)"}${mode.includes("model") && mode.includes("recorded") ? " and model reading" : ""}. Code decides every status.`;
+  const ready = readiness(desk.state.results);
+  $("#readiness").textContent = desk.state.receipt
+    ? "Approved. The versions are fixed on the receipt."
+    : ready.ready ? "Every required item passes. The bank can approve." : `${ready.blocking.length} of 6 items still block approval.`;
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const cutoverPart = (name) => $(`#create-form [data-date=${name}]`);
+
+/** The move date is three selects (day, month as words, year). Years run from this year for three more. */
 function fillCutoverParts() {
   if (cutoverPart("month").options.length) return;
   cutoverPart("month").append(...MONTH_NAMES.map((name, i) => new Option(name, i + 1)));
@@ -440,22 +865,16 @@ function fillCutoverParts() {
   fillCutoverDays();
 }
 
-/** Day options follow the chosen month and year (28 or 29 in February, 30 in short months). Keeps the day if it still fits. */
+/** Day options follow the chosen month and year. Keeps the day if it still fits. */
 function fillCutoverDays() {
   const day = cutoverPart("day");
   const count = new Date(Date.UTC(Number(cutoverPart("year").value), Number(cutoverPart("month").value), 0)).getUTCDate();
-  const keep = Math.min(Number(day.value) || 1, count);
+  const keepDay = Math.min(Number(day.value) || 1, count);
   day.replaceChildren(...Array.from({ length: count }, (_, i) => new Option(i + 1, i + 1)));
-  day.value = String(keep);
+  day.value = String(keepDay);
 }
 
-/** Month or year changed: the day list follows, then the hidden ISO value. */
-function onCutoverChange() {
-  fillCutoverDays();
-  syncCutover();
-}
-
-/** Sets the selects from a stored ISO date. An impossible day (31 February) is kept and refused on create. */
+/** Sets the selects from a stored ISO date. */
 function setCutoverParts(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
   if (m) {
@@ -474,52 +893,25 @@ function syncCutover() {
   const year = cutoverPart("year").value;
   const month = String(cutoverPart("month").value).padStart(2, "0");
   const day = String(cutoverPart("day").value).padStart(2, "0");
-  document.querySelector("#create-form [name=cutoverDate]").value = `${year}-${month}-${day}`;
+  $("#create-form [name=cutoverDate]").value = `${year}-${month}-${day}`;
 }
 
-function renderCase() {
+function renderOwnCase() {
   const summary = desk.summary();
-  const { private: privateTerms } = desk.state;
+  const { state } = desk;
   const rows = [
-    ["Handover", caseLabel(summary.handoverId)],
+    ["Case", caseLabel(summary.handoverId)],
     ["Service", summary.service],
     ["Bank", summary.organisations.client],
-    ["Outgoing provider", summary.organisations.outgoing],
-    ["Incoming provider", summary.organisations.incoming],
-    ["Cutover date (private)", longDate(privateTerms.cutoverDate)],
-    ["Oldest acceptable test (private)", `${privateTerms.acceptanceRules.maxTestAgeDays} days`],
-    ["Readiness", desk.state.receipt ? `Approved on ${desk.state.receipt.decision.decidedAt.slice(0, 10)}. The receipt names each version.` : summary.readiness.ready ? "All six items pass. Approval is open." : `${summary.readiness.blocking.length} item(s) still block approval.`],
+    ["Leaving provider", summary.organisations.outgoing],
+    ["New provider", summary.organisations.incoming],
+    ["Move date (private)", longDate(state.private.cutoverDate)],
+    ["Oldest acceptable test (private)", `${state.private.acceptanceRules.maxTestAgeDays} days`],
   ];
-  document.querySelector("#case-summary").replaceChildren(...rows.flatMap(([term, value]) => [el("dt", { text: term }), el("dd", { text: value })]));
-}
-
-// The first screen: the case in one line and the six items with their status, from the same state as the checklist.
-function renderRegister() {
-  const summary = desk.summary();
-  const plain = (name) => String(name || "").replace(/\s*\(fictional\)\s*$/i, "");
-  const cutover = desk.state.private?.cutoverDate;
-  document.querySelector("#case-ref").textContent = caseLabel(summary.handoverId);
-  document.querySelector("#intro-heading").textContent = `${summary.service} handover`;
-  document.querySelector("#case-lede").textContent = `${plain(summary.organisations.outgoing)} hands the service to ${plain(summary.organisations.incoming)}${cutover ? ` on ${longDate(cutover)}` : ""}. Six items must pass before ${plain(summary.organisations.client)} signs.`;
-  document.querySelector("#register-list").replaceChildren(...ITEMS.map((item) => {
-    const result = desk.state.results[item.id];
-    const served = result ? fetchedVersion(item.code, result.version) : latestFetched(item.code);
-    return el("li", null,
-      el("span", { class: "reg-code", text: dc(item.code) }),
-      el("span", { class: "reg-title", text: TITLES[item.id] }),
-      badge(result?.status ?? "Not checked"),
-      served ? el("code", { class: "reg-hash", text: `v${served.version} ${short(served.hash)}` }) : null);
-  }));
-  document.querySelector("#register-state").textContent = desk.state.receipt
-    ? "Approved. The receipt fixes each version."
-    : summary.readiness.ready ? "Every item passes. The bank can approve." : `${summary.readiness.blocking.length} of 6 items still block approval.`;
-}
-
-function renderForm() {
+  $("#case-summary").replaceChildren(...rows.flatMap(([term, value]) => [el("dt", { text: term }), el("dd", { text: value })]));
   // Filled once on load (and after a reset): typing is never overwritten by a re-render.
-  const form = document.querySelector("#create-form");
+  const form = $("#create-form");
   if (form.dataset.filled) return;
-  const { state } = desk;
   const values = { bank: state.bank, service: state.service, outgoingName: state.outgoing.name, incomingName: state.incoming.name, cutoverDate: state.private.cutoverDate, maxTestAgeDays: state.private.acceptanceRules.maxTestAgeDays, exitTerms: state.private.exitTerms };
   for (const [name, value] of Object.entries(values)) {
     const input = form.elements[name];
@@ -530,377 +922,92 @@ function renderForm() {
   form.dataset.filled = "1";
 }
 
-function renderSteps() {
-  const list = document.querySelector("#step-list");
-  const fetchedAll = ITEMS.every((item) => latestFetched(item.code));
-  const d1 = drill(1);
-  const d2 = drill(2);
-  const checked = Boolean(d1?.incomingRequestCheckedAt);
-  const v2 = fetchedVersion("R-07", 2);
-  const approved = Boolean(desk.state.receipt);
-  const reference = desk.state.providerResponses.findLast?.((entry) => entry.reference)?.reference
-    ?? desk.state.providerResponses.filter((entry) => entry.reference).pop()?.reference ?? "";
-  const correction = desk.correctionRequest("backup-restore", 1);
-
-  const steps = [
-    {
-      title: "The outgoing provider's evidence arrives, signed",
-      done: fetchedAll,
-      body: [
-        el("p", { text: "Ridgeline's own site serves six evidence documents. Each is hashed, and the runbook carries the provider's signature. The bank reads them after a consent card." }),
-        fetchedAll ? null : el("p", { class: "consent-hint", text: "When asked, allow the desk to contact the outgoing provider." }),
-        el("button", { class: "button", type: "button", "data-key": "read", disabled: busy !== "" || assistant === "loading", onclick: readEvidence, text: fetchedAll ? "Read the evidence again" : "Read the outgoing provider's evidence" }),
-      ],
-    },
-    {
-      title: "The incoming provider's drill runs on R07 version 1",
-      done: Boolean(d1),
-      status: d1 ? (d1.result === "pass" ? "Passed" : "Failed") : null,
-      body: [
-        d1 ? null : el("p", { class: "consent-hint", text: "When asked, allow the incoming provider. The drill is code: it replays each allowed step on a fresh test database." }),
-        d1 && d1.result === "fail"
-          ? el("div", { class: "callout fail" },
-              el("p", { text: `Drill failed at step ${d1.failure.step}, the ${opWords(d1.failure.op)}: ${reasonWords(d1.failure.reason)}.` }),
-              el("p", { class: "muted", text: d1.failure.detail }))
-          : d1 ? el("p", { text: "The drill passed on this version." }) : null,
-        el("button", { class: "button", type: "button", "data-key": "drill-1", disabled: busy !== "" || assistant === "loading" || !fetchedVersion("R-07", 1), onclick: () => runDrill(1), text: d1 ? "Run the drill on version 1 again" : "Run the drill on R07 version 1" }),
-        el("p", { class: "muted", text: fetchedVersion("R-07", 1) ? "" : "Read the evidence first (step 1)." }),
-      ],
-    },
-    {
-      title: "The incoming assistant explains the failure",
-      done: checked,
-      status: checked ? "Cross-checked" : null,
-      body: [
-        el("p", { text: keyless.active
-          ? "Keyless mode: a recorded reply stands in for the incoming provider's assistant and names the evidence it needs. The bank cross-checks it against the signed copy. A mismatch is refused and nothing is routed."
-          : "The incoming provider's assistant explains the failure and names the evidence it needs. The bank checks that request against the signed copy; a mismatch is refused and nothing is routed." }),
-        checked && d1?.failure ? el("p", { text: `Diagnosis, from the signed drill result: ${d1.failure.detail}` }) : null,
-        d1?.evidenceRequest ? el("p", { text: `So it asks the outgoing provider for: ${d1.evidenceRequest.need}. That is the missing step that brings record 103 back.` }) : null,
-        // The recorded output is labelled where it is shown (BUG-005).
-        checked && d1.incomingRequestMode === "recorded"
-          ? el("p", { class: "recorded-output" }, el("strong", { text: "Recorded reply from the incoming assistant (keyless, no model call): " }), RECORDED_INCOMING_REPLY.need)
-          : null,
-        el("p", { class: "muted", text: checked ? "The request matches the signed copy." : !d1 ? "Run the drill first." : keyless.active ? "Keyless mode: a recorded reply stands in for the assistant." : "With an AI key, ask the assistant in the chat below to explain the failure." }),
-        keyless.active && d1 && !checked ? el("button", { class: "button", type: "button", "data-key": "explain", disabled: busy !== "", onclick: explainFailure, text: "Explain the failure (keyless, recorded)" }) : null,
-        // No key: the chat cannot answer, so offer the keyless path right here (BUG-003).
-        !keyless.active && d1 && !checked ? el("button", { class: "button quiet", type: "button", "data-key": "explain", disabled: busy !== "", onclick: () => setKeyless(true, "step-3"), text: "No AI key? Turn on Keyless mode" }) : null,
-      ],
-    },
-    {
-      title: "The outgoing provider finds the incident 2026/041 passage",
-      done: passages.length > 0 && (Boolean(correction) || Boolean(v2)),
-      body: [
-        el("p", { text: INCIDENT_NOTE }),
-        el("button", { class: "button", type: "button", "data-key": "passage", disabled: busy !== "" || assistant === "loading" || !checked, onclick: findPassage, text: "Route the need to the outgoing provider" }),
-        keyless.active ? el("p", { class: "muted", text: `Then send the correction request in the outgoing provider's own window and confirm it there.` }) : null,
-        keyless.active ? el("button", { class: "button", type: "button", "data-key": "correction", disabled: busy !== "" || assistant === "loading" || !checked || Boolean(correction), onclick: requestCorrection, text: correction ? `Correction request sent: ${correction.reference}` : "Send the correction request (keyless)" }) : null,
-        passages.length ? renderPassages() : null,
-      ],
-    },
-    {
-      title: "The outgoing provider publishes version 2",
-      done: Boolean(v2),
-      status: v2 ? `Version 2 read (${short(v2.hash)})` : null,
-      body: [
-        el("p", { text: "Only the outgoing provider can publish its own runbook, on its own site. In this demo you play its operator:" }),
-        el("ol", { class: "how-to" },
-          el("li", null, "Open ", el("a", { class: "touch-link", href: desk.state.outgoing.origin, target: "_blank", rel: "noopener", text: `${String(desk.state.outgoing.name).replace(/\s*\(fictional\)\s*$/i, "")}'s page (new tab)` }), "."),
-          el("li", { text: `Under "Corrective requests from clients", find ${reference ? shownRef(reference) : "your request"}, press "Publish version 2" and confirm.` }),
-          el("li", { text: "Come back here and press \"Read the published version 2\". The reference below is already filled in." })),
-        el("label", { class: "inline-field" }, "Request reference",
-          el("input", { id: "reference", name: "reference", value: shownRef(reference), placeholder: "Copy it from the outgoing provider", autocomplete: "off", maxlength: 10 })),
-        el("button", { class: "button", type: "button", "data-key": "published", disabled: busy !== "" || assistant === "loading", onclick: () => readPublished(), text: "Read the published version 2" }),
-      ],
-    },
-    {
-      title: "The drill runs again on version 2 and passes",
-      done: d2?.result === "pass",
-      status: d2 ? (d2.result === "pass" ? "Passed" : "Failed") : null,
-      body: [
-        el("p", { text: "The same drill runs on the corrected text. The result is bound to version 2's hash." }),
-        el("button", { class: "button", type: "button", "data-key": "drill-2", disabled: busy !== "" || assistant === "loading" || !v2, onclick: () => runDrill(2), text: d2 ? "Run the drill on version 2 again" : "Run the drill on R07 version 2" }),
-      ],
-    },
-    {
-      title: "The bank checks the readings and approves",
-      done: approved,
-      status: approved ? "Approved" : null,
-      body: [
-        el("p", { text: "Code checks every reading: the quote word for word, the date, the owner, the client's own limit and the incoming test bound to the same hash. The bank approves only when all six items pass." }),
-        el("button", { class: "button", type: "button", "data-key": "check", disabled: busy !== "" || assistant === "loading" || approved, onclick: checkReadings, text: "Check the readings (recorded, no key used)" }),
-        el("button", { class: "button primary", type: "button", "data-key": "approve", disabled: busy !== "" || approved || !desk.summary().readiness.ready, onclick: approve, text: "Approve the versioned handover" }),
-        approveHint(approved),
-      ],
-    },
-  ];
-
-  list.replaceChildren(...steps.map((step, index) => {
-    const current = !step.done && steps.slice(0, index).every((prior) => prior.done);
-    return el("li", { id: `step-${index + 1}`, class: `step ${step.done ? "done" : current ? "current" : "todo"}` },
-      el("div", { class: "step-head" },
-        el("span", { class: "step-number", "aria-hidden": "true", text: String(index + 1) }),
-        el("h3", { tabindex: "-1", "data-key": `heading-${index + 1}`, text: step.title }),
-        el("span", { class: "step-state", text: step.status ?? (step.done ? "Done" : current ? "Next" : "Waiting") })),
-      el("div", { class: "step-body" }, step.body));
-  }));
-}
-
-/** Why Approve is still grey, and what unlocks it (shown beside the button). */
-function approveHint(approved) {
-  if (approved || desk.summary().readiness.ready) return null;
-  const { blocking } = readiness(desk.state.results);
-  if (!Object.keys(desk.state.results).length) return el("p", { class: "muted approve-hint", text: "Approve unlocks after \"Check the readings\" shows every item passing." });
-  const canExcept = ITEMS.filter((item) => desk.state.results[item.id]?.needsException && !item.critical);
-  return el("p", { class: "muted approve-hint" },
-    `Approve is locked. Still blocking: ${blockingText(blocking)}.`,
-    canExcept.length ? el("span", null, ` ${canExcept.map((item) => dc(item.code)).join(", ")} can be accepted as a named exception in `, el("a", { href: "#checklist", text: "the checklist below" }), ".") : null);
-}
-
-function renderPassages() {
-  return el("div", { class: "passages" },
-    ...passages.map((result) => el("figure", { class: "passage" },
-      el("figcaption", { text: `${result.docId}${result.version ? ` version ${result.version}` : ""}, characters ${result.passage.start} to ${result.passage.end}, document hash ${short(result.docHash)}` }),
-      el("blockquote", null, el("mark", { text: result.passage.text })))));
-}
-
-async function readPublished() {
-  const reference = canonRef(document.querySelector("#reference")?.value);
-  if (!reference) {
-    setMessage("Enter the request reference, for example REQA1B2C3, from the outgoing provider.", "error", "step-5");
-    return;
-  }
-  const result = await run("Reading the published version 2", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })), "step-5");
-  // The provider answers with its current version when the reference is not published yet.
-  if (result?.items && !result.items.some((entry) => entry.version === 2)) {
-    setMessage(`${shownRef(reference)} has no published version 2 yet. The outgoing provider has to publish it first.`, "error", "step-5");
-  }
-  return result;
-}
-
-// Group blocking items by reason, so six "not checked" items read as one line.
-function blockingText(blocking) {
-  const groups = new Map();
-  for (const entry of blocking) groups.set(entry.reason, [...(groups.get(entry.reason) ?? []), dc(entry.code)]);
-  return [...groups].map(([reason, codes]) => `${codes.join(", ")} (${reason})`).join("; ");
-}
-
-function renderChecklist() {
-  const body = document.querySelector("#items-body");
-  const summary = desk.summary();
-  body.replaceChildren(...ITEMS.map((item) => {
-    const result = desk.state.results[item.id];
-    const served = result ? fetchedVersion(item.code, result.version) : latestFetched(item.code);
-    const checks = result?.checks ?? [];
-    const canExcept = result?.needsException && !item.critical;
-    // data-label: below 66rem each row is a card and each cell shows its column name (BUG-021).
-    return el("tr", { role: "row" },
-      el("th", { scope: "row", role: "rowheader" },
-        el("span", { class: "item-title", text: `${dc(item.code)} ${TITLES[item.id]}` }),
-        el("span", { class: "item-critical", text: item.critical ? "Critical: must be Verified" : "Not critical" })),
-      el("td", { role: "cell", "data-label": "Status" }, badge(result?.status ?? "Not checked"), result?.passes ? el("span", { class: "passes", text: " Passes" }) : null, canExcept
-        ? el("button", { class: "button quiet small", type: "button", "data-key": `exception-${item.id}`, disabled: busy !== "", onclick: () => runExceptionDialog(item.id), text: "Accept as exception" })
-        : null),
-      el("td", { role: "cell", "data-label": "Version and hash" }, served ? el("code", { text: `v${served.version} ${short(served.hash)}` }) : el("span", { class: "not-read", text: "Not read yet" })),
-      el("td", { role: "cell", "data-label": "Test basis" }, testBasis(item, served)),
-      el("td", { role: "cell", "data-label": "Signed by" }, signedBy(item, served)),
-      el("td", { role: "cell", "data-label": "Checks" }, checks.length
-        ? el("details", null, el("summary", { text: `${checks.filter((c) => c.pass).length} of ${checks.length} checks pass` }),
-            el("ul", { class: "checks" }, ...checks.map((c) => el("li", { class: c.pass ? "pass" : "fail", text: `${c.pass ? "Pass" : "Fail"}: ${c.reason}` }))))
-        : el("span", { class: "not-read", text: "Not checked" })),
-      el("td", { role: "cell", "data-label": "Quote checked in code" }, result?.quote ? el("blockquote", { class: "quote", text: result.quote }) : null));
-  }));
-  const mode = [...new Set(Object.values(desk.state.results).map((r) => r.extractionMode))];
-  document.querySelector("#reading-mode").textContent = mode.length === 0
-    ? "Readings: none checked yet."
-    : `Readings: ${mode.includes("recorded") ? RECORDED_EXTRACTION_LABEL : "model reading (live)"}${mode.includes("model") && mode.includes("recorded") ? " and model reading" : ""}. Code decides every status.`;
-  const ready = readiness(desk.state.results);
-  document.querySelector("#readiness").textContent = desk.state.receipt
-    ? "Approved. The versions below are fixed on the receipt."
-    : summary.readiness.ready
-    ? "Every required item passes. The bank can approve."
-    : `Blocking approval: ${blockingText(ready.blocking)}`;
-}
-
-function renderDiff() {
-  const body = document.querySelector("#diff-body");
-  const v1 = fetchedVersion("R-07", 1);
-  const v2 = fetchedVersion("R-07", 2);
-  if (!v1 || !v2) {
-    body.replaceChildren(el("p", { class: "muted", text: "Both versions appear here once version 2 is read. Version 1 fails the drill; version 2 is tested again." }));
-    return;
-  }
-  const d1 = drill(1);
-  const d2 = drill(2);
-  const cell = (run) => (run ? `${run.result === "pass" ? "Pass" : "Fail"}${run.failure ? ` at step ${run.failure.step}, the ${opWords(run.failure.op)}: ${reasonWords(run.failure.reason)}` : ""}` : "Not run");
-  const rows = [
-    ["Version", `v${v1.version}`, `v${v2.version}`],
-    ["Hash (SHA-256)", short(v1.hash), short(v2.hash)],
-    ["Incoming drill", cell(d1), cell(d2)],
-  ];
-  body.replaceChildren(
-    el("div", { class: "table-wrap" }, el("table", { class: "diff" },
-      el("caption", { class: "sr-only", text: "Runbook R07 version 1 against version 2" }),
-      el("thead", null, el("tr", null, el("th", { scope: "col", text: "" }), el("th", { scope: "col", text: "Version 1" }), el("th", { scope: "col", text: "Version 2" }))),
-      el("tbody", null, ...rows.map(([label, a, b]) => el("tr", null, el("th", { scope: "row", text: label }), el("td", { text: a }), el("td", { text: b })))))),
-    changedLines(v1.document, v2.document),
-    el("p", { class: "muted", text: INCIDENT_NOTE }),
-  );
-}
-
-/** The runbook steps that differ between two signed versions (step numbers ignored). */
-function changedLines(oldDoc, newDoc) {
-  const steps = (doc) => String(doc).split("Steps:")[1]?.trim().split(/\s(?=\d{1,2}\. )/) ?? [];
-  const bare = (line) => line.replace(/^\d{1,2}\.\s*/, "");
-  const before = new Set(steps(oldDoc).map(bare));
-  const after = new Set(steps(newDoc).map(bare));
-  const added = steps(newDoc).filter((line) => !before.has(bare(line)));
-  const removed = steps(oldDoc).filter((line) => !after.has(bare(line)));
-  return el("div", { class: "changed-lines" },
-    el("h3", { text: "What changed in the runbook" }),
-    el("p", { class: "muted", text: "Steps in version 2 that are not in version 1:" }),
-    el("ul", { class: "added" }, ...added.map((line) => el("li", null, el("ins", { text: line })))),
-    removed.length ? el("p", { class: "muted", text: "Replaced from version 1:" }) : null,
-    removed.length ? el("ul", { class: "removed" }, ...removed.map((line) => el("li", null, el("del", { text: line })))) : null);
-}
-
-function renderReceipt() {
-  const body = document.querySelector("#receipt-body");
-  const { receipt } = desk.state;
-  if (!receipt) {
-    // Before approval: the receipt as an unsigned draft sheet, so its shape is visible from the start.
-    body.replaceChildren(el("div", { class: "receipt-draft" },
-      el("p", { class: "receipt-draft-head" }, el("span", { text: caseLabel(desk.summary().handoverId) }), el("span", { class: "badge badge-not-checked", text: "Not signed" })),
-      el("ol", { class: "register-list" }, ...ITEMS.map((item) => el("li", null,
-        el("span", { class: "reg-code", text: dc(item.code) }),
-        el("span", { class: "reg-title", text: TITLES[item.id] }),
-        el("span", { class: "reg-await", text: "awaiting approval" })))),
-      el("p", { class: "muted", text: "After approval this sheet names each version, its hash, the test that bound it, and what was not sent, signed by the bank." })));
-    return;
-  }
-  const json = desk.receiptJson();
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-    const link = el("a", { href: url, download: `${receipt.handoverId}-receipt.json` });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-  body.replaceChildren(
-    el("p", { class: "receipt-line", text: `Handover ${receipt.handoverId} for ${receipt.service} was approved at ${receipt.decision.decidedAt}.` }),
-    el("h3", { text: "Accepted versions" }),
-    el("div", { class: "table-wrap" }, el("table", { class: "receipt-table" },
-      el("thead", null, el("tr", null, el("th", { scope: "col", text: "Item" }), el("th", { scope: "col", text: "Version" }), el("th", { scope: "col", text: "Hash" }), el("th", { scope: "col", text: "Status" }))),
-      el("tbody", null, ...receipt.items.map((entry) => el("tr", null,
-        el("th", { scope: "row", text: `${dc(entry.code)} ${TITLES[entry.id]}` }),
-        el("td", { text: `v${entry.version}` }),
-        el("td", null, el("code", { text: short(entry.hash) })),
-        el("td", { text: entry.exception ? `${entry.status}, exception: ${entry.exception}` : entry.status })))))),
-    el("p", { class: "muted", text: receipt.meaning }),
-    // How the readings were made, so a printed keyless receipt is never mistaken for a model run (BUG-015).
-    el("p", { class: "receipt-mode", text: `Readings: ${{ model: "read by the visitor's chosen model (code checked every reading)", recorded: `${receipt.extraction?.label}: no model request was used for the readings`, mixed: `partly ${receipt.extraction?.label}, partly read by the visitor's chosen model` }[receipt.extraction?.mode] ?? "not stated"}.` }),
-    el("h3", { text: "Signatures" }),
-    el("ul", null, ...signatureLines(receipt)),
-    el("p", { class: "limits", text: receipt.limits }),
-    el("div", { class: "form-actions" },
-      el("button", { class: "button", type: "button", "data-key": "download", onclick: download, text: "Download the receipt (JSON)" }),
-      el("button", { class: "button quiet", type: "button", "data-key": "print", onclick: () => window.print(), text: "Print or save as PDF" }),
-      el("button", { class: "button", type: "button", "data-key": "verify", onclick: verifyStoredReceipt, text: "Verify this receipt" })),
-    // replaceChildren() prints null as text, so the check result is spread in only when it exists.
-    ...(verification ? [renderVerification(verification)] : []),
-  );
-}
-
-/** The three signed claims, each with its key id (the keys are demo trust anchors). */
-function signatureLines(receipt) {
-  const sig = receipt.signatures ?? {};
-  const lines = (sig.outgoing ?? []).map((entry) => `Outgoing provider: ${dc(entry.manifest.code)} version ${entry.manifest.version} signed by ${keyName(entry.signature.keyId)} (demo trust anchor).`);
-  lines.push(sig.incoming?.result
-    ? `Incoming provider: drill on ${dc(sig.incoming.result.code)} version ${sig.incoming.result.runbookVersion} ${sig.incoming.result.result}, signed by ${keyName(sig.incoming.result.signature.keyId)} (demo trust anchor).`
-    : "Incoming provider: no signed drill result.");
-  lines.push(sig.bankOrganisation
-    ? `Bank organisation: approval signed by ${keyName(sig.bankOrganisation.signature.keyId)} on ${longDate(String(sig.bankOrganisation.signature.signedAt).slice(0, 10))}.`
-    : "Bank organisation: not signed.");
-  lines.push(sig.approver
-    ? `Approver: ${sig.approver.label}, key ${sig.approver.event.approverKeyId} (proves this browser only).`
-    : "Approver: not signed.");
-  return lines.map((text) => el("li", { text }));
-}
-
-/** One line per check from desk.verifyReceipt. */
-function renderVerification(result) {
-  return el("div", { class: "verify" },
-    el("h3", { text: result.ok ? "Receipt check: valid" : "Receipt check: not valid" }),
-    el("ul", { class: "checks" }, ...result.checks.map((check) => el("li", { class: check.ok ? "pass" : "fail", text: `${check.ok ? "Pass" : "Fail"}, ${check.check}: ${check.reason}` }))));
-}
-
-/** The keyless switch and its persistent label (the banner stays on screen while keyless is on). */
-function renderKeyless() {
-  const banner = document.querySelector("#keyless-banner");
-  const toggle = document.querySelector("#keyless-switch");
-  toggle.checked = keyless.active;
-  banner.hidden = !keyless.active;
-  banner.textContent = keyless.active ? keyless.label : "";
-}
-
 function renderAll() {
   // Keep keyboard focus on the control the visitor just used: a re-render replaces the buttons.
-  // When that control is gone or disabled (a busy or finished step), focus goes to its step's
-  // heading, or the checklist's result line, never to <body> (BUG-023).
-  const focusKey = document.activeElement?.dataset?.key;
-  const focusHome = document.activeElement?.closest?.("li.step, #checklist")?.id;
-  renderKeyless();
-  document.querySelector("#steps-wait").hidden = assistant !== "loading";
-  renderForm();
-  renderCase();
-  renderRegister();
-  renderSteps();
+  // When that control is gone or disabled, focus goes to the screen's heading, never to <body> (BUG-023).
+  const active = document.activeElement;
+  const focusKey = active?.dataset?.key;
+  const typed = $("#reference")?.value;
+  const toggle = $("#keyless-switch");
+  toggle.checked = keyless.active;
+  $("#keyless-banner").hidden = !keyless.active;
+  $("#steps-wait").hidden = assistant !== "loading";
+  const begun = doneSteps()[0];
+  $("#start").textContent = desk.state.receipt ? "See the check" : begun ? "Continue the check" : "Start the check";
+  renderOwnCase();
+  if (at.view === "check") renderSteps();
   renderChecklist();
-  renderDiff();
   renderReceipt();
   renderMessage();
-  if (focusKey) {
+  if (typed && $("#reference")) $("#reference").value = typed;
+  if (focusKey && !active.isConnected) {
     const same = document.querySelector(`[data-key="${CSS.escape(focusKey)}"]:not(:disabled)`);
-    if (same) same.focus({ preventScroll: true });
-    // The checklist's result line sits under the row the visitor used; it is scrolled into view if needed.
-    else document.querySelector(focusHome === "checklist" ? "#readiness" : `#${focusHome} h3`)?.focus();
+    (same ?? heading())?.focus({ preventScroll: true });
   }
+}
+
+// ---------- routing ----------
+
+/**
+ * Read the address. #home, #check, #check/3, #receipt, #how. Anything else (such as the skip
+ * link's #main) leaves the view as it is. A step that is not open yet goes to the first open one.
+ */
+function route({ moved = true } = {}) {
+  const [name, number] = location.hash.slice(1).split("/");
+  const view = name || "home";
+  if (!Object.hasOwn(VIEW_TITLES, view)) return;
+  let step = at.step;
+  if (view === "check") {
+    const open = firstOpen();
+    const asked = Number(number);
+    step = Number.isInteger(asked) && asked >= 1 && asked <= 6 ? Math.min(asked, open) : open;
+    if (asked !== step) history.replaceState(null, "", `#check/${step}`);
+  }
+  if (view !== at.view || step !== at.step) message.at = message.kind === "ok" ? "" : message.at;
+  at = { view, step };
+  document.documentElement.dataset.view = view;
+  document.title = VIEW_TITLES[view];
+  renderAll();
+  if (!moved) return;
+  window.scrollTo(0, 0);
+  heading()?.focus({ preventScroll: true });
+}
+
+function go(hash) {
+  if (location.hash === hash) return route();
+  location.hash = hash;
 }
 
 // ---------- wiring ----------
 
-document.querySelector("#create-form").addEventListener("submit", (event) => {
+$("#create-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   syncCutover();
-  const input = Object.fromEntries(new FormData(form));
-  const result = desk.create({ ...input });
-  const error = document.querySelector("#create-error");
+  const result = desk.create({ ...Object.fromEntries(new FormData(form)) });
+  const error = $("#create-error");
   error.hidden = result.ok;
-  error.textContent = result.ok ? "" : result.reason;
+  error.textContent = result.ok ? "" : plain(result.reason);
   if (result.ok) {
     delete form.dataset.filled;
-    setMessage("Handover created in this browser. Start the steps below.", "ok");
+    localStorage.removeItem(VIEW_KEY);
+    verification = null;
+    setMessage("Handover created in this browser.", "ok");
+    go("#check/1");
   } else {
     // Move focus to the field the desk refused (WCAG 3.3.1): the error is announced and the field is reached.
     const target = result.field === "cutoverDate" ? cutoverPart("day") : form.elements[result.field];
     target?.focus();
   }
 });
-
-document.querySelector("#reset").addEventListener("click", () => {
-  if (!globalThis.confirm("Start over? This clears the case in this browser, including the private terms and any approval.")) return;
-  desk.reset();
-  delete document.querySelector("#create-form").dataset.filled;
-  passages = [];
-  verification = null;
-  setMessage("The demo case is loaded again. Nothing was sent to a provider.", "ok");
-});
-
-for (const name of ["month", "year"]) cutoverPart(name).addEventListener("change", onCutoverChange);
+for (const name of ["month", "year"]) cutoverPart(name).addEventListener("change", () => { fillCutoverDays(); syncCutover(); });
 cutoverPart("day").addEventListener("change", syncCutover);
-document.querySelector("#keyless-switch").addEventListener("change", (event) => setKeyless(event.currentTarget.checked));
+$("#reset").addEventListener("click", startOver);
+$("#keyless-switch").addEventListener("change", (event) => setKeyless(event.currentTarget.checked));
+
+window.addEventListener("hashchange", () => route());
+window.addEventListener("focus", autoRead);
+document.addEventListener("visibilitychange", autoRead);
 
 // Two tabs share this browser's case: show another tab's save at once (a running step's own save
 // is refused instead, by desk.save, and says so).
@@ -911,21 +1018,12 @@ window.addEventListener("storage", (event) => {
   const before = desk.state.handoverId;
   desk.state = desk.load();
   if (desk.state.handoverId !== before) {
-    passages = [];
     verification = null;
-    delete document.querySelector("#create-form").dataset.filled;
+    delete $("#create-form").dataset.filled;
   }
   setMessage("This case changed in another tab. This tab now shows the latest version.", "ok");
   renderAll();
 });
-
-// A card a page step opened (consent or provider window) is brought into view while the step waits.
-new MutationObserver((records) => {
-  if (!busy) return;
-  for (const node of records.flatMap((record) => [...record.addedNodes])) {
-    if (node.nodeType === 1 && node.matches(".ns-consent") && node.querySelector(".ns-consent-actions")) bringCardIntoView(node);
-  }
-}).observe(document.querySelector("#agent-app"), { childList: true, subtree: true });
 
 // Every save (page button, assistant action, approval) re-renders the whole page.
 const save = desk.save.bind(desk);
@@ -935,7 +1033,7 @@ desk.save = () => {
   return written;
 };
 
-if (typeof document !== "undefined") {
-  document.querySelector("#limits-line").textContent = LIMITS_LINE;
-  renderAll();
-}
+$("#limits-line").textContent = LIMITS_LINE;
+// The demo case is made with a random id on each load until saved: save it, so view state keeps matching.
+if (!localStorage.getItem(STORAGE_KEY)) save();
+route({ moved: false });

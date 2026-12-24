@@ -6,6 +6,16 @@
 // dev mock router's canned reply. This file rewrites that one badge from what was actually
 // used: the router host, the model the provider reported, or "recorded demo" when no key is set.
 
+/** The desk's request texts in the screen's words, for the consent card (it cuts them at 140). */
+export function plainRequest(text) {
+  return String(text ?? "")
+    .replace(/^Read the current handover evidence: all six items\./, "Read the recovery plan and five other documents.")
+    .replace(/^Read the evidence published for (\w+): backup-restore\./, "Read version two of the recovery plan for request $1.")
+    .replace(/^Run the recovery drill on R07 version (\d+), then explain the result\. Sends only the outgoing provider's signed runbook, no client data\./, "Test recovery plan version $1. Sends only the leaving provider's signed plan, no client data.")
+    .replace(/^Read the incoming provider's own test runs of .*?\. No/, "Read the new provider's own tests of two other plans. No")
+    .replace(/R-?07/g, "the recovery plan");
+}
+
 export class AssistantMount {
   static GREETING = "I can check this IT service transition. I ask each provider for its evidence after you agree on a card, and I keep your private terms in this browser. Everything here is simulated demo data.";
 
@@ -23,9 +33,13 @@ export class AssistantMount {
       const { RunErrors } = await import("./lib/run-errors.js");
       const { watchConsent } = await import("./lib/keep-warm.js");
       RunErrors.mount(booted.trace, document.querySelector("#agent-app"));
-      desk.consent = (info) => booted.engine.requestConsent(info);
       // The page's own irreversible actions get the desk's dialog; others keep the runtime's.
-      const { reviewAssistantActions, assistantBooted } = await import("./script.js");
+      const { reviewAssistantActions, assistantBooted, rememberAlways } = await import("./script.js");
+      desk.consent = async (info) => {
+        const decision = await booted.engine.requestConsent({ ...info, requestText: plainRequest(info.requestText) });
+        if (decision === "always") rememberAlways(info.peerOrigin);
+        return decision;
+      };
       const runtimeReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = (items) => reviewAssistantActions(items, runtimeReview);
       // Keep-warm starts only when the visitor allows a provider (idempotent; set on this engine).
@@ -38,9 +52,9 @@ export class AssistantMount {
       if (needsKey) {
         // No key: point to the keyless path, which runs every step without one.
         const link = document.createElement("a");
-        link.href = "#steps";
-        link.textContent = "Keyless mode in step 2";
-        status.replaceChildren("Assistant needs your AI provider key. Add it in AI model settings below. No key? Turn on ", link, " above: recorded AI turns, live checks.");
+        link.href = "#check";
+        link.textContent = "The check";
+        status.replaceChildren("To chat, add your AI provider key in AI model settings below. ", link, " needs no key: recorded AI replies, live tests.");
       } else {
         status.textContent = "Assistant connected to this page.";
       }
@@ -55,7 +69,7 @@ export class AssistantMount {
       assistantBooted("ready");
       return booted.engine;
     } catch (error) {
-      status.textContent = "The assistant could not load. You can still use the steps above.";
+      status.textContent = "The assistant could not load. The check still works.";
       console.error("Assistant startup failed", error);
       // The steps still run: consent falls back to the browser's own confirm.
       await import("./script.js").then(({ assistantBooted }) => assistantBooted("failed")).catch(() => {});

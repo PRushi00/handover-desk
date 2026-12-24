@@ -3,77 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Keystone Managed Ops (fictional): test runs, demo</title>
-  <meta name="description" content="Keystone Managed Ops, a fictional incoming provider in the Handover Desk demo. Shows its test runs of the outgoing provider's runbooks, and how its signed recovery drill works. Simulated demo data.">
-  <meta property="og:title" content="Keystone Managed Ops: test runs (demo)">
-  <meta property="og:description" content="A fictional incoming provider's own tests of another provider's runbooks. Simulated demo data.">
+  <title>Keystone Managed Ops (fictional): the new provider</title>
+  <meta name="description" content="Keystone Managed Ops, a fictional new provider in the Handover Desk demo. It tests the old provider's recovery plan on a disposable database and signs what came back. All data is made up.">
+  <meta property="og:title" content="Keystone Managed Ops: the new provider (demo)">
+  <meta property="og:description" content="A fictional provider that tests a recovery plan before a bank signs. All data is made up.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#006b3f">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script type="module" src="panel.js"></script>
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to the test runs</a>
+  <a class="skip-link" href="#main">Skip to the content</a>
   <header class="masthead">
     <div class="masthead-inner">
       <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Keystone Managed Ops</p>
-      <p class="fictional">Fictional provider · simulated demo data</p>
+      <p class="fictional">Fictional company, demo only</p>
+      <button type="button" id="ask" class="ask" aria-controls="assistant" aria-expanded="false">Ask</button>
     </div>
   </header>
 
   <main id="main">
-    <section class="intro" aria-labelledby="test-heading">
-      <h1 id="test-heading">Our own tests of Ridgeline’s runbooks</h1>
-      <p class="lede">Keystone tests each runbook version itself. A version passes only on its own test.</p>
-
+    <section class="hero" aria-labelledby="task-heading">
+      <h1 id="task-heading">We run the old plan before you trust it.</h1>
+      <p class="say">Keystone is the new provider: the company taking the service over. Our test follows the recovery plan on a disposable database with three records, then signs what came back.</p>
+      <p class="say">A record that does not come back fails the test.</p>
     </section>
 
-    <section class="panel" aria-labelledby="runs-heading">
-      <h2 id="runs-heading">Stored test runs</h2>
-      <p class="muted">Keystone's stored runs of Ridgeline's other critical runbooks. Stored runs are not signed.</p>
-      <div id="runs"><p class="muted">Loading the test runs.</p></div>
-    </section>
-
-    <section class="panel" aria-labelledby="drill-heading">
-      <h2 id="drill-heading">The recovery drill (R07)</h2>
-      <p>The backup restore runbook is tested by a signed drill, not a stored run. The client desk sends the outgoing provider's signed runbook text. Keystone compiles it into a fixed plan, where each step is one of five allowed operations, and runs the plan on a fresh, disposable database held in memory. Nothing reaches a real system.</p>
-      <ul class="ops" aria-label="Allowed drill operations">
-        <li><span class="op">Backup selection</span> choose a named backup</li>
-        <li><span class="op">Integrity check</span> check the backup is intact</li>
-        <li><span class="op">Snapshot restore</span> restore rows 101 and 102</li>
-        <li><span class="op">Transaction log replay</span> replay the transaction log (row 103)</li>
-        <li><span class="op">Row count check</span> check that the expected rows exist</li>
-      </ul>
-      <p>A drill that finds a missing record fails and says which one. Keystone's signed result is shown on the client desk, bound to the version it tested. These drill results are not stored on this page.</p>
-      <p class="muted">The drill runs on a disposable test database, never on a production system.</p>
-    </section>
-
-    <section class="panel" aria-labelledby="keys-heading">
-      <h2 id="keys-heading">Keystone's public keys</h2>
-      <p class="muted">The client desk trusts only the key identifiers it pins.</p>
-      <div id="keys"><p class="muted">Loading the keys.</p></div>
-    </section>
-
-    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask Keystone's test assistant</h2>
-      <p>Answers come from this site's own test runs and its drill description only.</p>
-      <p class="assistant-note">Your messages and this page's data go to the model router you choose in the settings below. You confirm anything that changes this site before it happens.</p>
-      <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still read the runs above.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
-      </div>
-    </section>
+    <div class="more-info">
+      <details id="drill">
+        <summary>What the test does</summary>
+        <p>The client desk sends the leaving provider's signed plan. Keystone turns it into a fixed list of allowed operations and runs it in memory. Nothing reaches a real system.</p>
+        <ul>
+          <li>Choose a named backup</li>
+          <li>Check the backup is intact</li>
+          <li>Restore the snapshot: records 101 and 102</li>
+          <li>Replay the transaction log: record 103</li>
+          <li>Check that the expected records exist</li>
+        </ul>
+        <p>The signed result is shown on the client desk, tied to the version it tested.</p>
+      </details>
+      <details>
+        <summary>Our tests of two other plans</summary>
+        <p>Stored demo runs. They are not signed.</p>
+        <div id="runs"><p>Loading the test runs.</p></div>
+      </details>
+      <details>
+        <summary>Our public keys</summary>
+        <p>The client desk trusts only the key identifiers it pins.</p>
+        <div id="keys"><p>Loading the keys.</p></div>
+      </details>
+    </div>
   </main>
 
   <footer class="site-footer">
-    <p>Keystone signs each drill result with <a href=".well-known/handover-keys.json">the public key it publishes</a>.</p>
+    <p>Keystone signs each test result with <a href=".well-known/handover-keys.json">the public key it publishes</a>. Keystone and its records are made up.</p>
   </footer>
+
+  <aside id="assistant" class="chat" aria-labelledby="assistant-heading" hidden>
+    <div class="chat-head">
+      <h2 id="assistant-heading" tabindex="-1">Ask Keystone's assistant</h2>
+      <button type="button" id="assistant-close" class="ask">Close</button>
+    </div>
+    <p class="chat-note">Answers come from this site's test runs and drill description only. Your messages and this page's data go to the AI provider you choose below. You confirm any change before it happens.</p>
+    <p id="assistant-status" role="status">Connecting the assistant. If this stays, it could not load. The page still works.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </aside>
 </body>
 </html>

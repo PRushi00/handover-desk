@@ -1,206 +1,154 @@
-/* Hallmark · checked: 2026-12-11 · genre: modern-minimal (inferred) · custom direction, see /DESIGN.md · sloplint run · built: the project · redesign: custom */
+/* Direction A, "safety sign" (DESIGN.md). This provider is green: safe. */
+
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+/* Metric-matched fallbacks (measured against the woff2): body text, and the wide heavy headlines. */
+@font-face { font-family: "Archivo Fallback"; src: local("Arial"), local("Liberation Sans"); size-adjust: 97.8%; ascent-override: 89.8%; descent-override: 21.5%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo Head Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 121.7%; ascent-override: 72.2%; descent-override: 17.3%; line-gap-override: 0%; }
 
 :root {
-  --paper: #f2f5f8;
-  --surface: #ffffff;
-  --ink: #142233;
-  --ink-2: #33475c;
-  --muted: #55657a;
-  --rule: #d3dde8;
-  --brand: #1d3a57;
-  --accent: #24577f;
-  --accent-ink: #ffffff;
-  --accent-soft: #dfeaf4;
-  --focus: #e0a526;
-  --pass-bg: #dff0e5; --pass-ink: #1b5b38;
-  --fail-bg: #f8e0e0; --fail-ink: #8c1d1d;
-  --warn-bg: #fbf3dc; --warn-ink: #5e4500;
-  --brand-mark: #9fc3e3;
-
-  --font-brand: "Segoe UI Semibold", "Helvetica Neue", Arial, system-ui, sans-serif;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --text-sm: 0.875rem;
-  --text-lg: 1.125rem;
-  --text-h2: 1.4rem;
-  --text-h1: clamp(1.9rem, 3.8vw, 2.5rem);
-  --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem;
-  --radius: 6px;
-  --container: 1040px;
-  --dur: 160ms;
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sign: #ffc814;
+  --site: #006b3f;
+  --ink: #14130f;
+  --paper: #ffffff;
+  --red: #d92b16;
+  --blue: #00539c;
+  --green: #006b3f;
+  --rule: #d9d6cc;
+  --soft: #f4f2ea;
+  --font: "Archivo", "Archivo Fallback", Arial, sans-serif;
+  --head: "Archivo", "Archivo Head Fallback", Arial, sans-serif;
+  --r: 6px;
+  --r-block: 10px;
+  --pad: 48px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
 html, body { overflow-x: clip; }
-body { margin: 0; font-family: var(--font-body); font-size: 1rem; line-height: 1.55; color: var(--ink); background: var(--paper); }
-h1, h2, h3 { font-family: var(--font-brand); color: var(--ink); line-height: 1.2; overflow-wrap: break-word; min-width: 0; margin: 0 0 var(--s3); text-wrap: balance; }
-h1 { font-size: var(--text-h1); font-weight: 600; max-width: 26ch; }
-h2 { font-size: var(--text-h2); font-weight: 600; }
-h3 { font-size: 1.05rem; font-weight: 600; }
-p { margin: 0 0 var(--s3); max-width: 68ch; }
-code { font-family: var(--font-mono); font-size: 0.85em; background: var(--paper); border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.3em; overflow-wrap: anywhere; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.skip-link { position: absolute; left: var(--s4); top: -4rem; background: var(--surface); padding: var(--s2) var(--s3); min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; }
-.skip-link:focus { top: var(--s2); }
-.muted { color: var(--muted); }
-.error { color: var(--fail-ink); font-weight: 600; }
-.demo-label, .note { font-size: var(--text-sm); color: var(--muted); }
+.masthead .fictional + .ask { flex: none; }
+body { margin: 0; font: 400 18px/1.5 var(--font); color: var(--ink); background: var(--paper); overflow-wrap: break-word; }
+h1, h2, h3 { font-family: var(--head); margin: 0; line-height: 1.05; font-stretch: 114%; font-weight: 850; letter-spacing: -0.02em; text-wrap: balance; }
+h3 { font-size: 1.25rem; font-weight: 800; }
+p { margin: 0 0 16px; max-width: 58ch; }
+a { color: inherit; text-underline-offset: 0.18em; }
+code, pre { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 0.875rem; }
+code { overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+h1:focus-visible, h2:focus-visible, main:focus-visible { outline-offset: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link { position: absolute; left: 16px; top: -80px; z-index: 30; background: var(--paper); padding: 10px 16px; }
+.skip-link:focus { top: 8px; }
+.fine { font-size: 15px; line-height: 1.45; }
+.error { color: var(--red); font-weight: 600; }
 
-.masthead { background: var(--brand); color: var(--accent-ink); }
-.masthead-inner, main, .site-footer { width: 100%; max-width: var(--container); margin: 0 auto; padding-left: var(--s5); padding-right: var(--s5); }
-.masthead-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s2) var(--s4); padding-top: var(--s4); padding-bottom: var(--s4); }
-.brand { margin: 0; font-family: var(--font-brand); font-size: 1.3rem; font-weight: 600; display: flex; align-items: center; gap: var(--s2); }
-.brand-mark { width: 0.95rem; height: 0.95rem; background: var(--brand-mark); border-radius: 2px; display: inline-block; }
-.fictional { margin: 0; font-size: var(--text-sm); opacity: 0.92; }
+/* ---------- controls ---------- */
+button, input, select, textarea { font: inherit; color: inherit; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 14px 28px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--ink); color: var(--sign); font-family: var(--head); font-weight: 700; font-size: 20px; line-height: 1.2; font-stretch: 108%; text-decoration: none; text-align: center; cursor: pointer; }
+.btn:hover:not(:disabled) { background: #000; text-decoration: underline; }
+.btn:disabled { opacity: 0.55; cursor: progress; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.link:disabled { opacity: 0.55; cursor: default; }
+.ask { min-height: 44px; min-width: 64px; padding: 8px 16px; border: 2px solid var(--ink); border-radius: var(--r); background: none; font-weight: 600; cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin: 24px 0; }
 
-main { display: grid; gap: var(--s5); padding-top: var(--s6); padding-bottom: var(--s7); }
-.intro { display: grid; gap: var(--s3); }
-.lede { font-size: var(--text-lg); color: var(--ink-2); margin: 0; }
-.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--s5); min-width: 0; }
 
-.run { border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--s4); margin-bottom: var(--s3); background: var(--paper); }
-.run-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s2) var(--s3); }
-.run-head h3 { margin: 0; }
-.result { font-weight: 600; font-size: var(--text-sm); padding: var(--s1) var(--s3); border-radius: 999px; line-height: 1.2; }
-.button:active, a:active { opacity: 0.85; }
-.result.pass { background: var(--pass-bg); color: var(--pass-ink); }
-.result.fail { background: var(--fail-bg); color: var(--fail-ink); }
-.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s1) var(--s4); margin: var(--s3) 0; font-size: var(--text-sm); }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; overflow-wrap: anywhere; }
-.ops { list-style: none; padding: 0; margin: 0 0 var(--s4); display: grid; gap: var(--s2); }
-.ops li { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--s2) var(--s3); overflow-wrap: anywhere; }
-.keys { padding-left: 1.2rem; margin: var(--s2) 0 0; display: grid; gap: var(--s1); overflow-wrap: anywhere; }
+/* ---------- this provider: one colour, one screen, one action ---------- */
+.masthead { background: var(--site); color: var(--paper); }
+.masthead-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; max-width: 1100px; margin: 0 auto; padding: 20px var(--pad); }
+.brand { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--head); font-stretch: 118%; font-weight: 800; font-size: 20px; }
+.brand-mark { width: 18px; height: 18px; border-radius: 3px; background: var(--paper); }
+.fictional { margin: 0 0 0 auto; font-size: 15px; }
+.masthead .ask { border-color: var(--paper); }
+.masthead :focus-visible { outline-color: var(--paper); }
+.hero { background: var(--site); color: var(--paper); padding: 40px max(var(--pad), calc((100% - 1004px) / 2)) 72px; min-height: 26rem; }
+.hero h1 { font-size: clamp(42px, 7vw, 100px); line-height: 0.94; font-stretch: 116%; letter-spacing: -0.03em; max-width: 14ch; }
+.hero h1:focus-visible { outline-color: var(--paper); }
+.say { font-size: 22px; max-width: 46ch; margin: 24px 0 0; }
+.hero .btn { margin-top: 32px; background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.hero :focus-visible { outline-color: var(--paper); }
+.message { margin: 24px 0 0; font-weight: 700; }
+.more-info, .site-footer { max-width: 1100px; margin: 0 auto; padding: 24px var(--pad); }
+.more-info details { border-bottom: 2px solid var(--ink); }
+.more-info summary { display: flex; align-items: center; min-height: 64px; font-weight: 700; font-size: 20px; cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); border-radius: var(--r); padding: 16px; }
+blockquote { margin: 0 0 16px; border-left: 4px solid var(--site); padding-left: 16px; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 20px; }
+.facts dd { margin: 0; }
+.site-footer { font-size: 15px; }
+.site-footer p { max-width: none; }
+.site-footer a { display: inline-block; padding: 4px 0; }
 
-.assistant .assistant-note { color: var(--muted); font-size: var(--text-sm); }
-.assistant-panels { display: grid; gap: var(--s4); }
-.run-errors { border: 2px solid var(--fail-ink); background: var(--fail-bg); color: var(--fail-ink); border-radius: var(--radius); padding: var(--s3) var(--s4); font-weight: 500; }
-.run-errors ul { margin: var(--s1) 0 0; padding-left: 1.2rem; }
-.run-errors li { overflow-wrap: anywhere; }
-.ns-llmbadge { white-space: normal; border-radius: var(--radius); font-size: var(--text-sm); }
-.ns-llmbadge.mock, .ns-llmbadge.local { background: var(--warn-bg); color: var(--warn-ink); }
+/* The window that confirms a client's request (bridge/write-window.js loads this file). */
+.write-window { max-width: 40rem; margin: 0 auto; padding: 24px var(--pad) 48px; }
+.write-window h1 { font-size: clamp(28px, 6vw, 40px); margin-bottom: 16px; }
+.write-window .panel { border-top: 2px solid var(--ink); padding-top: 16px; margin-bottom: 20px; }
+.write-window summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fields legend { font-weight: 800; padding: 0; margin-bottom: 8px; }
+.field label { display: block; font-weight: 600; }
+input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--paper); padding: 8px 12px; font-size: 16px; }
+.write-window .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.button { min-height: 44px; padding: 8px 20px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--paper); color: var(--ink); font-weight: 700; cursor: pointer; }
+.button.primary { background: var(--ink); color: var(--paper); }
+/* ---------- assistant panel ---------- */
+.chat { position: fixed; z-index: 20; inset: 0 0 0 auto; width: min(460px, 100%); overflow: auto; overscroll-behavior: contain; background: var(--paper); border-left: 4px solid var(--ink); padding: 16px 20px 32px; font-size: 16px; }
+.chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.chat-head h2 { font-size: 24px; }
+.chat-note { font-size: 14px; }
+#assistant-status { font-size: 15px; font-weight: 600; }
+#assistant-status a { display: inline-flex; align-items: center; min-height: 44px; }
+.assistant-panels { display: grid; gap: 16px; }
 
-.site-footer { padding-top: var(--s5); padding-bottom: var(--s6); border-top: 1px solid var(--rule); color: var(--muted); }
-.site-footer p { margin: 0; }
-.site-footer a { padding-block: 13px; color: var(--accent); text-decoration: underline; text-underline-offset: 0.2em; }
-
-@media (max-width: 480px) {
-  .masthead-inner, main, .site-footer { padding-left: var(--s4); padding-right: var(--s4); }
-  .panel { padding: var(--s4); }
-  .facts { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* The test runs and keys arrive after a fetch: reserve their smallest loaded height per width
-   band (measured on the deployed page), so the drill section does not jump (BUG-026, CLS). */
-#runs { min-height: 24.25rem; }
-#keys { min-height: 3.625rem; }
-/* remeasured 17 Dec after the test-log redesign */
-@media (max-width: 480px) { #keys { min-height: 6.5rem; } }
-@media (max-width: 480px) { #runs { min-height: 36.875rem; } }
-
-/* The runtime panel's grey text (#777-#999) reads --ns-muted: the site's AA muted ink instead (BUG-025). */
-#agent-app { --ns-muted: var(--muted); }
-
-/* The assistant panel's controls are at least 44 px tall and its text at least 14 px at every width
-   (BUG-R6, BUG-R10). The runtime's own CSS stays untouched; #agent-app outranks it. */
-#agent-app :is(button, select, input:not([type="checkbox"], [type="radio"])) { min-height: 44px; font-size: 16px; }
-#agent-app summary { min-height: 44px; padding-top: 12px; padding-bottom: 12px; }
-code { font-size: max(0.85em, 0.875rem); }
-#agent-app :is(.ns-aname, .ns-arole, .ns-aaddr, .ns-hint, .ns-key-providers small, .ns-agents h3, .ns-settings, .ns-action-status > *, .ns-llmbadge, .ns-consent-sub, .ns-consent-req, .ns-in-use) { font-size: 14px; }
-#agent-app #ns-export { font-size: 14px !important; } /* inline 11px in the runtime markup */
-#agent-app :is(.ns-key-help a, .ns-key-providers a) { display: inline-flex; align-items: center; min-height: 44px; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
-}
-
-/* Redesign 17 Dec: the runtime panel takes this site's ink and accent instead of its default blue,
-   sentence-case labels, no emoji node icons, and a plain "Execution trace" text control.
-   The runtime's own files stay untouched; #agent-app outranks its CSS. */
-#agent-app { --ns-font: var(--font-body); --ns-bg: var(--surface); --ns-fg: var(--ink); --ns-primary: var(--accent); --ns-accent: var(--accent); --ns-border: var(--rule); --ns-panelbg: var(--surface); --ns-msgbg: var(--paper); --ns-radius: var(--radius); }
-#agent-app :is(.ns-agents h3, .ns-graph h3, .ns-log h3, .ns-modal-card h5) { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
-#agent-app .ns-header { flex-wrap: wrap; gap: var(--s2) var(--s3); border-bottom: 1px solid var(--rule); }
-#agent-app .ns-title { font-family: var(--font-brand); font-weight: 600; font-size: 1.125rem; }
+/* The runtime reads these variables; its own files stay byte-identical to the toolkit. */
+#agent-app { --ns-muted: #4d4a40; --ns-font: var(--font); --ns-bg: var(--paper); --ns-fg: var(--ink); --ns-primary: var(--ink) !important; --ns-accent: var(--ink); --ns-border: var(--rule); --ns-panelbg: var(--paper); --ns-msgbg: var(--soft); --ns-radius: 6px; }
+#agent-app :is(.ns-agents h3, .ns-graph h3, .ns-log h3, .ns-modal-card h5) { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+#agent-app .ns-header { flex-wrap: wrap; gap: 8px 12px; border-bottom: 2px solid var(--ink); }
+#agent-app .ns-title { font-weight: 800; font-size: 18px; }
 #agent-app .ns-breadcrumb { margin-left: auto; }
-#agent-app .ns-anode .ns-aicon { display: none; }
-#agent-app .ns-anode { border-radius: var(--radius); background: var(--surface); transition: border-color var(--dur) var(--ease-out); }
+#agent-app .ns-anode .ns-aicon, #agent-app .ns-anode .ns-aaddr { display: none; }
+#agent-app .ns-anode { border-radius: var(--r); background: var(--paper); }
 #agent-app .ns-anode.active { box-shadow: none; }
 #agent-app .ns-anode.active .ns-adot { animation: none; }
-#agent-app .ns-devtoggle { font-size: 0; min-height: 44px; border: 0; padding: 0 var(--s2); background: none; color: var(--muted); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 0.25em; }
-#agent-app .ns-devtoggle::after { content: "Execution trace"; font-size: var(--text-sm); }
-#agent-app .ns-devtoggle.on { background: none; color: var(--ink); }
+#agent-app .ns-anode.done .ns-adot { background: var(--green); }
+#agent-app .ns-devtoggle { font-size: 0 !important; min-height: 44px; border: 0; padding: 0 8px; background: none; color: var(--ink); text-decoration: underline; }
+#agent-app .ns-devtoggle::after { content: "Execution trace"; font-size: 14px; }
 #agent-app .ns-devtoggle.on::after { content: "Hide execution trace"; }
-#agent-app .ns-llmbadge { border-radius: 3px; font-weight: 500; }
-#agent-app .ns-settings { font-size: var(--text-sm); }
-.site-footer code { font-size: 0.85em; }
-
-/* Round 1 fixes: the runtime's gear glyphs hidden at every width (its labels are kept for screen readers),
-   44 px links in the assistant status line, readable provider-list labels. */
-#agent-app .ns-header .ns-devtoggle { font-size: 0 !important; }
+#agent-app .ns-consent { background: var(--paper); border: 4px solid var(--sign); max-width: 100%; }
+#agent-app .ns-consent-title { font-size: 17px; }
+#agent-app .ns-consent-req { font-style: normal; color: var(--ink); }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions button { background: var(--ink); color: var(--sign); border-radius: var(--r); padding: 8px 14px; }
+#agent-app .ns-consent-actions button.ghost { background: none; color: var(--ink); border: 2px solid var(--ink); }
+#agent-app .ns-consent-done { color: var(--green); }
+#agent-app .ns-hint.warn { color: #5e4500; }
+#agent-app :is(button, select, input:not([type="checkbox"], [type="radio"])) { min-height: 44px; font-size: 16px; }
+#agent-app summary { min-height: 44px; padding-top: 12px; padding-bottom: 12px; }
+#agent-app :is(.ns-aname, .ns-arole, .ns-hint, .ns-key-providers small, .ns-agents h3, .ns-settings, .ns-action-status > *, .ns-llmbadge, .ns-consent-sub, .ns-consent-req, .ns-in-use) { font-size: 14px; }
+#agent-app #ns-export { font-size: 14px !important; } /* inline 11px in the runtime markup */
+#agent-app :is(.ns-key-help a, .ns-key-providers a) { display: inline-flex; align-items: center; min-height: 44px; border-radius: var(--r) !important; }
+#agent-app .ns-key-help { border-radius: var(--r); background: var(--soft); border-color: var(--rule); }
 #agent-app .ns-settings > summary { font-size: 0; }
 #agent-app .ns-settings > summary::after { content: "AI model settings"; font-size: 14px; }
 #agent-app .ns-settings > summary::marker { font-size: 14px; }
-#assistant-status a { display: inline-flex; align-items: center; min-height: 44px; }
-#agent-app .ns-key-help { border-radius: var(--radius); background: var(--paper); border-color: var(--rule); }
+#agent-app :is(.ns-agents, .ns-chat, .ns-log, .ns-graph, .ns-linker) { border-radius: var(--r); }
+#agent-app .ns-linker { background: var(--paper); border-color: var(--rule); }
+.run-errors { border: 2px solid var(--red); color: var(--red); border-radius: var(--r); padding: 12px 16px; margin-bottom: 12px; font-weight: 600; }
+.run-errors ul { padding-left: 18px; }
+/* model badge (rewritten by site.js from what the router reported) */
+#agent-app .ns-llmbadge { white-space: normal; line-height: 1.35; border-radius: var(--r); padding: 4px 12px; font-weight: 600; max-width: 100%; background: var(--soft); color: var(--ink); border: 1px solid var(--rule); }
+#agent-app .ns-llmbadge.error { border-color: var(--red); color: var(--red); }
 
-/* Round 1: Keystone reads as its own test log, not a card stack. Sections are ruled under the navy
-   masthead; runs are rows of the log; results are stamps; the drill operations are a plain table. */
-.panel { background: none; border: 0; border-top: 2px solid var(--brand); border-radius: 0; padding: var(--s5) 0 0; }
-#assistant.panel { background: var(--surface); border: 1px solid var(--rule); border-top: 2px solid var(--brand); border-radius: 0 0 var(--radius) var(--radius); padding: var(--s5); }
-#runs { border-bottom: 1px solid var(--rule); }
-.run { border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; margin: 0; padding: var(--s4) 0; }
-.run .facts { margin: var(--s2) 0; }
-.run p { margin: 0; }
-.result { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; padding: 2px var(--s2); border: 1.5px solid currentColor; border-radius: 3px; background: transparent; }
-.result.pass { background: var(--pass-bg); }
-.result.fail { background: transparent; }
-.ops { gap: 0; border-bottom: 1px solid var(--rule); }
-.ops li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--s3); background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: var(--s2) 0; }
-.ops code { background: none; border: 0; padding: 0; justify-self: start; }
-@media (max-width: 480px) { .ops li { grid-template-columns: minmax(0, 1fr); gap: 0; } .panel { padding: var(--s4) 0 0; } #assistant.panel { padding: var(--s4); } }
 
-/* Round 2: each stored run is one log line at wide widths: runbook, its facts in columns, the stamp. */
-@media (min-width: 48rem) {
-  .run { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s5); }
-  .run-head { display: contents; }
-  .run-head h3 { grid-column: 1; }
-  .run-head .result { grid-column: 2; grid-row: 1; justify-self: end; align-self: baseline; }
-  .run .facts { grid-column: 1 / -1; grid-template-columns: repeat(3, max-content minmax(0, auto)); justify-content: start; column-gap: var(--s3); }
-  .run .facts dd { margin-right: var(--s4); }
-  .run > p { grid-column: 1 / -1; }
+@media (max-width: 800px) {
+  :root { --pad: 20px; }
+  .fictional { order: 3; width: 100%; margin: 0; }
+  .masthead .ask { margin-left: auto; }
+  .hero { padding-top: 24px; padding-bottom: 48px; }
+  .say { font-size: 19px; }
+  .hero .btn { width: 100%; }
 }
-:root { --focus: var(--accent); }
-/* Round 2: runs reservation for the one-line log layout (>= 48rem); narrower bands keep the stacked values. */
-@media (min-width: 48rem) { #runs { min-height: 17.6875rem; } }
-/* Round 3: the masthead is a record header (navy rule and wordmark on the page) instead of a full navy band;
-   runtime boxes and badge in the page's rules and radius. */
-.masthead { background: var(--surface); color: var(--ink); border-bottom: 3px solid var(--brand); }
-.brand { color: var(--brand); }
-.brand-mark { background: var(--brand); }
-.fictional { color: var(--muted); opacity: 1; }
-#agent-app :is(.ns-agents, .ns-chat, .ns-log, .ns-graph, .ns-linker) { border-radius: var(--radius); }
-#agent-app .ns-llmbadge.pending { background: var(--paper); color: var(--ink-2); border: 1px solid var(--rule); }
-#agent-app .ns-linker { background: var(--surface); border-color: var(--rule); }
 
-/* 17 Dec, owner's changes. Colour: Sanzo Wada #126 (Ivory Buff #ebd3a2, Yellow Ocher #e2b540, Deep Lyons Blue #1c4286).
-   Ivory-tinted paper, Deep Lyons Blue wordmark, rules and accent, Yellow Ocher mark under the masthead (decoration only).
-   State labels use Keystone's own face, not a monospace. Every text pair checked at AA. */
-:root { --paper: #f8f1df; --surface: #fffcf4; --rule: #e3d3ad; --brand: #1c4286; --brand-mark: #e2b540; --accent: #1c4286; --focus: #1c4286; --ocher: #e2b540; }
-.masthead { border-bottom: 3px solid var(--brand); box-shadow: 0 3px 0 var(--ocher); }
-.result { font-family: var(--font-brand); font-size: 0.875rem; }
-.ops .op { font-weight: 600; color: var(--ink); }
-
-/* Owner, 17 Dec: the agents list shows names only; the raw network address (hyphens, underscores) is hidden. */
-#agent-app .ns-anode .ns-aaddr { display: none; }
-
-/* Boxes and controls in the assistant take the page's 3 px radius and rules (the runtime's 4 to 8 px radii are overridden here). */
-#agent-app :is(input, button, select, .ns-chat, .ns-agents, .ns-log, .ns-graph, .ns-linker, .ns-anode, .ns-key-help, .ns-consent, .ns-modal-card, .ns-tbox, .ns-msg, .ns-pill, .run-errors) { border-radius: 3px; }
-
-/* The runtime's theme sets --ns-primary inline (green, blue or purple). The site's accent is the assistant's primary colour (BUG-R14). */
-#agent-app { --ns-primary: var(--accent) !important; }
-#agent-app .ns-key-providers a { border-radius: 3px !important; }
-/* Reservations remeasured on the deployed page 18 Dec (signed content, after the one-label change). */
-#keys { min-height: 1.5rem; }
-@media (max-width: 480px) { #keys { min-height: 3.0625rem; } #runs { min-height: 40.375rem; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

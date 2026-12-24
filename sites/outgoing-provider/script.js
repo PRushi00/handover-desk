@@ -1,6 +1,7 @@
-// Ridgeline's operator page: shows the runbook evidence and the open requests, and lets the
-// operator publish a corrected runbook. Page data comes from the site's own API. App.page is
-// imported by site-actions.js, so its method names stay as they are.
+// Ridgeline's page: one task at a time. With ?request=REQ-XXXXXX (the link from the client desk)
+// it shows only that request and one button to publish version two; without it, what this company
+// is. Page data comes from the site's own API. App.page is imported by site-actions.js, so its
+// method names stay as they are.
 
 const API = new URL("./api/", import.meta.url);
 
@@ -70,6 +71,12 @@ function el(tag, props, ...children) {
 
 const short = (hash) => (hash ? `${hash.slice(0, 12)}…` : "none");
 
+/** The request the client desk's link names (display form accepted), or "" when there is none or it is malformed. */
+function linkedReference() {
+  const match = /^REQ-?([0-9A-F]{6})$/i.exec(new URLSearchParams(location.search).get("request")?.trim() ?? "");
+  return match ? `REQ-${match[1].toUpperCase()}` : "";
+}
+
 function setPublishStatus(text, kind = "") {
   const node = document.querySelector("#publish-status");
   node.hidden = !text;
@@ -79,62 +86,72 @@ function setPublishStatus(text, kind = "") {
 
 function renderRunbook(runbook) {
   const signed = runbook.signedManifest;
-  const items = runbook.items.map((item) => el("article", { class: "item" },
+  const items = runbook.items.map((item) => el("article", null,
     el("h3", { text: item.title }),
     el("dl", { class: "facts" },
       el("dt", { text: "Owner" }), el("dd", { text: item.owner }),
       el("dt", { text: "Last tested" }), el("dd", { text: longDate(item.lastTestedOn) })),
-    el("blockquote", { class: "quote" }, el("p", { text: item.quote }))));
+    el("blockquote", null, el("p", { text: item.quote }))));
   document.querySelector("#runbook").replaceChildren(
-    el("div", { class: "version-head" },
-      el("p", { class: "version", text: `Version ${runbook.version}, published ${longDate(runbook.publishedOn)}` }),
-      el("p", { class: "hash" }, "Fingerprint ", el("code", { text: short(runbook.hash) }))),
+    el("p", null, `Version ${runbook.version}, published ${longDate(runbook.publishedOn)}. Fingerprint `, el("code", { text: short(runbook.hash) })),
     signed
-      ? el("p", { class: "signed", text: `Signed by Ridgeline with its ${signed.signature?.keyId ? keyName(signed.signature.keyId).replace(/^./, (c) => c.toLowerCase()) : "published key"}. Public keys are on this site.` })
-      : el("p", { class: "muted", text: "This version is not signed: this site has no signing key configured." }),
-    el("h3", { text: "The runbook text" }),
-    el("pre", { class: "document", text: runbook.document }),
-    el("h3", { text: "Items in this runbook" }),
+      ? el("p", { text: `Signed by Ridgeline with its ${signed.signature?.keyId ? keyName(signed.signature.keyId).replace(/^./, (c) => c.toLowerCase()) : "published key"}.` })
+      : el("p", { text: "This version is not signed: this site has no signing key configured." }),
+    el("pre", { text: runbook.document }),
     ...items,
   );
 }
 
-function renderRequests(requests) {
-  const list = document.querySelector("#requests");
-  if (requests.length === 0) {
-    list.replaceChildren(el("p", { class: "muted", text: "No corrective requests from clients yet." }));
-    return;
+/** The page's one screen: the linked request, or what this company is. */
+function renderTask(reference, request) {
+  const set = (title, say, action = null) => {
+    document.querySelector("#task-heading").textContent = title;
+    document.querySelector("#task-say").textContent = say;
+    document.querySelector("#task-action").replaceChildren(...(action ? [action] : []));
+  };
+  if (!reference) return;
+  if (!request) {
+    set(`We have no request ${shownRef(reference)}.`, "Go back to your Handover Desk tab and send it again.");
+  } else if (request.publishedVersion) {
+    set(`Version ${request.publishedVersion === 2 ? "two" : request.publishedVersion} is published.`, "Go back to your Handover Desk tab.");
+  } else {
+    set("A client asks you to fix your recovery plan.", `Request ${shownRef(reference)}. ${request.note}`,
+      el("button", { class: "btn", type: "button", onclick: () => publishRequest(reference), text: "Publish version two" }));
   }
-  list.replaceChildren(...requests.map((request) => el("div", { class: "request" },
-    el("p", null,
-      el("strong", { text: shownRef(request.reference) }),
-      // The status word and "published as version N" said the same thing twice.
-      ` for ${request.itemId}: ${request.publishedVersion ? `published as version ${request.publishedVersion}` : request.status}`),
-    el("p", { class: "muted", text: `Note: ${request.note}` }),
-    request.status === "open"
-      ? el("button", { class: "button primary", type: "button", onclick: () => publishRequest(request.reference), text: `Publish runbook version 2 for ${shownRef(request.reference)}` })
-      : null)));
+}
+
+/** Without a link, open requests stay reachable, folded away. */
+function renderRequests(requests) {
+  const open = linkedReference() ? [] : requests.filter((request) => request.status === "open");
+  document.querySelector("#waiting").hidden = open.length === 0;
+  document.querySelector("#requests").replaceChildren(...open.map((request) => el("p", null,
+    el("a", { href: `?request=${request.reference}`, text: `Request ${shownRef(request.reference)}` }),
+    ` ${request.note}`)));
 }
 
 async function publishRequest(reference) {
   // The operator's own decision: a human confirm on this site before anything is published.
-  if (!globalThis.confirm(`Publish runbook R07 version 2 for ${shownRef(reference)}? It is signed by Ridgeline and the client can read it. This cannot be undone.`)) {
+  if (!globalThis.confirm(`Publish recovery plan version two for ${shownRef(reference)}? It is signed by Ridgeline and the client can read it. This cannot be undone.`)) {
     setPublishStatus(`Not published: ${shownRef(reference)} is still open.`);
     return;
   }
   const result = await App.page.publish(reference);
-  setPublishStatus(result.ok ? `Published version 2 for ${shownRef(reference)}.` : `Publish refused: ${result.reason}`, result.ok ? "ok" : "error");
+  setPublishStatus(result.ok ? "" : `Publish refused: ${result.reason}`, "error");
   await render();
+  document.querySelector("#task-heading").focus();
 }
 
 async function render() {
+  const reference = linkedReference();
   const [runbook, requests] = await Promise.all([App.page.getRunbook(), App.page.listRequests()]);
   renderRunbook(runbook);
   renderRequests(requests);
+  renderTask(reference, requests.find((request) => request.reference === reference));
 }
 
 if (typeof document !== "undefined") {
   render().catch((error) => {
-    document.querySelector("#runbook").replaceChildren(el("p", { class: "error", text: `Could not load the runbook: ${error.message}` }));
+    document.querySelector("#runbook").replaceChildren(el("p", { class: "error", text: `Could not load the plan: ${error.message}` }));
+    setPublishStatus(`Could not reach this site's data: ${error.message}`, "error");
   });
 }

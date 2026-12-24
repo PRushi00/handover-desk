@@ -1,8 +1,10 @@
 // Keyless UI pass on the deployed origins, clicking the real page controls (popup blocking ON).
 // Steps 1-8 of the call graph, the REC-03 exception dialog, Verify this receipt, and the receipt
 // download. Screenshots and the downloaded receipt go to tools/.tmp/evidence/integration/.
+// HD_LOCAL=1: the client desk and leaving provider pages come from sites/ (on their production
+// origins, so CORS, the bridge, drills and signatures behave as live); /api/* stays live.
 import { chromium } from "playwright";
-import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -10,7 +12,7 @@ const CLIENT = "https://handover-client-desk.vercel.app/";
 const OUT = path.resolve("tools/.tmp/evidence/integration");
 mkdirSync(OUT, { recursive: true });
 const results = [];
-const focusAt = () => page.evaluate(() => `${document.activeElement.tagName}#${document.activeElement.id}${document.activeElement.closest("li.step")?.id ?? ""}`);
+const focusAt = () => page.evaluate(() => `${document.activeElement.tagName}#${document.activeElement.id}${document.activeElement.closest(".step, #receipt")?.id ?? ""}`);
 const check = (name, ok, detail = "") => { results.push({ name, ok: Boolean(ok), detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` :: ${detail}` : ""}`); };
 
 const context = await chromium.launchPersistentContext(mkdtempSync(path.join(os.tmpdir(), "kl-ui-")), {
@@ -20,6 +22,20 @@ const context = await chromium.launchPersistentContext(mkdtempSync(path.join(os.
   ignoreDefaultArgs: ["--disable-popup-blocking"],
   args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn"],
 });
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".hocon": "text/plain" };
+if (process.env.HD_LOCAL) {
+  for (const [origin, site] of [[CLIENT, "client-desk"], ["https://handover-outgoing-provider.vercel.app/", "outgoing-provider"]]) {
+    await context.route(`${origin}**`, (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.startsWith("/api/")) return route.fallback();
+      const file = path.resolve("sites", site, url.pathname === "/" ? "index.html" : url.pathname.slice(1));
+      if (!existsSync(file)) return route.fulfill({ status: 404, body: "not found" });
+      const headers = { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", "access-control-allow-origin": "*" };
+      if (url.pathname === "/runtime/sandbox-worker.js") headers["content-security-policy"] = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'";
+      return route.fulfill({ status: 200, headers, body: readFileSync(file) });
+    });
+  }
+}
 const page = context.pages()[0] || (await context.newPage());
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -33,6 +49,7 @@ page.on("dialog", (d) => d.accept()); // only the provider's own publish confirm
 
 await page.addInitScript(() => localStorage.setItem("handover-desk:keyless", "on"));
 await page.goto(CLIENT);
+await page.locator("#ask").click();
 await page.getByRole("button", { name: "AI model settings" }).or(page.getByText("AI model settings", { exact: false })).first().click();
 await page.getByText("Advanced settings", { exact: false }).first().click();
 await page.locator("#ns-router").fill("http://127.0.0.1:9999/v1");
@@ -40,6 +57,7 @@ await page.locator("#ns-model").fill("alibaba/qwen3.8-flash");
 await page.locator("#ns-key").fill("test-mock-key-local-only");
 await page.getByRole("button", { name: "Save and start" }).click();
 await page.waitForTimeout(2500);
+await page.goto(`${CLIENT}#check/1`);
 // BUG-024 probe (QA's method), installed after "Save and start" (which reloads the page) and before
 // the first step: is the live region ever detached, and does its text change? Not an init script:
 // that would also run in the keep-warm's sandboxed frames, where Chrome logs "Blocked script execution".
@@ -60,53 +78,57 @@ const allowIfAsked = async (ms = 60000) => {
   await allow.waitFor({ timeout: ms });
   await allow.click();
 };
-const step = (name) => page.getByRole("button", { name, exact: true });
+const act = (key) => page.locator(`[data-key="${key}"]`);
+const next = () => act("next").click();
 const shot = (file) => page.screenshot({ path: path.join(OUT, file), fullPage: true });
+const onStep = (n, text) => page.locator(`#step-${n} h2`).filter({ hasText: text }).waitFor({ timeout: 120000 });
 
 await page.locator("#keyless-banner:not([hidden])").waitFor();
 check("keyless banner visible", true, await page.locator("#keyless-banner").textContent());
 await shot("ui-01-keyless-on.png");
-// BUG-004: the switch re-renders at once, both ways (banner and keyless step buttons).
-const keylessView = () => page.evaluate(() => ({ banner: !document.querySelector("#keyless-banner").hidden, button: [...document.querySelectorAll("button")].some((b) => b.textContent === "Send the correction request (keyless)") }));
+// BUG-004: the switch re-renders at once, both ways (banner).
 await page.locator("#keyless-switch").uncheck();
-const viewOff = await keylessView();
+const viewOff = await page.locator("#keyless-banner").isVisible();
 await page.locator("#keyless-switch").check();
-const viewOn = await keylessView();
-check("keyless switch re-renders at once (off: no banner or keyless button; on: both)", !viewOff.banner && !viewOff.button && viewOn.banner && viewOn.button, JSON.stringify({ viewOff, viewOn }));
+const viewOn = await page.locator("#keyless-banner").isVisible();
+check("keyless switch re-renders at once (off: no banner; on: banner)", !viewOff && viewOn, JSON.stringify({ viewOff, viewOn }));
 
 // Step 1: the evidence arrives, signed.
-await step("Read the outgoing provider's evidence").click();
+await act("read").click();
 await allowIfAsked();
-await page.getByText("Done", { exact: true }).first().waitFor({ timeout: 120000 });
+await onStep(1, "Six documents arrived, signed.");
 check("step 1 evidence read, six items", true);
+await next();
 
 // Step 2: drill v1 fails.
-await step("Run the drill on R07 version 1").click();
+await act("drill-1").click();
 await allowIfAsked();
-await page.getByText("Drill failed at step").waitFor({ timeout: 120000 });
-check("step 2 drill v1 fails with a named step", true);
-check("step 2 result message shows inside step 2, not at the top (BUG-006)", await page.locator("#step-2 .message").filter({ hasText: "the drill failed" }).isVisible());
+await onStep(2, "The plan failed.");
+check("step 2 drill v1 fails with a missing record", await page.locator("#step-2 .rec.gone").count() === 1);
+check("step 2 result shows inside step 2, not at the top (BUG-006)", await page.locator("#step-2 h2").isVisible() && await page.locator("#step-2 .records").isVisible());
+await next();
 
-// BUG-003: with keyless off, step 3 offers the keyless path itself (no dead end for a visitor without a key).
+// BUG-003: with keyless off, step 3 still offers the recorded reply (no dead end for a visitor without a key).
 await page.locator("#keyless-switch").uncheck();
-await step("No AI key? Turn on Keyless mode").click();
-check("step 3 offers Keyless mode when it is off, and the offer turns it on", await page.locator("#keyless-switch").isChecked() && await step("Explain the failure (keyless, recorded)").isVisible());
+check("step 3 offers the recorded reply when the switch is off", await act("explain").isVisible() && await act("ask-live").isVisible());
+await page.locator("#keyless-switch").check();
 
-// Step 3: keyless explain, cross-checked.
-await step("Explain the failure (keyless, recorded)").click();
-await page.getByText("Cross-checked", { exact: true }).first().waitFor({ timeout: 60000 });
-check("step 3 keyless explain cross-checked against the signed request", true);
+// Step 3: keyless explain, cross-checked, then the search.
+await act("explain").click();
+await page.locator("#step-3 .recorded-output").waitFor({ timeout: 60000 });
+check("step 3 keyless explain cross-checked against the signed request", /matched this to the signed drill result/.test(await page.locator("#step-3").innerText()));
 const afterExplain = await focusAt();
 check("focus after Explain stays in step 3, not on <body> (BUG-023)", /step-3$/.test(afterExplain), afterExplain);
-check("step 3 labels the recorded reply where it is shown, no \"chat below\" promise (BUG-005)", await page.locator("#step-3 .recorded-output").filter({ hasText: "Recorded reply from the incoming assistant" }).isVisible() && !/chat below/.test(await page.locator("#step-3").innerText()));
-
-// Step 4: search, then the correction request through the provider's own window.
-await step("Route the need to the outgoing provider").click();
+check("step 3 labels the recorded reply where it is shown, no \"chat below\" promise (BUG-005)", await page.locator("#step-3 .recorded-output").filter({ hasText: "Recorded reply from the new provider" }).isVisible() && !/chat below/.test(await page.locator("#step-3").innerText()));
+await act("passage").click();
 await page.locator(".passage").first().waitFor({ timeout: 60000 });
-check("step 4 search returns cited passages", true);
+check("step 3 search returns cited passages", true);
 const afterRoute = await focusAt();
-check("focus after Route stays in step 4, not on <body> (BUG-023)", /step-4$/.test(afterRoute), afterRoute);
-await step("Send the correction request (keyless)").click();
+check("focus after the search stays in step 3, not on <body> (BUG-023)", /step-3$/.test(afterRoute), afterRoute);
+await next();
+
+// Step 4: the correction request through the provider's own window.
+await act("correction").click();
 const openBtn = page.getByRole("button", { name: /^Open Ridgeline/ });
 await openBtn.first().waitFor({ timeout: 120000 });
 const [popup] = await Promise.all([context.waitForEvent("page", { timeout: 60000 }), openBtn.first().click()]);
@@ -124,34 +146,37 @@ await popup.waitForEvent("close", { timeout: 30000 }).catch(() => {});
 await page.waitForTimeout(2500);
 const reference = await page.evaluate(() => (JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").providerResponses || []).filter((e) => e.reference).pop()?.reference ?? null);
 check("step 4 correction request recorded through the provider window", /^REQ-[0-9A-F]{6}$/.test(reference ?? ""), reference ?? "no reference");
-const sentButton = page.locator('[data-key="correction"]');
-check("after a recorded request the send button is disabled and names it (BUG-027)", await sentButton.isDisabled() && (await sentButton.textContent()) === `Correction request sent: ${reference}`, await sentButton.textContent());
+await onStep(4, "Now you play the leaving provider.");
+check("after a recorded request the send button is gone and the reference is shown (BUG-027)", await act("correction").count() === 0 && (await page.locator("#step-4 .ref").innerText()).includes(reference.replace("-", "")), await page.locator("#step-4 .ref").innerText());
+const linkH = await act("provider-link").evaluate((n) => Math.round(n.getBoundingClientRect().height));
+check("step-4 provider link is at least 44 px tall (BUG-029)", linkH >= 44, `${linkH} px`);
 
-// Step 5: the operator publishes v2 on the provider's own site (a separate page of this context).
-const provider = await context.newPage();
+// The operator publishes v2 on the provider's own page, reached by the link with the reference.
+const [provider] = await Promise.all([context.waitForEvent("page"), act("provider-link").click()]);
 provider.on("dialog", (d) => d.accept()); // the provider operator confirm (its own site)
-await provider.goto("https://handover-outgoing-provider.vercel.app/");
-await provider.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).click();
+await provider.getByRole("button", { name: /^Publish (runbook )?version (2|two)/ }).click();
 await provider.waitForTimeout(4000);
 await provider.close();
-await page.locator("#reference").fill(reference);
-await step("Read the published version 2").click();
-await allowIfAsked(30000).catch(() => {});
-await page.getByText("Version 2 read").first().waitFor({ timeout: 120000 });
-check("step 5 client reads published v2", true);
+await page.bringToFront();
+if (await act("published").count()) await act("published").click();
+await allowIfAsked(8000).catch(() => {});
+await onStep(4, "Version two is here.");
+check("step 4 client reads published v2", true);
+await next();
 
-// Step 6: drill v2 passes.
-await step("Run the drill on R07 version 2").click();
-await allowIfAsked(30000).catch(() => {});
-await page.locator("#step-6").getByText("Incoming drill on R07 version 2: the drill passed.").waitFor({ timeout: 120000 });
-check("step 6 drill on v2 passes", true);
+// Step 5: drill v2 passes.
+await act("drill-2").click();
+await allowIfAsked(8000).catch(() => {});
+await onStep(5, "All three came back.");
+check("step 5 drill on v2 passes", await page.locator("#step-5 .rec.gone").count() === 0);
+await next();
 
-// Step 7: readings checked (recorded, labelled); REC-03 needs an exception.
-await step("Check the readings (recorded, no key used)").click();
-await page.getByText("Blocking approval: REC03").waitFor({ timeout: 60000 });
-check("step 7 readings checked, approval blocked only by REC-03", true);
+// Step 6: readings checked (recorded, labelled); REC-03 needs an exception.
+await act("check").click();
+await onStep(6, "One is refused.");
+check("step 6 readings checked, approval blocked only by REC-03", await page.locator("#step-6 .items li.stop").count() === 1);
 await page.locator('[data-key="exception-incident-register"]').click();
-await page.locator("#dialog-title").filter({ hasText: "Accept REC03" }).waitFor({ timeout: 10000 });
+await page.locator("#dialog-title").filter({ hasText: "REC03" }).waitFor({ timeout: 10000 });
 check("REC-03 exception dialog says Refused", (await page.locator("#dialog-body").textContent()).includes('the status "Refused"'));
 await shot("ui-02-rec03-exception-refused.png");
 // BUG-008: an empty reason keeps the dialog open with the error under the field.
@@ -166,63 +191,62 @@ const exceptions = await page.evaluate(() => JSON.parse(localStorage.getItem("ha
 check("REC-03 exception stored with status Refused", exceptions.some((e) => e.id === "incident-register" && e.status === "Refused"), JSON.stringify(exceptions.map((e) => e.status)));
 
 // Step 8: approve (bank signature + approver key), receipt stored.
-await step("Approve the versioned handover").click();
-await page.locator("#dialog-title").filter({ hasText: "Approve the versioned handover" }).waitFor({ timeout: 10000 });
+await act("approve").click();
+await page.locator("#dialog-title").filter({ hasText: "Approve the handover" }).waitFor({ timeout: 10000 });
 // Escape after the earlier confirmed exception dialog must not approve (BUG-009: the assistant's approval uses this dialog too).
 await page.keyboard.press("Escape");
 await page.waitForTimeout(1500);
 check("Escape on the approve dialog approves nothing", (await page.locator("#receipt-body .receipt-line").count()) === 0 && !(await page.locator("#confirm-dialog").evaluate((d) => d.open)));
-await step("Approve the versioned handover").click();
-await page.locator("#dialog-title").filter({ hasText: "Approve the versioned handover" }).waitFor({ timeout: 10000 });
+await act("approve").click();
+await page.locator("#dialog-title").filter({ hasText: "Approve the handover" }).waitFor({ timeout: 10000 });
 await page.locator("#dialog-confirm").click();
-await page.getByText("Approved.").first().waitFor({ timeout: 120000 }).catch(() => {});
 await page.locator("#receipt-body .receipt-line").waitFor({ timeout: 120000 });
-check("step 8 approval recorded, receipt shown", true);
+check("approval recorded, receipt shown", true);
 const afterApprove = await focusAt();
-check("focus after approval stays in step 7, not on <body> (BUG-023)", /step-7$/.test(afterApprove), afterApprove);
-check("step 7 says the approval is done, no refusal (BUG-011 save wrapper)", (await page.locator("#step-7 .message").innerText()) === "Approving the handover: done.", await page.locator("#step-7 .message").innerText());
+check("focus after approval lands on the receipt, not on <body> (BUG-023)", /receipt$/.test(afterApprove), afterApprove);
+const said = await page.locator("#message").textContent();
+check("approval says it is done, no refusal (BUG-011 save wrapper)", said === "Approving the handover: done.", said);
 // A reload after the probe was installed leaves no __live: the check then fails, it does not pass.
 const live = await page.evaluate(() => { const probe = window.__live ?? { node: null, detached: -1, texts: [] }; return { same: probe.node === document.getElementById("message"), connected: probe.node?.isConnected, hidden: probe.node?.hidden, detached: probe.detached, texts: probe.texts.filter(Boolean) }; });
 check("one live region, never detached or hidden, its text changes with each step (BUG-024)", live.same && live.connected && !live.hidden && live.detached === 0 && live.texts.some((t) => t.startsWith("Working: ")) && live.texts.includes("Approving the handover: done."), JSON.stringify({ ...live, texts: live.texts.length }));
 await page.locator("#receipt").scrollIntoViewIfNeeded();
 await shot("ui-03-receipt.png");
-const sigText = await page.locator("#receipt-body ul").first().textContent();
+const sigText = await page.locator("#receipt-body .signatures").first().textContent();
 check("receipt names bank and approver signatures", /Bank organisation: approval signed by/.test(sigText) && /Approver: /.test(sigText), sigText.slice(0, 160));
 
 check("receipt panel states the readings were recorded (BUG-015)", /Readings: Recorded extraction \(no key used\)/.test(await page.locator("#receipt-body").innerText()));
 check("receipt panel shows no stray \"null\" before Verify (BUG-001)", !/\bnull\b/.test(await page.locator("#receipt-body").innerText()));
 
 // Verify this receipt: every check PASS.
-await page.getByRole("button", { name: "Verify this receipt", exact: true }).click();
+await act("verify").click();
 await page.locator(".verify").waitFor({ timeout: 30000 });
 const lines = await page.locator(".verify li").allTextContents();
 check("Verify this receipt lists every check PASS", lines.length >= 10 && lines.every((l) => l.startsWith("Pass")), `${lines.length} checks`);
 await shot("ui-04-verify.png");
 
 // Download the receipt to the repo's evidence folder (never the user's Downloads).
-const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download the receipt (JSON)" }).click()]);
+const [download] = await Promise.all([page.waitForEvent("download"), act("download").click()]);
 const file = path.join(OUT, "receipt-ui-download.json");
 await download.saveAs(file);
 check("receipt downloaded", true, path.relative(process.cwd(), file));
 
-// BUG-021: at phone and tablet widths the checklist has no sideways scroller and the quote sits inside its panel.
+// BUG-021: at phone and tablet widths the six items have no sideways scroller and the quote sits inside its panel.
+await page.goto(`${CLIENT}#how`);
 for (const width of [390, 768, 1024]) {
   await page.setViewportSize({ width, height: 900 });
-  const t = await page.evaluate(() => { const wrap = document.querySelector("#checklist .table-wrap"); const panel = document.querySelector("#checklist").getBoundingClientRect(); const q = document.querySelector("#items-table .quote").getBoundingClientRect(); return { client: wrap.clientWidth, scroll: wrap.scrollWidth, quoteInside: q.left >= panel.left && q.right <= panel.right }; });
-  check(`checklist at ${width} has no hidden columns: rows stack as cards (BUG-021)`, t.scroll <= t.client && t.quoteInside, JSON.stringify(t));
+  const t = await page.evaluate(() => { const wrap = document.querySelector("#checklist .table-wrap"); const panel = document.querySelector("#checklist").getBoundingClientRect(); const q = document.querySelector("#items-table .quote").getBoundingClientRect(); return { client: wrap.clientWidth, scroll: wrap.scrollWidth, quoteInside: q.left >= panel.left && q.right <= panel.right, page: document.documentElement.scrollWidth <= innerWidth }; });
+  check(`six items at ${width} have no hidden columns: rows stack (BUG-021)`, t.scroll <= t.client && t.quoteInside && t.page, JSON.stringify(t));
   if (width === 390) {
+    await page.locator("#ask").click();
     const small = await page.evaluate(() => [...document.querySelectorAll("#agent-app :is(button, select, summary, input:not([type=checkbox], [type=radio]))")].filter((n) => n.getClientRects().length && n.getBoundingClientRect().height < 44).map((n) => `${(n.textContent || n.placeholder || n.tagName).trim().slice(0, 24)} ${Math.round(n.getBoundingClientRect().height)}`));
     check("assistant panel controls at 390 are at least 44 px tall (BUG-022)", small.length === 0, small.slice(0, 4).join(" | "));
-  }
-  if (width === 768) {
-    const linkH = await page.evaluate(() => Math.round(document.querySelector("#steps a.touch-link")?.getBoundingClientRect().height ?? 0));
-    check("step-5 provider link at 768 is at least 44 px tall (BUG-029)", linkH >= 44, `${linkH} px`);
+    await page.locator("#assistant-close").click();
   }
 }
 await page.setViewportSize({ width: 1440, height: 900 });
 // BUG-025: the runtime panel's grey text uses the site's AA inks: muted #56606c, or ink-2 #3c4753 for the redesign's sentence-case labels.
 const greys = await page.evaluate(() => [...document.querySelectorAll("#agent-app :is(.ns-arole, .ns-aaddr, .ns-agents h3, #ns-newchat)")].map((n) => getComputedStyle(n).color));
-check("assistant panel grey text uses the site's muted ink (BUG-025)", greys.length > 0 && greys.every((c) => c === "rgb(86, 96, 108)" || c === "rgb(60, 71, 83)"), [...new Set(greys)].join(" "));
+check("assistant panel grey text uses the site's AA inks (BUG-025)", greys.length > 0 && greys.every((c) => c === "rgb(77, 74, 64)" || c === "rgb(20, 19, 15)"), [...new Set(greys)].join(" "));
 
 check("no page errors or failed requests (dev mock probe excluded)", errors.length === 0 && failedUrls.length === 0, [...errors, ...failedUrls].slice(0, 3).join(" | "));
 writeFileSync(path.join(OUT, "keyless-ui-pass.json"), JSON.stringify({ at: new Date().toISOString(), reference, results, errors }, null, 2));

@@ -3,155 +3,184 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Handover Desk: client desk, Northgate Savings Bank (demo)</title>
-  <meta name="description" content="Handover Desk: a bank checks an IT service handover from one provider to another. Independent agents read each provider’s evidence, an incoming provider tests the runbook, and the bank accepts a versioned handover. Simulated demo data.">
-  <meta property="og:title" content="Handover Desk: prove the handover is ready">
-  <meta property="og:description" content="Independent agents. Verifiable evidence. Accountable handovers. Simulated demo data.">
+  <title>Handover Desk: test the handover before you sign it</title>
+  <meta name="description" content="When a bank changes IT provider, Handover Desk makes the new provider run the old one's recovery plan. The bank signs only when every record comes back. Demo: all companies are fictional.">
+  <meta property="og:title" content="They said the backup plan works. Test it.">
+  <meta property="og:description" content="Three websites, each with its own agent, check an IT handover before the bank signs. Demo: all companies are fictional.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og-image.png">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#ffc814">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script src="view.js"></script>
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to the handover</a>
-  <header class="masthead">
-    <div class="masthead-inner">
-      <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Handover Desk</p>
-      <nav aria-label="Page sections">
-        <a href="#case">Case</a>
-        <a href="#steps">Steps</a>
-        <a href="#checklist">Checklist</a>
-        <a href="#receipt">Receipt</a>
-        <a href="#assistant">Assistant</a>
-      </nav>
-    </div>
+  <a class="skip-link" href="#main">Skip to the content</a>
+
+  <header class="bar">
+    <a class="logo" href="#home">Handover Desk</a>
+    <nav aria-label="Pages">
+      <a href="#how">How it works</a>
+      <a href="#receipt">Receipt</a>
+    </nav>
+    <button type="button" id="ask" class="ask" aria-controls="assistant" aria-expanded="false">Ask</button>
   </header>
-  <p id="keyless-banner" class="keyless-banner" role="status">Recorded demo, no AI key used: each AI turn is a recorded output. The drill, search, signatures and checks run live.</p>
 
-  <main id="main">
-    <section class="intro" aria-labelledby="intro-heading">
-      <div class="intro-text">
-        <p class="case-ref"><span id="case-ref">Handover case</span></p>
-        <p class="demo-label case-note" role="note">Simulated demo data: the bank and both providers are fictional</p>
-        <h1 id="intro-heading">Core backup and recovery service handover</h1>
-        <p class="lede" id="case-lede">Ridgeline IT Services hands the service to Keystone Managed Ops on 31 January 2027. Six items must pass before Northgate Savings Bank signs.</p>
-        <div class="intro-actions">
-          <a class="button primary" href="#steps">Go to step 1</a>
-          <a class="text-link" href="#keyless-switch">No AI key? Use Keyless mode</a>
-        </div>
-      </div>
-      <div class="register" aria-labelledby="register-heading">
-        <h2 id="register-heading" class="register-head">Exit checklist</h2>
-        <!-- First paint matches the demo case, so nothing moves when the script renders the live state (Lighthouse CLS). -->
-        <ol id="register-list" class="register-list">
-          <li><span class="reg-code">R07</span><span class="reg-title">Backup restore runbook</span><span class="badge badge-not-checked">Not checked</span></li>
-          <li><span class="reg-code">R03</span><span class="reg-title">Payment failover runbook</span><span class="badge badge-not-checked">Not checked</span></li>
-          <li><span class="reg-code">R11</span><span class="reg-title">Identity recovery runbook</span><span class="badge badge-not-checked">Not checked</span></li>
-          <li><span class="reg-code">REC01</span><span class="reg-title">Service account removal record</span><span class="badge badge-not-checked">Not checked</span></li>
-          <li><span class="reg-code">REC02</span><span class="reg-title">Credential rotation record (no values)</span><span class="badge badge-not-checked">Not checked</span></li>
-          <li><span class="reg-code">REC03</span><span class="reg-title">Incident register</span><span class="badge badge-not-checked">Not checked</span></li>
-        </ol>
-        <p id="register-state" class="register-state">6 of 6 items still block approval.</p>
-      </div>
-    </section>
-
+  <main id="main" tabindex="-1">
     <p id="message" class="sr-only" role="status" aria-live="polite"></p>
 
-    <section id="case" class="panel" aria-labelledby="case-heading">
-      <h2 id="case-heading">1. Create the handover</h2>
-      <p class="muted">The demo case is loaded; edit it only to try your own. Fields marked Private stay in this browser: code checks them, and no provider or model receives them.</p>
-      <form id="create-form" class="create-form" novalidate>
-        <div class="field-grid">
-          <label>Bank<input name="bank" required maxlength="120" autocomplete="organization"></label>
-          <label>Service<input name="service" required maxlength="120"></label>
-          <label>Outgoing provider (leaving)<input name="outgoingName" required maxlength="120"></label>
-          <label>Incoming provider (taking over)<input name="incomingName" required maxlength="120"></label>
-          <fieldset class="date-field">
-            <legend>Cutover date <span class="hint">Private</span></legend>
-            <div class="date-parts">
-              <label>Day<select data-date="day"></select></label>
-              <label>Month<select data-date="month"></select></label>
-              <label>Year<select data-date="year"></select></label>
-            </div>
-            <input type="hidden" name="cutoverDate">
-          </fieldset>
-          <label>Oldest acceptable test, days <span class="hint">Private</span><input name="maxTestAgeDays" type="number" min="1" max="730" step="1" required></label>
+    <div id="v-home" class="view">
+      <section class="hero" aria-labelledby="home-heading">
+        <div class="hero-copy">
+          <h1 id="home-heading" tabindex="-1">They said the backup plan works. Test it.</h1>
+          <div class="hero-side">
+            <p>When a bank changes IT provider, Handover Desk makes the new provider run the old one's recovery plan. The bank signs only when every record comes back.</p>
+            <p class="hero-go"><a class="btn" id="start" href="#check">Start the check</a><a class="more" href="https://youtu.be/uYBiDMuaCl8" rel="noopener" target="_blank">Watch the video</a></p>
+          </div>
         </div>
-        <label class="wide">Exit terms <span class="hint">Private</span><textarea name="exitTerms" rows="2" maxlength="500"></textarea></label>
-        <div class="form-actions">
-          <button type="submit" class="button">Create handover</button>
-          <button type="button" id="reset" class="button quiet nowrap">Start over with the demo case</button>
+        <ul class="records big" aria-label="The test: two of three records came back">
+          <li class="rec"><span>Came back</span><b>101</b></li>
+          <li class="rec"><span>Came back</span><b>102</b></li>
+          <li class="rec gone"><span>Missing</span><b>103</b></li>
+        </ul>
+      </section>
+
+      <section class="band" aria-labelledby="band-heading">
+        <h2 id="band-heading">Three websites. Each has its own agent.</h2>
+        <div class="sites">
+          <div class="site desk"><h3>The bank's desk</h3><p>You are here. Its agent asks your permission before it contacts anyone.</p></div>
+          <p class="gate"><span>Your OK</span></p>
+          <div class="site leaving"><h3>The leaving provider</h3><p>Ridgeline. Its agent hands over signed evidence and takes a request to fix it.</p></div>
+          <div class="site new"><h3>The new provider</h3><p>Keystone. Its agent runs the recovery plan and reports what came back.</p></div>
         </div>
-        <p id="create-error" class="error" role="alert" hidden></p>
-      </form>
-      <p class="muted">Exit checklist for the IT service transition: six required items, each read from its provider’s own site.</p>
-      <dl id="case-summary" class="summary"></dl>
-    </section>
+        <p class="turn">First run: <strong>2 of 3 records</strong>. After the fix: <strong>3 of 3</strong>. Then the bank can sign.</p>
+        <p>For the person at a bank who manages IT suppliers.</p>
+        <p>No AI key needed. If you add your own, it goes straight to your AI provider.</p>
+        <p class="fine">The bank, both providers and the records are made up. The recovery steps come from a real runbook GitLab publishes.</p>
+      </section>
+    </div>
 
-    <section id="steps" class="panel" aria-labelledby="steps-heading">
-      <h2 id="steps-heading">2. Check the handover, step by step</h2>
-      <label class="switch"><input type="checkbox" id="keyless-switch" role="switch" checked> Keyless mode: no AI key, recorded AI turns (the checks still run live)</label>
-      <p id="steps-wait" class="muted" role="status">Connecting to the assistant… The steps start when it is ready.</p>
-      <ol id="step-list" class="steps"></ol>
-    </section>
+    <div id="v-check" class="view check">
+      <h1 class="sr-only">The check</h1>
+      <nav class="rail" aria-label="The six steps">
+        <p id="rail-now" class="rail-now"></p>
+        <ol id="rail-list"></ol>
+      </nav>
+      <div class="stage">
+        <p id="steps-wait" class="wait" role="status">Connecting to the assistant. The buttons start when it is ready.</p>
+        <div id="step-list"></div>
+      </div>
+      <div class="rail-foot">
+        <p id="keyless-banner" role="status">Recorded demo, no AI key used.</p>
+        <label class="switch"><input type="checkbox" id="keyless-switch" role="switch" checked> Use recorded AI replies (no key)</label>
+        <p><button type="button" id="reset" class="link">Start over</button> <a href="#how">How it works</a></p>
+        <p class="fine">Demo. The bank and both providers are fictional. The recovery steps come from a real runbook GitLab publishes.</p>
+      </div>
+    </div>
 
-    <section id="checklist" class="panel" aria-labelledby="checklist-heading">
-      <h2 id="checklist-heading">What each claim rests on</h2>
-      <dl class="legend">
-        <div><dt><span class="badge badge-claim">Claim</span></dt><dd>The provider says so.</dd></div>
-        <div><dt><span class="badge badge-evidence">Evidence</span></dt><dd>A dated, signed provider record whose quote and date are found in the provider’s own text.</dd></div>
-        <div><dt><span class="badge badge-verified">Verified</span></dt><dd>A second source confirms it: the incoming provider’s test of that exact version, or the bank’s own records.</dd></div>
+    <div id="v-receipt" class="view page">
+      <section id="receipt" aria-labelledby="receipt-heading">
+        <h1 id="receipt-heading" tabindex="-1">The receipt</h1>
+        <div id="receipt-body"></div>
+      </section>
+    </div>
+
+    <div id="v-how" class="view page">
+      <h1 id="how-heading" tabindex="-1">How it works</h1>
+
+      <h2>Three websites, three agents</h2>
+      <dl class="who">
+        <div class="desk"><dt>The bank's desk (this site)</dt><dd>Sees everything you type here. Keeps your case and private terms in this browser.</dd></div>
+        <div class="leaving"><dt>The leaving provider, Ridgeline</dt><dd>Sees what you ask it for: document names, the missing step, and your request. Never your private terms.</dd></div>
+        <div class="new"><dt>The new provider, Keystone</dt><dd>Sees the leaving provider's signed recovery plan, and nothing about the bank.</dd></div>
       </dl>
-      <p class="muted">A critical item must be Verified. An item that is not critical can pass at Claim only as a named exception.</p>
-      <p id="reading-mode" class="mode-line"></p>
-      <div class="table-wrap">
-        <table id="items-table" role="table">
-          <caption class="sr-only">Required items, their status, test basis and signatures</caption>
-          <thead role="rowgroup">
-            <tr role="row">
-              <th scope="col" role="columnheader">Item</th>
-              <th scope="col" role="columnheader">Status</th>
-              <th scope="col" role="columnheader">Version and hash</th>
-              <th scope="col" role="columnheader">Test basis</th>
-              <th scope="col" role="columnheader">Signed by</th>
-              <th scope="col" role="columnheader">Checks</th>
-              <th scope="col" role="columnheader">Quote checked in code</th>
-            </tr>
-          </thead>
-          <tbody id="items-body" role="rowgroup"></tbody>
-        </table>
-      </div>
-      <p id="readiness" class="readiness" role="status" tabindex="-1"></p>
-    </section>
 
-    <section id="diff" class="panel" aria-labelledby="diff-heading">
-      <h2 id="diff-heading">Version change: R07 backup restore runbook</h2>
-      <div id="diff-body"></div>
-    </section>
+      <h2>You say yes first</h2>
+      <p>Before the desk contacts another website, a card asks you. You choose Allow, Always allow or Decline. A change on another website happens in that website's own window, after you confirm it there.</p>
+      <p>After you allow a provider, this page reloads that provider's public key file every 20 seconds while it is open, so the connection does not drop. The request carries no case data.</p>
 
-    <section id="receipt" class="panel" aria-labelledby="receipt-heading">
-      <h2 id="receipt-heading">3. Accept and receipt</h2>
-      <div id="receipt-body"></div>
-    </section>
+      <h2>Keys and AI</h2>
+      <p>No key is needed. Without one, AI replies are recorded and labelled, and the drill, search, signatures and checks still run live. With your own key, it goes from your browser straight to your AI provider. Code decides every result. No model can approve anything.</p>
 
-    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask the Handover Desk assistant</h2>
-      <p>It asks each provider’s own assistant for evidence after you agree on a consent card, and you confirm any change to a provider before it happens.</p>
-      <p class="assistant-note">Your messages and this page’s provider text go to the AI provider you choose in the settings below. Your private terms stay in this browser.</p>
-      <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the steps above.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
+      <h2>Where the recovery steps come from</h2>
+      <p>They are adapted from <a href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md" rel="noopener" target="_blank">GitLab's public database backup runbook</a>, MIT licence, Copyright GitLab, Inc. The bank, both providers and all records are made up.</p>
+
+      <h2>Limits</h2>
+      <p id="limits-line">Evidence check, not an audit; not a compliance statement; quotes checked verbatim; test runs are simulated demo data.</p>
+
+      <section id="checklist" aria-labelledby="checklist-heading">
+        <h2 id="checklist-heading">The six items in full</h2>
+        <p>A claim is what the provider says. Evidence is a signed, dated record whose quote is found in its own text. Verified means a second source confirms it.</p>
+        <p id="reading-mode"></p>
+        <div class="table-wrap">
+          <table id="items-table" role="table">
+            <caption class="sr-only">Required items, their status, test basis and signatures</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Item</th>
+                <th scope="col" role="columnheader">Status</th>
+                <th scope="col" role="columnheader">Version and hash</th>
+                <th scope="col" role="columnheader">Test basis</th>
+                <th scope="col" role="columnheader">Signed by</th>
+                <th scope="col" role="columnheader">Checks</th>
+                <th scope="col" role="columnheader">Quote checked in code</th>
+              </tr>
+            </thead>
+            <tbody id="items-body" role="rowgroup"></tbody>
+          </table>
         </div>
-        <div data-ns-slot="settings"></div>
-      </div>
-    </section>
+        <p id="readiness" role="status" tabindex="-1"></p>
+      </section>
+
+      <details class="own-case">
+        <summary>Try it with your own case (optional)</summary>
+        <p>Fields marked Private stay in this browser. Code checks them; no provider or model receives them.</p>
+        <form id="create-form" novalidate>
+          <div class="field-grid">
+            <label>Bank<input name="bank" required maxlength="120" autocomplete="organization"></label>
+            <label>Service<input name="service" required maxlength="120"></label>
+            <label>Leaving provider<input name="outgoingName" required maxlength="120"></label>
+            <label>New provider<input name="incomingName" required maxlength="120"></label>
+            <fieldset class="date-field">
+              <legend>Move date (Private)</legend>
+              <div class="date-parts">
+                <label>Day<select data-date="day"></select></label>
+                <label>Month<select data-date="month"></select></label>
+                <label>Year<select data-date="year"></select></label>
+              </div>
+              <input type="hidden" name="cutoverDate">
+            </fieldset>
+            <label>Oldest acceptable test, days (Private)<input name="maxTestAgeDays" type="number" min="1" max="730" step="1" required></label>
+          </div>
+          <label>Exit terms (Private)<textarea name="exitTerms" rows="2" maxlength="500"></textarea></label>
+          <p><button type="submit" class="btn">Create handover</button></p>
+          <p id="create-error" class="error" role="alert" hidden></p>
+        </form>
+        <dl id="case-summary" class="summary"></dl>
+      </details>
+    </div>
   </main>
+
+  <aside id="assistant" class="chat" aria-labelledby="assistant-heading" hidden>
+    <div class="chat-head">
+      <h2 id="assistant-heading" tabindex="-1">Ask the assistant</h2>
+      <button type="button" id="assistant-close" class="ask">Close</button>
+    </div>
+    <p class="chat-note">Your messages and the providers' text go to the AI provider you choose below. Your private terms stay in this browser.</p>
+    <p id="assistant-status" role="status">Connecting the assistant. If this stays, it could not load. The check still works.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </aside>
 
   <dialog id="confirm-dialog" aria-labelledby="dialog-title">
     <form method="dialog" id="confirm-form">
@@ -162,15 +191,11 @@
         <textarea id="dialog-reason" rows="2" maxlength="200" aria-describedby="dialog-reason-error"></textarea>
       </label>
       <p id="dialog-reason-error" class="error" role="alert" hidden>Give the exception a reason of 1 to 200 characters.</p>
-      <div class="form-actions">
-        <button value="cancel" class="button quiet">Cancel</button>
-        <button value="confirm" id="dialog-confirm" class="button primary">Confirm</button>
+      <div class="actions">
+        <button value="confirm" id="dialog-confirm" class="btn">Confirm</button>
+        <button value="cancel" class="link">Cancel</button>
       </div>
     </form>
   </dialog>
-
-  <footer class="site-footer">
-    <p id="limits-line">Evidence check, not an audit; not a compliance statement; quotes checked verbatim; test runs are simulated demo data.</p>
-  </footer>
 </body>
 </html>
