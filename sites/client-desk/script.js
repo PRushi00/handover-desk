@@ -721,7 +721,7 @@ const SCREENS = [
     const quoted = (result) => el("figure", { class: "passage" },
       el("blockquote", null, el("mark", { text: result.passage.text })));
     return {
-      body: [h2(3, "Found the missing step."), reply, say("The evidence of ", leaving(), ", already had it."), el("div", { class: `passages ${came.class ?? ""}`, style: came.style }, quoted(first)),
+      body: [h2(3, "Found the missing step."), reply, say(leaving(), ", already had it in its own evidence."), el("div", { class: `passages ${came.class ?? ""}`, style: came.style }, quoted(first)),
         /replay the transaction log/i.test(first.passage.text) && inPlain("after restoring the copy, replay the changes made since.")],
       picture: planTiles("The end of the recovery plan, with the step found", tile("+", first.docId.startsWith("INC") ? "Replay the changes, found in an old incident report" : REPLAY), came),
       side: lens(true),

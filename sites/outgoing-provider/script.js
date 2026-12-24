@@ -95,7 +95,7 @@ function renderRunbook(runbook) {
       el("dt", { text: "Last tested" }), el("dd", { text: longDate(item.lastTestedOn) })),
     el("blockquote", null, el("p", { text: item.quote }))));
   document.querySelector("#runbook").replaceChildren(
-    el("p", null, `Version ${runbook.version}, published ${longDate(runbook.publishedOn)}. Fingerprint `, el("code", { text: short(runbook.hash) })),
+    el("p", null, `Version ${runbook.version}, ${runbook.version === 2 ? `dated ${longDate(runbook.publishedOn)} in its signed text` : `published ${longDate(runbook.publishedOn)}`}. Fingerprint `, el("code", { text: short(runbook.hash) })),
     signed
       ? el("p", { text: `Signed by Ridgeline with its ${signed.signature?.keyId ? keyName(signed.signature.keyId).replace(/^./, (c) => c.toLowerCase()) : "published key"}.` })
       : el("p", { text: "This version is not signed: this site has no signing key configured." }),
@@ -192,7 +192,9 @@ function renderSteps(runbook, request, dropped) {
       : replayed && step.title === "Check and restart" ? el("span", { class: "stop", "data-won": true }) : null;
     return el("li", { class: ["step", step.gap && "gap", asked && step.gap && "asked", added && "added", added && dropped && "drop"].filter(Boolean).join(" ") }, button, stop);
   }));
-  resting = [el("p", { text: `Press a step to read it. Version ${version}${runbook.signedManifest ? ", signed" : ""}, published ${longDate(runbook.publishedOn)}.` })];
+  const signed = runbook.signedManifest ? ", signed" : "";
+  // Version two comes out when the visitor presses the button; the date in its signed text is fixed.
+  resting = [el("p", { text: `Press a step to read it. ${version === "two" ? `Version two is out now${signed}. The date in its text is ${longDate(runbook.publishedOn)}.` : `Version one${signed}, published ${longDate(runbook.publishedOn)}.`}` })];
   if (openStep) openText(openStep);
   else closeText();
   if (!dropped) settle();
