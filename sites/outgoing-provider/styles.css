@@ -51,13 +51,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bar nav { display: flex; gap: clamp(12px, 1.8vw, 28px); }
 .bar nav a { display: inline-flex; align-items: center; min-height: 44px; border-block: 4px solid transparent; text-decoration: none; white-space: nowrap; }
 .bar nav a:hover { border-bottom-color: currentColor; }
-.site-footer { padding: 64px var(--pad) 0; overflow: hidden; background: var(--site-lo); color: var(--paper); --ring: #fff; }
+.site-footer { container-type: inline-size; padding: 64px var(--pad) 0; overflow: hidden; background: var(--site-lo); color: var(--paper); --ring: #fff; }
 .cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px; font-size: 17px; }
 .cols b { display: block; margin-bottom: 10px; font-size: 20px; }
 .cols > div > a { display: flex; align-items: center; min-height: 44px; }
 .cols p a { display: inline-block; padding: 2px 0; }
 .legal { max-width: none; margin-top: 44px; font-size: 16px; }
-.wordmark { max-width: none; margin: 34px 0 -0.14em -0.05em; font: 850 clamp(50px, 12.4vw, 220px)/1 var(--head); font-stretch: 120%; letter-spacing: -0.05em; white-space: nowrap; }
+.wordmark { max-width: none; margin: 34px 0 -0.14em -0.05em; font: 850 clamp(50px, 13.8cqi, 220px)/1 var(--head); font-stretch: 120%; letter-spacing: -0.05em; white-space: nowrap; }
 
 /* ---------- page ---------- */
 :where(#main) section { position: relative; padding: clamp(56px, 7vw, 116px) var(--pad); }

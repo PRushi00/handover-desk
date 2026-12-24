@@ -69,13 +69,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bar nav { display: flex; gap: clamp(12px, 1.8vw, 28px); }
 .bar nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
 .bar nav a:hover, .bar nav a[aria-current] { border-bottom-color: currentColor; }
-.site-footer { padding: 64px var(--pad) 0; overflow: hidden; background: var(--yellow-lo); }
+/* A container, so the name below is sized to the column it sits in, not to the window. */
+.site-footer { container-type: inline-size; padding: 64px var(--pad) 0; overflow: hidden; background: var(--yellow-lo); }
 .cols { display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: 40px; font-size: 17px; }
 .cols b { display: block; font-size: 20px; margin-bottom: 10px; }
 .cols p { margin: 0; max-width: 36em; }
 .cols a { display: flex; align-items: center; min-height: 44px; }
 .legal { margin: 44px 0 0; font-size: 16px; }
-.wordmark { margin: 34px 0 -.14em -.05em; font-family: var(--head); font-size: clamp(38px, 10.6vw, 200px); font-weight: 850; font-stretch: 120%; letter-spacing: -.05em; line-height: 1; white-space: nowrap; }
+.wordmark { margin: 34px 0 -.14em -.05em; font-family: var(--head); font-size: 11.62cqi; font-weight: 850; font-stretch: 120%; letter-spacing: -.05em; line-height: 1; white-space: nowrap; }
 
 /* ---------- views: one at a time (view.js sets the attribute before first paint) ---------- */
 .view { display: none; }
