@@ -57,10 +57,34 @@
           <div class="site leaving"><h3>The leaving provider</h3><p>Ridgeline. Its agent hands over signed evidence and takes a request to fix it.</p></div>
           <div class="site new"><h3>The new provider</h3><p>Keystone. Its agent runs the recovery plan and reports what came back.</p></div>
         </div>
-        <p class="turn">First run: <strong>2 of 3 records</strong>. After the fix: <strong>3 of 3</strong>. Then the bank can sign.</p>
-        <p>For the person at a bank who manages IT suppliers.</p>
-        <p>No AI key needed. If you add your own, it goes straight to your AI provider.</p>
-        <p class="fine">The bank, both providers and the records are made up. The recovery steps come from a real runbook GitLab publishes.</p>
+        <div class="band-low">
+          <div>
+            <dl class="runs">
+              <dt>First run: 2 of 3 records</dt>
+              <dd>
+                <ul class="records small" aria-label="First run: records 101 and 102 came back, 103 is missing">
+                  <li class="rec"><span>Came back</span><b>101</b></li>
+                  <li class="rec"><span>Came back</span><b>102</b></li>
+                  <li class="rec gone"><span>Missing</span><b>103</b></li>
+                </ul>
+              </dd>
+              <dt>After the fix: 3 of 3</dt>
+              <dd>
+                <ul class="records small" aria-label="After the fix: all three records came back">
+                  <li class="rec"><span>Came back</span><b>101</b></li>
+                  <li class="rec"><span>Came back</span><b>102</b></li>
+                  <li class="rec"><span>Came back</span><b>103</b></li>
+                </ul>
+              </dd>
+            </dl>
+            <p class="turn">Then the bank can sign.</p>
+          </div>
+          <div>
+            <p>For the person at a bank who manages IT suppliers.</p>
+            <p>No AI key needed. If you add your own, it goes straight to your AI provider.</p>
+            <p class="fine">The bank, both providers and the records are made up. The recovery steps come from a real runbook GitLab publishes.</p>
+          </div>
+        </div>
       </section>
     </div>
 
@@ -116,6 +140,8 @@
         <h2 id="checklist-heading">The six items in full</h2>
         <p>A claim is what the provider says. Evidence is a signed, dated record whose quote is found in its own text. Verified means a second source confirms it.</p>
         <p id="reading-mode"></p>
+        <details class="all" id="all-items">
+        <summary>Show all six items in full</summary>
         <div class="table-wrap">
           <table id="items-table" role="table">
             <caption class="sr-only">Required items, their status, test basis and signatures</caption>
@@ -133,6 +159,7 @@
             <tbody id="items-body" role="rowgroup"></tbody>
           </table>
         </div>
+        </details>
         <p id="readiness" role="status" tabindex="-1"></p>
       </section>
 

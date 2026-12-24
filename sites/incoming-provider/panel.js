@@ -6,6 +6,13 @@ const ask = document.querySelector("#ask");
 const app = document.querySelector("#agent-app");
 let openedByItself = false;
 let seen = null;
+const title = document.querySelector("#assistant-heading");
+const TITLE = title.textContent;
+/** A card the panel opened itself for is shown alone (a CSS state), until it is answered. */
+function alone(on) {
+  box.classList.toggle("question", on);
+  title.textContent = on ? "One question first" : TITLE;
+}
 /** Set by the page: where focus goes after an answered card. */
 export const panel = { returnFocus: () => ask.focus(), open };
 
@@ -24,6 +31,7 @@ function close() {
   // Closing over an unanswered card says no, so the action behind it ends and is never left waiting.
   seen?.querySelector('[data-d="decline"], [data-d="cancel"], .ns-linker-form .ghost')?.click();
   openedByItself = false;
+  alone(false);
   show(false);
   ask.focus();
 }
@@ -41,16 +49,18 @@ new MutationObserver(() => {
   if (pending) {
     if (box.hidden) openedByItself = true;
     show(true);
-    const title = pending.querySelector(".ns-consent-title, .ns-linker-title");
-    if (!title) return;
+    alone(openedByItself);
+    const heading = pending.querySelector(".ns-consent-title, .ns-linker-title");
+    if (!heading) return;
     pending.setAttribute("role", "group");
-    pending.setAttribute("aria-label", title.textContent);
-    // tabIndex -1: the title takes focus, and a stray Enter cannot answer the card.
-    title.tabIndex = -1;
+    pending.setAttribute("aria-label", heading.textContent);
+    // tabIndex -1: the heading takes focus, and a stray Enter cannot answer the card.
+    heading.tabIndex = -1;
     pending.scrollIntoView({ block: "nearest" });
-    title.focus({ preventScroll: true });
+    heading.focus({ preventScroll: true });
     return;
   }
+  alone(false);
   if (openedByItself) show(false);
   openedByItself = false;
   panel.returnFocus();

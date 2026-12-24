@@ -1,23 +1,28 @@
-// Deck screenshots of each core-flow step, from the demo reset, headless, popup blocking ON.
+// Screenshots of every screen of the keyless flow, from the demo reset, headless, popup blocking ON.
 //
 //   node demo/screenshots.mjs 1920     (then)   node demo/screenshots.mjs 390
 //
-// Writes demo/screenshots/<width>/NN-<step>.png. Each run resets the public demo state first and
-// the keyless flow runs on the public origins (it writes the same production Blob state as record.mjs).
-// Run `npm run demo:reset` after the last width.
+// Writes demo/screenshots/<width>/NN-<step>.png. SHOTS_DIR=<dir> writes <dir>/<width>-NN-<step>.png
+// instead (the design record's shots). HD_LOCAL=1 takes the pages from sites/ before a deploy
+// (tools/e2e/local.mjs). Each run resets the public demo state first and writes the same production
+// Blob state as record.mjs: run `npm run demo:daily` after the last width.
+// Every desk and provider screen is also checked: no sideways scroll, and the step's main button on screen.
 import { chromium } from "playwright";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
+import { publishVersionTwo, serveLocal } from "../tools/e2e/local.mjs";
 
 const width = Number(process.argv[2] ?? 1920);
-if (![1920, 390].includes(width)) throw new Error("width must be 1920 or 390");
-const height = width === 1920 ? 1080 : 844;
+const height = { 1920: 1080, 1440: 900, 768: 1024, 390: 844 }[width];
+if (!height) throw new Error("width must be 1920, 1440, 768 or 390");
 const ROOT = process.cwd();
-const OUT = path.join(ROOT, "demo/screenshots", String(width));
+const flat = process.env.SHOTS_DIR;
+const OUT = flat ? path.resolve(ROOT, flat) : path.join(ROOT, "demo/screenshots", String(width));
 const CLIENT = "https://handover-client-desk.vercel.app/";
 const PROVIDER = "https://handover-outgoing-provider.vercel.app/";
-rmSync(OUT, { recursive: true, force: true });
+const INCOMING = "https://handover-incoming-provider.vercel.app/";
+if (!flat) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
 const reset = spawnSync(process.execPath, ["--env-file-if-exists=sites/outgoing-provider/.env.local", "tools/demo-reset.mjs"], { cwd: ROOT, encoding: "utf8" });
@@ -26,79 +31,147 @@ console.log(reset.stdout.split("\n").filter((l) => /PASS|FAIL/.test(l)).join("\n
 
 const browser = await chromium.launch({ headless: true, ignoreDefaultArgs: ["--disable-popup-blocking"] });
 const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
-await context.addInitScript(() => { if (location.hostname === "handover-client-desk.vercel.app") localStorage.setItem("handover-desk:keyless", "on"); });
+await serveLocal(context);
+await context.addInitScript(() => {
+  if (location.hostname !== "handover-client-desk.vercel.app") return;
+  if (!localStorage.getItem("handover-desk:keyless")) localStorage.setItem("handover-desk:keyless", "on");
+  window.__cls = 0;
+  window.__shifts = [];
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value; window.__shifts.push(`${e.value.toFixed(3)} ${e.sources.map((s) => s.node?.className || s.node?.nodeName).join("|")}`); }
+  }).observe({ type: "layout-shift", buffered: true });
+});
 const page = await context.newPage();
 const errors = [];
+const problems = [];
 page.on("pageerror", (e) => errors.push(e.message));
-const shot = async (name, target = page) => { await target.screenshot({ path: path.join(OUT, `${name}.png`) }); console.log(`saved ${name}`); };
-const allowCard = async () => { const b = page.getByRole("button", { name: "Always allow", exact: true }).first(); await b.waitFor({ timeout: 60000 }); await b.click(); };
-const step = (name) => page.getByRole("button", { name, exact: true });
+page.on("dialog", (d) => d.accept());
+
+const shot = async (name, { target = page, full = false } = {}) => {
+  await target.waitForTimeout(900);
+  const found = await target.evaluate(() => {
+    const out = [];
+    if (document.documentElement.scrollWidth > innerWidth || (document.querySelector("#assistant:not([hidden])")?.scrollWidth ?? 0) > innerWidth) out.push("sideways scroll");
+    const open = document.querySelector("#assistant:not([hidden]), dialog[open]");
+    const main = document.querySelector(".step .go .btn");
+    if (!open && main?.getClientRects().length && main.getBoundingClientRect().bottom > innerHeight) out.push(`main button below the fold (${Math.round(main.getBoundingClientRect().bottom)})`);
+    // A consent card that stands alone: all its buttons on screen.
+    for (const b of document.querySelectorAll(".chat.question .ns-consent-actions button")) if (b.getBoundingClientRect().bottom > innerHeight) out.push(`card button below the fold: ${b.textContent}`);
+    return out;
+  });
+  problems.push(...found.map((p) => `${name}: ${p}`));
+  await target.screenshot({ path: path.join(OUT, `${flat ? `${width}-` : ""}${name}.png`), fullPage: full });
+  console.log(`saved ${name}`);
+};
+const act = (key) => page.locator(`[data-key="${key}"]`);
+const onStep = (n, text) => page.locator(`#step-${n} h2`).filter({ hasText: text }).waitFor({ timeout: 120000 });
+const card = () => page.getByRole("button", { name: "Always allow", exact: true }).first();
+const allowCard = async () => { await card().waitFor({ timeout: 60000 }); await card().click(); };
 
 await page.goto(CLIENT, { waitUntil: "load" });
-await page.locator("#keyless-banner:not([hidden])").waitFor({ timeout: 60000 });
-await shot("01-client-start");
-await step("Read the outgoing provider's evidence").click();
+await page.locator("#steps-wait").waitFor({ state: "hidden", timeout: 60000 });
+await shot("01-home", { full: true });
+await page.goto(`${CLIENT}#check/1`);
+await act("read").waitFor();
+await shot("02-step1");
+await act("read").click();
+await card().waitFor({ timeout: 60000 });
+await shot("03-step1-consent");
 await allowCard();
-await page.getByText("Done", { exact: true }).first().waitFor({ timeout: 120000 });
-await shot("02-step1-evidence-read");
-await step("Run the drill on R07 version 1").click();
+await onStep(1, "Six documents arrived");
+await shot("04-step1-done");
+await act("next").click();
+await shot("05-step2");
+await act("drill-1").click();
 await allowCard();
-await page.getByText("Drill failed at step").waitFor({ timeout: 120000 });
-await shot("03-step2-drill-fails-v1");
-await step("Explain the failure (keyless, recorded)").click();
-await page.getByText("Cross-checked", { exact: true }).first().waitFor({ timeout: 60000 });
-await shot("04-step3-explained-recorded");
-await step("Route the need to the outgoing provider").click();
+await onStep(2, "The plan failed");
+await shot("06-step2-failed");
+await act("next").click();
+await shot("07-step3");
+await page.locator("#keyless-switch").uncheck();
+await shot("28-step3-live-assistant");
+await page.locator("#keyless-switch").check();
+await act("explain").click();
+await page.locator("#step-3 .recorded-output").waitFor({ timeout: 60000 });
+await shot("08-step3-reply");
+await act("passage").click();
 await page.locator(".passage").first().waitFor({ timeout: 60000 });
-await shot("05-step4-search-passages");
-await step("Send the correction request (keyless)").click();
+await shot("09-step3-found");
+await act("next").click();
+await shot("10-step4-ask");
+await act("correction").click();
 const openBtn = page.getByRole("button", { name: /^Open Ridgeline/ }).first();
 await openBtn.waitFor({ timeout: 120000 });
+// A blocked window: the card stays, says why, and can be clicked again.
+await page.evaluate(() => { const real = window.open; window.open = () => { window.open = real; return null; }; });
+await openBtn.click();
+await shot("11-step4-popup-blocked");
 const [popup] = await Promise.all([context.waitForEvent("page", { timeout: 60000 }), openBtn.click()]);
-popup.on("dialog", (d) => d.accept());
 await popup.waitForLoadState("domcontentloaded");
 await popup.getByText("Request corrected runbook evidence").waitFor({ timeout: 30000 });
 await popup.getByLabel("Your name").fill("Demo client service manager");
-await shot("06-step4-provider-window", popup);
+await shot("12-provider-window", { target: popup });
 await popup.getByRole("button", { name: "Send the request to the provider" }).click();
 await popup.waitForEvent("close", { timeout: 30000 }).catch(() => {});
-await page.waitForTimeout(1500);
+await onStep(4, "Now you play");
+await shot("13-step4-play");
 const reference = await page.evaluate(() => (JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").providerResponses || []).filter((e) => e.reference).pop()?.reference ?? null);
 if (!/^REQ-[0-9A-F]{6}$/.test(reference ?? "")) throw new Error(`no reference: ${reference}`);
 
-// Operator publish on the provider's own site (headless; its native confirm is accepted, not captured).
+// The leaving provider's own site: its home, an unknown request, the request, the publish.
 const operator = await context.newPage();
 operator.on("dialog", (d) => d.accept());
+operator.on("pageerror", (e) => errors.push(e.message));
 await operator.goto(PROVIDER, { waitUntil: "load" });
-await operator.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).waitFor({ timeout: 60000 });
-await shot("07-provider-operator-before-publish", operator);
-await operator.getByRole("button", { name: new RegExp(`^Publish runbook version 2 for ${String(reference).replace("-", "-?")}`) }).click();
-await operator.getByText(new RegExp(`Published version 2 for ${String(reference).replace("-", "-?")}`)).waitFor({ timeout: 60000 }).catch(() => {});
-await shot("08-provider-operator-published", operator);
+await shot("25-leaving-home", { target: operator, full: true });
+await operator.goto(`${PROVIDER}?request=REQ-000000`);
+await operator.getByRole("heading", { name: /^We have no request/ }).waitFor();
+await shot("26-leaving-unknown", { target: operator, full: true });
+await operator.goto(`${PROVIDER}?request=${reference}`);
+await operator.getByRole("button", { name: "Publish version two" }).waitFor();
+await shot("20-leaving-request", { target: operator });
+await publishVersionTwo(operator, PROVIDER, reference);
+await shot("21-leaving-published", { target: operator });
+await operator.goto(INCOMING, { waitUntil: "load" });
+await shot("27-new-home", { target: operator, full: true });
 await operator.close();
 
-await page.locator("#reference").fill(reference);
-await step("Read the published version 2").click();
-await page.getByText("Version 2 read").first().waitFor({ timeout: 120000 });
-await shot("09-step5-version2-read");
-await step("Run the drill on R07 version 2").click();
-await page.locator("#step-6").getByText("Incoming drill on R07 version 2: the drill passed.").waitFor({ timeout: 120000 });
-await shot("10-step6-drill-passes-v2");
-await step("Check the readings (recorded, no key used)").click();
-await page.getByText("Blocking approval: REC03").waitFor({ timeout: 60000 });
-await shot("11-step7-readings-blocked-rec03");
-await page.locator('[data-key="exception-incident-register"]').click();
-await page.locator("#dialog-title").filter({ hasText: "Accept REC03" }).waitFor({ timeout: 10000 });
-await shot("12-step7-exception-dialog");
-await page.locator("#dialog-reason").fill("Provider refused the incident register for this demo; accepted as a named exception.");
+await page.bringToFront();
+if (await act("published").count()) await act("published").click().catch(() => {});
+await onStep(4, "Version two is here");
+await shot("14-step4-read");
+await act("next").click();
+await shot("15-step5");
+await act("drill-2").click();
+await onStep(5, "All three came back");
+await shot("16-step5-passed");
+await act("next").click();
+await shot("17-step6");
+await act("check").click();
+await onStep(6, "One is refused");
+await shot("18-step6-refused");
+await act("exception-incident-register").click();
+await page.locator("#dialog-title").filter({ hasText: "REC03" }).waitFor({ timeout: 10000 });
+await shot("19-step6-exception-dialog");
+await page.locator("#dialog-reason").fill("The list has no named owner. We accept it for now.");
 await page.locator("#dialog-confirm").click();
-await step("Approve the versioned handover").click();
-await page.locator("#dialog-title").filter({ hasText: "Approve the versioned handover" }).waitFor({ timeout: 10000 });
-await shot("13-step8-approval-dialog");
+await onStep(6, "Ready to sign");
+await shot("19b-step6-ready");
+await act("approve").click();
+await page.locator("#dialog-title").filter({ hasText: "Approve the handover" }).waitFor({ timeout: 10000 });
+await shot("19c-approve-dialog");
 await page.locator("#dialog-confirm").click();
 await page.locator("#receipt-body .receipt-line").first().waitFor({ timeout: 120000 });
-await page.locator("#receipt").scrollIntoViewIfNeeded();
-await shot("14-receipt");
+await shot("22-receipt", { full: true });
+await act("verify").click();
+await page.locator(".verify").waitFor({ timeout: 30000 });
+await shot("23-receipt-verified", { full: true });
+await page.goto(`${CLIENT}#how`);
+await shot("24-how", { full: true });
 
+const layout = await page.evaluate(() => ({ cls: +window.__cls.toFixed(3), shifts: window.__shifts.slice(0, 5) }));
 await browser.close();
-console.log(`screenshots at ${width}px: ${OUT}; page errors: ${errors.length}`);
+console.log(`screenshots at ${width}px: ${OUT}; page errors: ${errors.length} ${errors.slice(0, 3).join(" | ")}`);
+console.log(`desk layout shift over the flow (without input): ${layout.cls} ${JSON.stringify(layout.shifts)}`);
+console.log(problems.length ? `PROBLEMS\n${problems.join("\n")}` : "layout checks: none failed");
+process.exitCode = errors.length || problems.length ? 1 : 0;

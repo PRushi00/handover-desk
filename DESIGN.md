@@ -30,11 +30,13 @@ Audience: the person at a bank who manages IT suppliers, and a judge with 90 sec
 ## Components
 
 - Record blocks (101, 102, 103): the thread. Filled ink means came back; a red outline means missing. Always with the word, never colour alone. Big on home, medium in steps 2 and 5, small on the receipt.
+- Step pictures: every step screen has one, in flat blocks, with the main button directly under the words and picture (never pinned to the window). Outline = not yet, filled ink = done, yellow = found or added, red outline = missing. Step 1 and 6: six documents by plain name. Step 2 and 5: the three records. Step 3: the end of the plan with its gap. Step 4: the missing step on its way from the desk to the provider, then a picture of the provider's button.
+- Plain sentence: every technical quote is followed by "In plain words: ...".
 - Button: one filled main button per screen. Everything else is an underlined text link. Back sits at the far right.
 - Rail: the six steps. Current is filled ink; steps not open yet are dimmed and not links.
 - Proof drawer: "Show the proof" holds codes, fingerprints, key names and quotes.
 - Company mentions: the company's colour plus its role and name.
-- Ask panel: the assistant, on the right (full width on phones). It opens itself for a consent card, a provider window prompt or a link form, takes focus, and gives it back.
+- Ask panel: the assistant, on the right (full width on phones). It opens itself for a consent card, a provider window prompt or a link form, takes focus, and gives it back. Opened that way it shows only "One question first", the card and Close (a CSS state; the runtime's nodes are not moved). Opened with Ask, it shows everything.
 
 ## Screens
 

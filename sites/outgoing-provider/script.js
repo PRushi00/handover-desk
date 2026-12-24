@@ -107,10 +107,10 @@ function renderRunbook(runbook) {
 
 /** The page's one screen: the linked request, or what this company is. */
 function renderTask(reference, request) {
-  const set = (title, say, action = null) => {
+  const set = (title, say, ...actions) => {
     document.querySelector("#task-heading").textContent = title;
     document.querySelector("#task-say").textContent = say;
-    document.querySelector("#task-action").replaceChildren(...(action ? [action] : []));
+    document.querySelector("#task-action").replaceChildren(...actions.filter(Boolean));
   };
   if (!reference) return;
   if (!request) {
@@ -119,6 +119,8 @@ function renderTask(reference, request) {
     set(`Version ${request.publishedVersion === 2 ? "two" : request.publishedVersion} is published.`, "Go back to your Handover Desk tab.");
   } else {
     set("A client asks you to fix your recovery plan.", `Request ${shownRef(reference)}. ${plainNote(request.note)}`,
+      // The same sentence the client desk shows, only for the request it is true of.
+      /transaction-log replay after snapshot restore/i.test(request.note) && el("p", { class: "say", text: "In plain words: replay the changes made since the copy." }),
       el("button", { class: "btn", type: "button", onclick: () => publishRequest(reference), text: "Publish version two" }));
   }
 }

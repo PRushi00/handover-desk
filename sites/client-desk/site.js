@@ -35,7 +35,13 @@ export class AssistantMount {
       const { watchConsent } = await import("./lib/keep-warm.js");
       RunErrors.mount(booted.trace, document.querySelector("#agent-app"));
       // The page's own irreversible actions get the desk's dialog; others keep the runtime's.
-      const { reviewAssistantActions, assistantBooted, rememberAlways } = await import("./script.js");
+      const { reviewAssistantActions, assistantBooted, rememberAlways, noteReference } = await import("./script.js");
+      // A live assistant's correction request: the reference is in that tool's own result, never in chat text.
+      booted.trace.addEventListener("event", ({ detail: ev }) => {
+        if (ev.kind !== "tool" || ev.phase !== "end" || ev.status === "error" || !/request_runbook_update/.test(ev.tool || "")) return;
+        const reference = /REQ-[0-9A-F]{6}/.exec(ev.resultPreview || "")?.[0];
+        if (reference) noteReference(reference);
+      });
       desk.consent = (info) => booted.engine.requestConsent({ ...info, requestText: plainRequest(info.requestText) });
       // The engine answers "always" as a plain allow, so the choice is noted from the card's button.
       document.querySelector("#agent-app").addEventListener("click", (event) => {

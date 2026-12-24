@@ -93,6 +93,10 @@ input, textarea, select { width: 100%; min-height: 44px; border: 2px solid var(-
 .button { min-height: 44px; padding: 8px 20px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--paper); color: var(--ink); font-weight: 700; cursor: pointer; }
 .button.primary { background: var(--ink); color: var(--paper); }
 /* ---------- assistant panel ---------- */
+/* A card the panel opened itself for stands alone: title, card, Close. The runtime's nodes are only hidden. */
+.chat.question > .chat-note, .chat.question > #assistant-status { display: none !important; }
+.chat.question #agent-app :not(.ns-consent *, .ns-linker *, :has(.ns-consent-actions, .ns-linker-form input)) { display: none !important; }
+.chat.question #agent-app :has(.ns-consent-actions, .ns-linker-form input):not(.ns-consent, .ns-linker, .ns-consent *, .ns-linker *) { border: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; max-height: none !important; }
 .chat { position: fixed; z-index: 20; inset: 0 0 0 auto; width: min(460px, 100%); overflow: auto; overscroll-behavior: contain; background: var(--paper); border-left: 4px solid var(--ink); padding: 16px 20px 32px; font-size: 16px; }
 .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .chat-head h2 { font-size: 24px; }

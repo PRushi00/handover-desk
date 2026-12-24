@@ -76,6 +76,16 @@ export function rememberAlways(host) {
   always.add(host);
 }
 
+/**
+ * site.js passes on the reference from the provider's own tool result when the live assistant sent
+ * the correction. Kept in view state only: the desk records it itself when version two is read.
+ */
+export function noteReference(reference) {
+  if (desk.correctionRequest("backup-restore", 1) || viewState().reference === reference) return;
+  keep({ reference });
+  renderAll();
+}
+
 // ---------- small DOM helpers (text is always set with textContent) ----------
 
 function el(tag, props, ...children) {
@@ -124,7 +134,7 @@ const drill = (version) => desk.state.drills?.[`R-07@v${version}`] ?? null;
 
 /** The reference of the correction request, when the desk holds one. */
 function savedReference() {
-  return desk.state.providerResponses.filter((entry) => entry.reference).pop()?.reference ?? "";
+  return desk.state.providerResponses.filter((entry) => entry.reference).pop()?.reference ?? viewState().reference ?? "";
 }
 
 /** Which of the six steps are finished, from saved state only, so a reload never undoes one. */
@@ -194,7 +204,8 @@ function renderMessage() {
   const here = at.view === "check" ? `step-${at.step}` : at.view;
   messageNode.hidden = !text || (!busy && message.at !== here) || (!busy && message.kind === "ok");
   const home = at.view === "check" ? $(`#step-${at.step} .go`) : at.view === "receipt" ? $("#receipt-body") : null;
-  if (home) home.before(messageNode);
+  // In the check it sits under the button, so the button does not move while it works.
+  if (home) at.view === "check" ? home.after(messageNode) : home.before(messageNode);
   else $(`#v-${at.view}`)?.prepend(messageNode);
 }
 
@@ -491,12 +502,28 @@ function longDate(iso) {
 }
 
 /** The thread of the whole product: records 101, 102 and 103. */
-function records(back, extra = "") {
-  const all = back === 3;
-  return el("ul", { class: `records ${extra}`, "aria-label": all ? "All three records came back" : "Two of three records came back, 103 is missing" },
-    ...[101, 102, 103].map((id, index) => el("li", { class: index < back ? "rec" : "rec gone" },
-      el("b", { text: String(id) }), el("span", { text: index < back ? "Came back" : "Missing" }))));
+function records(back, extra = "", untested = "") {
+  const label = untested ? `Records 101, 102 and 103. ${untested}` : back === 3 ? "All three records came back" : "Two of three records came back, 103 is missing";
+  return el("ul", { class: `records ${extra}`, "aria-label": label },
+    ...[101, 102, 103].map((id, index) => el("li", { class: untested ? "rec todo" : index < back ? "rec" : "rec gone" },
+      el("b", { text: String(id) }), el("span", { text: untested || (index < back ? "Came back" : "Missing") }))));
 }
+
+/** Step 1 and 6: the six documents by their plain names, outlined until the given state is true of them. */
+function docs(state, filled) {
+  return el("ul", { class: "docs", "aria-label": `Six documents: ${state.toLowerCase()}` },
+    ...ITEMS.map((item) => el("li", { class: filled ? "rec" : "rec todo" }, el("strong", { text: PLAIN[item.id] }), el("span", { text: state }))));
+}
+
+/** Step 3 and 4: the last two steps of the plan, with the gap where the missing one belongs. */
+function planBlocks(gap, state = "") {
+  return el("ol", { class: "plan", "aria-label": "The end of the recovery plan" },
+    el("li", { class: "rec" }, el("span", { text: "Step 4" }), el("strong", { text: "Restore the copy" })),
+    el("li", { class: state ? "rec found" : "rec gone" }, el("span", { text: state || "Missing step" }), el("strong", { text: gap })),
+    el("li", { class: "rec" }, el("span", { text: "Step 5" }), el("strong", { text: "Check and restart" })));
+}
+const REPLAY = "Replay the changes made since the copy";
+const inPlain = (text) => el("p", { class: "plain" }, el("b", { text: "In plain words: " }), text);
 
 const leaving = () => el("strong", { class: "co leaving", text: `the leaving provider, ${plainName(desk.state.outgoing.name).split(" ")[0]}` });
 const newOne = () => el("strong", { class: "co new", text: `the new provider, ${plainName(desk.state.incoming.name).split(" ")[0]}` });
@@ -529,6 +556,7 @@ const SCREENS = [
       body: done
         ? [h2(1, "Six documents arrived, signed."), say("They came from ", leaving(), ". Your bank's private terms stayed in this browser.")]
         : [h2(1, "Collect the evidence."), say("Ask ", leaving(), ", for its documents. You say yes first. Your private terms stay in this browser.")],
+      picture: docs(done ? "Signed" : "Not here yet", done),
       main: done ? next(2, "Test the plan") : button("read", "Ask for the documents", readEvidence),
       extra: done && proof(1, el("ul", null, ...served.map((entry) => el("li", null, `${dc(entry.code)} version ${entry.version} `, el("code", { text: short(entry.hash) }), entry.signedManifest ? " signed" : "")))),
     };
@@ -539,6 +567,7 @@ const SCREENS = [
     if (!d1) {
       return {
         body: [h2(2, "Does the plan really work?"), say("Let ", newOne(), ", run it on a test database with three records. A controlled drill: nothing real is touched.")],
+        picture: records(0, "", "Not tested yet"),
         main: button("drill-1", "Test the plan", () => runDrill(1), { disabled: !fetchedVersion("R-07", 1) }),
       };
     }
@@ -547,8 +576,8 @@ const SCREENS = [
       body: [
         failed ? h2(2, "The plan failed. ", em("One record is missing.")) : h2(2, "The plan passed."),
         say(failed ? "Two of three records came back. Sign now, and a restore would lose this record." : "All three records came back."),
-        records(failed ? 2 : 3),
       ],
+      picture: records(failed ? 2 : 3),
       main: next(3, "Find out why"),
       extra: proof(2,
         d1.failure ? el("p", { text: `Drill failed at step ${d1.failure.step}, the ${opWords(d1.failure.op)}: ${reasonWords(d1.failure.reason)}. ${d1.failure.detail}` }) : null,
@@ -564,6 +593,7 @@ const SCREENS = [
     if (!d1?.incomingRequestCheckedAt) {
       return {
         body: [h2(3, "Why did it fail?"), say("Ask the agent of ", newOne(), ".")],
+        picture: planBlocks("What goes here?"),
         main: keyless.active
           ? button("explain", "Ask why", explainFailure, { needsRuntime: false, disabled: !d1 })
           : button("ask-live", "Ask the live assistant", () => askAssistant("Ask the new provider why the recovery drill on R-07 version 1 failed, check its evidence request against the signed one, and tell me what it needs."), { disabled: !d1 }),
@@ -579,7 +609,10 @@ const SCREENS = [
           el("blockquote", { text: `I need: ${need}.` }));
     if (!passages.length) {
       return {
-        body: [h2(3, "The plan skips a step."), reply, say("Without it, record 103 does not come back. Our code matched this to the signed drill result.")],
+        body: [h2(3, "The plan skips a step."), reply,
+          /transaction-log replay/i.test(need) && inPlain("the backup is a copy taken earlier. Record 103 was added after that copy, so it only exists in the log of later changes. The plan never replays that log."),
+          say("Our code matched this to the signed drill result.")],
+        picture: planBlocks("A step belongs here"),
         main: button("passage", "Find that step", findPassage),
         extra: proof(3, el("p", { text: d1.failure?.detail ?? "" }), el("p", { text: `Signed evidence request: ${need}` })),
       };
@@ -588,7 +621,9 @@ const SCREENS = [
     const figure = (result) => el("figure", { class: "passage" },
       el("blockquote", null, el("mark", { text: result.passage.text })));
     return {
-      body: [h2(3, "Found the missing step."), say("The evidence of ", leaving(), ", already had it."), el("div", { class: "passages" }, figure(first))],
+      body: [h2(3, "Found the missing step."), say("The evidence of ", leaving(), ", already had it."), el("div", { class: "passages" }, figure(first)),
+        /replay the transaction log/i.test(first.passage.text) && inPlain("after restoring the copy, replay the changes made since.")],
+      picture: planBlocks("Replay the changes made since", first.docId.startsWith("INC") ? "Found in an old incident report" : "Found"),
       main: next(4, "Get it fixed"),
       extra: proof(3,
         ...passages.map((result) => el("p", { text: `${result.docId}${result.version ? ` version ${result.version}` : ""}, characters ${result.passage.start} to ${result.passage.end}, document hash ${short(result.docHash)}` })),
@@ -601,18 +636,35 @@ const SCREENS = [
     const v1 = fetchedVersion("R-07", 1);
     const v2 = fetchedVersion("R-07", 2);
     if (v2) {
+      const changed = v1 ? changedSteps(v1.document, v2.document) : { added: [], removed: [] };
+      const replay = changed.added.filter((line) => /replay the transaction log/i.test(line));
+      const others = changed.added.filter((line) => !replay.includes(line));
       return {
-        body: [h2(4, "Version two is here."), say("The new plan from ", leaving(), ", includes the missing step."), v1 && addedLines(v1.document, v2.document)],
+        body: [h2(4, "Version two is here."), say("The new plan from ", leaving(), ", includes the missing step.")],
+        // The new plan's own words for the added step, between the two it sits between.
+        picture: el("div", { class: "added" },
+          el("ol", { class: "plan tall", "aria-label": "The end of the recovery plan, version two" },
+            el("li", { class: "rec" }, el("span", { text: "Step 4" }), el("strong", { text: "Restore the copy" })),
+            ...replay.map((line) => el("li", { class: "rec found" }, el("span", { text: "Added in version two" }), el("ins", { text: line }))),
+            el("li", { class: "rec" }, el("span", { text: "Step 6" }), el("strong", { text: "Check and restart" }))),
+          replay.length && inPlain("replay the changes made since the copy.")),
         main: next(5, "Test it again"),
-        extra: v1 && proof(4, el("p", null, "Version 1 ", el("code", { text: short(v1.hash) }), ", version 2 ", el("code", { text: short(v2.hash) })), removedLines(v1.document, v2.document)),
+        extra: v1 && proof(4, el("p", null, "Version 1 ", el("code", { text: short(v1.hash) }), ", version 2 ", el("code", { text: short(v2.hash) })), others.length ? lineList("Also changed in version 2:", "ins", others) : null, changed.removed.length ? lineList("Replaced from version 1:", "del", changed.removed) : null),
       };
     }
     const sent = desk.correctionRequest("backup-restore", 1);
-    const manual = !sent && viewState().manual;
-    if (!sent && !manual) {
+    const live = !sent && viewState().reference;
+    const manual = !sent && !live && viewState().manual;
+    if (!sent && !live && !manual) {
       const need = drill(1)?.evidenceRequest?.need;
       return {
         body: [h2(4, "Ask for the fix."), say("Ask ", leaving(), ", to add the step. Its own window opens, and nothing is sent until you confirm there.")],
+        picture: el("div", { class: "route", role: "img", "aria-label": `The missing step, on its way from your desk to the leaving provider: ${REPLAY.toLowerCase()}` },
+          el("p", { class: "from desk", text: "Your desk" }),
+          el("i", { "aria-hidden": "true", text: "\u2192" }),
+          el("p", { class: "cargo", text: REPLAY }),
+          el("i", { "aria-hidden": "true", text: "\u2192" }),
+          el("p", { class: "to leaving", text: "The leaving provider" })),
         main: keyless.active
           ? button("correction", "Ask for the fix", requestCorrection)
           : button("ask-live", "Ask the live assistant", () => askAssistant(`Send the leaving provider a correction request for the backup restore runbook: ${need}`)),
@@ -621,7 +673,7 @@ const SCREENS = [
           button("have-reference", "I have a reference", () => { keep({ manual: true }); renderAll(); }, { secondary: true, needsRuntime: false })),
       };
     }
-    const reference = sent?.reference ?? "";
+    const reference = sent?.reference ?? (live || "");
     const link = new URL(desk.state.outgoing.origin);
     if (reference) link.searchParams.set("request", reference);
     const opened = viewState().opened;
@@ -634,7 +686,11 @@ const SCREENS = [
         reference
           ? el("p", { class: "ref" }, "Your request: ", el("b", { text: shownRef(reference) }))
           : el("label", { class: "ref" }, "Request reference", el("input", { id: "reference", "data-key": "reference", autocomplete: "off", maxlength: 10, placeholder: "REQA1B2C3" })),
+        !reference && el("p", { class: "fine", text: "The assistant's reply under Ask shows the reference. It starts with REQ." }),
       ],
+      picture: el("figure", { class: "peek" },
+        el("div", { class: "peek-site leaving" }, el("span", { class: "peek-button", text: "Publish version two" })),
+        el("figcaption", { text: "A picture of the button you'll press there" })),
       main: opened ? read : open,
       extra: opened ? open : read,
     };
@@ -651,12 +707,14 @@ const SCREENS = [
     if (!back) {
       const failed = d2 && d2.result !== "pass";
       return {
-        body: [failed ? h2(5, "It failed again.") : h2(5, "Same test. New plan."), say(newOne(), " runs the same drill on version two."), records(2)],
+        body: [failed ? h2(5, "It failed again.") : h2(5, "Same test. New plan."), say(newOne(), " runs the same drill on version two.")],
+        picture: failed ? records(2) : el("figure", { class: "untested" }, records(0, "", "Not tested yet"), el("figcaption", { text: "Version two, not tested yet" })),
         main: button("drill-2", "Run the same drill", () => runDrill(2), { disabled: !fetchedVersion("R-07", 2) }),
       };
     }
     return {
-      body: [h2(5, "All three came back."), say("Same drill. Signed, and tied to version two."), records(3, arrive)],
+      body: [h2(5, "All three came back."), say("Same drill. Signed, and tied to version two.")],
+      picture: records(3, arrive),
       main: next(6, "Go to signing"),
       extra: proof(5,
         el("p", null, "Version 2 ", el("code", { text: short(d2.versionHash) })),
@@ -668,6 +726,7 @@ const SCREENS = [
     if (desk.state.receipt) {
       return {
         body: [h2(6, "Signed."), say("The receipt names every version.")],
+        picture: docs("Accepted", true),
         main: el("a", { class: "btn", "data-key": "next", href: "#receipt", text: "See the receipt" }),
       };
     }
@@ -675,6 +734,7 @@ const SCREENS = [
     if (!Object.keys(results).length) {
       return {
         body: [h2(6, "Before the bank signs."), say("Code checks six items against the evidence, word for word.")],
+        picture: docs("Not checked yet", false),
         main: button("check", "Check the six items", checkReadings),
       };
     }
@@ -685,7 +745,7 @@ const SCREENS = [
       const word = excepted ? "Named exception" : result?.passes ? "Passes" : item.id === "incident-register" ? "Refused" : "Blocked";
       return el("li", { class: result?.passes && !excepted ? "pass" : "stop" }, el("span", { text: PLAIN[item.id] }), el("b", { text: word }));
     }));
-    const more = proof(6, el("p", null, el("a", { href: "#how", text: "All six items in full, with versions, keys and quotes" })));
+    const more = proof(6, el("p", null, el("a", { href: "#how", onclick: () => { $("#all-items").open = true; }, text: "All six items in full, with versions, keys and quotes" })));
     if (ready) {
       return {
         body: [h2(6, "Ready to sign."), say("This cannot be undone. The receipt names every version."), list],
@@ -719,13 +779,7 @@ function changedSteps(oldDoc, newDoc) {
   const after = new Set(steps(newDoc).map(bare));
   return { added: steps(newDoc).filter((line) => !before.has(bare(line))), removed: steps(oldDoc).filter((line) => !after.has(bare(line))) };
 }
-function addedLines(oldDoc, newDoc) {
-  return el("div", { class: "changed" }, el("p", { text: "Added to the plan:" }), el("ul", null, ...changedSteps(oldDoc, newDoc).added.map((line) => el("li", null, el("ins", { text: line })))));
-}
-function removedLines(oldDoc, newDoc) {
-  const { removed } = changedSteps(oldDoc, newDoc);
-  return removed.length ? el("div", null, el("p", { text: "Replaced from version 1:" }), el("ul", null, ...removed.map((line) => el("li", null, el("del", { text: line }))))) : null;
-}
+const lineList = (title, tag, lines) => el("div", null, el("p", { text: title }), el("ul", null, ...lines.map((line) => el("li", null, el(tag, { text: line })))));
 
 function renderRail(done) {
   const open = firstOpen();
@@ -748,6 +802,7 @@ function renderSteps() {
   const screen = SCREENS[at.step - 1]();
   $("#step-list").replaceChildren(el("section", { id: `step-${at.step}`, class: `step ${done[at.step - 1] ? "done" : "current"}` },
     ...screen.body.filter(Boolean),
+    ...(screen.picture ? [screen.picture] : []),
     el("div", { class: "go" },
       screen.main,
       screen.extra || null,
