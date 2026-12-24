@@ -364,6 +364,9 @@ async function solveWhy() {
   if (drill(1)?.incomingRequestCheckedAt) await findPassage();
 }
 
+/** With recorded replies off, the asking in step 3 and the request in step 4 are for the live assistant. */
+const needsLive = (step) => !keyless.active && (step === 4 || (step === 3 && !drill(1)?.incomingRequestCheckedAt));
+
 /** What the page can do by itself for each step. Publishing (step 4) and signing (step 6) stay human. */
 const STEP_WORK = [readEvidence, () => runDrill(1), solveWhy, requestCorrection, () => runDrill(2), () => checkReadings()];
 
@@ -381,8 +384,7 @@ async function runTo(target) {
       if (doneSteps()[step - 1]) continue;
       history.replaceState(null, "", `#check/${step}`);
       route();
-      const live = !keyless.active && (step === 4 || (step === 3 && !drill(1)?.incomingRequestCheckedAt));
-      if (live) return setMessage("This step is for the live assistant, because recorded replies are off.", "", `step-${step}`);
+      if (needsLive(step)) return setMessage("This step is for the live assistant, because recorded replies are off.", "", `step-${step}`);
       if (step === 4 && savedReference()) return;
       await STEP_WORK[step - 1]();
       if (!doneSteps()[step - 1] || desk.state.handoverId !== handoverId) return;
@@ -689,7 +691,7 @@ const SCREENS = [
     if (!d1?.incomingRequestCheckedAt) {
       return {
         ready: Boolean(d1),
-        body: [h2(3, d1?.result === "fail" ? "Why did 103 vanish?" : "Why did it fail?"), say("Ask the agent of ", newOne(), ", what it needs. Then we look for it in the old provider’s own files.")],
+        body: [h2(3, d1?.result === "fail" ? "Why did 103 vanish?" : "Find out what went wrong."), say("Ask the agent of ", newOne(), ", what it needs. Then we look for it in the old provider’s own files.")],
         picture: planTiles("The end of the recovery plan", tile("?", "Something belongs here", "o")),
         side: lens(false),
         main: keyless.active
@@ -884,11 +886,16 @@ const NUMBER = ["None", "One", "Two", "Three", "Four", "Five", "All six"];
 /** The button of a step whose earlier steps are missing, and what pressing it does. */
 const JUMP = ["", "Test the plan", "Find the missing step", "Ask for the fix", "Run the same test", "Get ready to sign"];
 function jumpTip(missing) {
-  const mine = missing.filter((step) => step < 4);
-  const list = (steps) => (steps.length === 1 ? `step ${steps[0]}` : steps.at(-1) - steps[0] === steps.length - 1 ? `steps ${steps[0]} to ${steps.at(-1)}` : `steps ${steps.join(", ")}`);
+  const list = (steps) => (steps.length === 1 ? `step ${steps[0]}`
+    : steps.length > 2 && steps.at(-1) - steps[0] === steps.length - 1 ? `steps ${steps[0]} to ${steps.at(-1)}`
+      : `steps ${steps.slice(0, -1).join(", ")} and ${steps.at(-1)}`);
   const first = `You jumped ahead, and that is fine. This needs ${list(missing)} first.`;
-  if (!missing.includes(4)) return `${first} One press does ${missing.length > 1 ? "them" : "it"} for you, and still asks before contacting anyone.`;
-  return `${first} ${mine.length ? `One press does ${list(mine)} for you, and still asks before contacting anyone. Then it stops at step 4, because only` : "It takes you to step 4, because only"} the leaving provider can publish the fix.`;
+  // Where runTo() stops for a person.
+  const stop = [...missing, at.step].find((step) => step === 4 || needsLive(step));
+  const mine = missing.filter((step) => !stop || step < stop);
+  if (!stop || (stop === at.step && !needsLive(stop))) return `${first} One press does ${missing.length > 1 ? "them" : "it"} for you, and still asks before contacting anyone.`;
+  const because = needsLive(stop) ? "recorded replies are off and this part is for the live assistant" : "only the leaving provider can publish the fix";
+  return `${first} ${mine.length ? `One press does ${list(mine)} for you, and still asks before contacting anyone. Then it stops at step ${stop}` : `It takes you to step ${stop}`}, because ${because}.`;
 }
 
 /** The plan's steps that differ between two signed versions (step numbers ignored). */
