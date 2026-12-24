@@ -119,7 +119,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .button { min-height: 48px; padding: 8px 20px; border: 3px solid var(--ink); border-radius: var(--r); background: var(--paper); color: var(--ink); font-weight: 750; cursor: pointer; }
 .button.primary { background: var(--ink); color: var(--sign); }
 .notfound h1 { margin: 24px 0 20px; font-size: clamp(36px, 8vw, 64px); }
-.notfound a { display: inline-block; padding: 10px 0; }
+.notfound { color: var(--paper); --ring: #fff; }
+.notfound .btn { margin: 10px 0; }
 
 
 /* ---------- the linked request: first thing on the page ---------- */
