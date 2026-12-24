@@ -45,6 +45,8 @@ let at = { view: "home", step: 1 };
  */
 let assistant = "loading";
 let busy = "";
+/** True while one click works through several steps: no other control may start in between. */
+let queued = false;
 /** The last result: errors are shown on the screen, the rest is only read out. */
 const message = { text: "", kind: "", at: "" };
 /** Proof drawers the visitor opened: a re-render keeps them open. */
@@ -330,6 +332,43 @@ function findPassage() {
   });
 }
 
+/** Step 3 in one go: the reply, then the search it asks for. Each part keeps its own check. */
+async function solveWhy() {
+  if (!drill(1)?.incomingRequestCheckedAt) await explainFailure();
+  if (drill(1)?.incomingRequestCheckedAt) await findPassage();
+}
+
+/** What the page can do by itself for each step. Publishing (step 4) and signing (step 6) stay human. */
+const STEP_WORK = [readEvidence, () => runDrill(1), solveWhy, requestCorrection, () => runDrill(2), () => checkReadings()];
+
+/**
+ * Do every step that is still missing up to this one, on its own screen, with its own consent
+ * card. A step counts only when its saved result is there, so a refusal, an error or a decline
+ * stops the walk on that step with its message.
+ */
+async function runTo(target) {
+  if (queued || busy) return;
+  const { handoverId } = desk.state;
+  queued = true;
+  try {
+    for (let step = 1; step <= target; step += 1) {
+      if (doneSteps()[step - 1]) continue;
+      history.replaceState(null, "", `#check/${step}`);
+      route();
+      const live = !keyless.active && (step === 4 || (step === 3 && !drill(1)?.incomingRequestCheckedAt));
+      if (live) return setMessage("This step is for the live assistant, because recorded replies are off.", "", `step-${step}`);
+      if (step === 4 && savedReference()) return;
+      await STEP_WORK[step - 1]();
+      if (!doneSteps()[step - 1] || desk.state.handoverId !== handoverId) return;
+      // The visitor went to another screen meanwhile: what ran is kept, nothing more starts.
+      if (at.view !== "check" || at.step !== step) return;
+    }
+  } finally {
+    queued = false;
+    renderAll();
+  }
+}
+
 /** With an AI key saved: put the question in the chat and send it. The visitor sees the whole turn. */
 function askAssistant(text) {
   panel.open();
@@ -354,7 +393,7 @@ async function readPublished({ quiet = false } = {}) {
 
 /** Back from the leaving provider's tab: read version two, only for a visitor who chose "Always allow". */
 function autoRead() {
-  if (document.visibilityState !== "visible" || busy || assistant === "loading" || at.view !== "check" || at.step !== 4) return;
+  if (document.visibilityState !== "visible" || busy || queued || assistant === "loading" || at.view !== "check" || at.step !== 4) return;
   const view = viewState();
   if (!view.opened || !always.has(originHost(desk.state.outgoing.origin)) || !savedReference() || fetchedVersion("R-07", 2)) return;
   readPublished({ quiet: true });
@@ -530,7 +569,7 @@ const leaving = () => el("strong", { class: "co leaving", text: `the leaving pro
 const newOne = () => el("strong", { class: "co new", text: `the new provider, ${plainName(desk.state.incoming.name).split(" ")[0]}` });
 
 function button(key, label, onclick, { disabled = false, needsRuntime = true, secondary = false } = {}) {
-  return el("button", { type: "button", class: secondary ? "link" : "btn", "data-key": key, disabled: disabled || busy !== "" || (needsRuntime && assistant === "loading"), onclick, text: label });
+  return el("button", { type: "button", class: secondary ? "link" : "btn", "data-key": key, disabled: disabled || queued || busy !== "" || (needsRuntime && assistant === "loading"), onclick, text: label });
 }
 const next = (step, label) => el("a", { class: "btn", "data-key": "next", href: `#check/${step}`, text: label });
 const h2 = (step, ...children) => el("h2", { tabindex: "-1", "data-key": `heading-${step}` }, ...children);
@@ -579,9 +618,10 @@ const SCREENS = [
     const d1 = drill(1);
     if (!d1) {
       return {
+        ready: Boolean(fetchedVersion("R-07", 1)),
         body: [h2(2, "Does the plan really work?"), say("Let ", newOne(), ", run it on a test database with three records. A controlled drill: nothing real is touched.")],
         picture: records(0, "", "Not tested yet"),
-        main: button("drill-1", "Test the plan", () => runDrill(1), { disabled: !fetchedVersion("R-07", 1) }),
+        main: button("drill-1", "Test the plan", () => runDrill(1)),
       };
     }
     const failed = d1.result === "fail";
@@ -605,12 +645,13 @@ const SCREENS = [
     const need = d1?.evidenceRequest?.need;
     if (!d1?.incomingRequestCheckedAt) {
       return {
+        ready: Boolean(d1),
         body: [h2(3, "Why did it fail?"), say("Ask the agent of ", newOne(), ".")],
         picture: planBlocks("What goes here?"),
         main: keyless.active
-          ? button("explain", "Ask why", explainFailure, { needsRuntime: false, disabled: !d1 })
-          : button("ask-live", "Ask the live assistant", () => askAssistant("Ask the new provider why the recovery drill on R-07 version 1 failed, check its evidence request against the signed one, and tell me what it needs."), { disabled: !d1 }),
-        extra: !keyless.active && button("explain", "Use the recorded reply", explainFailure, { needsRuntime: false, secondary: true }),
+          ? button("explain", "Find the missing step", solveWhy)
+          : button("ask-live", "Ask the live assistant", () => askAssistant("Ask the new provider why the recovery drill on R-07 version 1 failed, check its evidence request against the signed one, and tell me what it needs.")),
+        extra: !keyless.active && button("explain", "Use the recorded reply", solveWhy, { secondary: true }),
       };
     }
     const came = fresh(passages.length ? "r3" : "reply");
@@ -635,7 +676,7 @@ const SCREENS = [
     const figure = (result) => el("figure", { class: "passage" },
       el("blockquote", null, el("mark", { text: result.passage.text })));
     return {
-      body: [h2(3, "Found the missing step."), say("The evidence of ", leaving(), ", already had it."), el("div", { class: `passages ${came.class ?? ""}`, style: came.style }, figure(first)),
+      body: [h2(3, "Found the missing step."), reply, say("The evidence of ", leaving(), ", already had it."), el("div", { class: `passages ${came.class ?? ""}`, style: came.style }, figure(first)),
         /replay the transaction log/i.test(first.passage.text) && inPlain("after restoring the copy, replay the changes made since.")],
       picture: planBlocks("Replay the changes made since", first.docId.startsWith("INC") ? "Found in an old incident report" : "Found"),
       main: next(4, "Get it fixed"),
@@ -672,6 +713,7 @@ const SCREENS = [
     if (!sent && !live && !manual) {
       const need = drill(1)?.evidenceRequest?.need;
       return {
+        ready: Boolean(need),
         body: [h2(4, "Ask for the fix."), say("Ask ", leaving(), ", to add the step. Its own window opens, and nothing is sent until you confirm there.")],
         picture: el("div", { class: "route", role: "img", "aria-label": `The missing step, on its way from your desk to the leaving provider: ${REPLAY.toLowerCase()}` },
           el("p", { class: "from desk", text: "Your desk" }),
@@ -716,9 +758,10 @@ const SCREENS = [
     if (!back) {
       const failed = d2 && d2.result !== "pass";
       return {
+        ready: Boolean(fetchedVersion("R-07", 2)),
         body: [failed ? h2(5, "It failed again.") : h2(5, "Same test. New plan."), say("Now ", newOne(), " runs the same drill on version two.")],
         picture: failed ? records(2) : el("figure", { class: "untested" }, records(0, "", "Not tested yet"), el("figcaption", { text: "Version two, not tested yet" })),
-        main: button("drill-2", "Run the same drill", () => runDrill(2), { disabled: !fetchedVersion("R-07", 2) }),
+        main: button("drill-2", "Run the same drill", () => runDrill(2)),
       };
     }
     return {
@@ -740,8 +783,10 @@ const SCREENS = [
       };
     }
     const results = desk.state.results;
-    if (!Object.keys(results).length) {
+    const ahead = doneSteps().slice(0, 5).includes(false);
+    if (ahead || !Object.keys(results).length) {
       return {
+        ready: !ahead,
         body: [h2(6, "Before the bank signs."), say("Code checks six items against the evidence, word for word.")],
         picture: docs("Not checked yet", false),
         main: button("check", "Check the six items", checkReadings),
@@ -767,7 +812,7 @@ const SCREENS = [
     const canExcept = ITEMS.find((item) => results[item.id]?.needsException && !item.critical);
     return {
       body: [
-        h2(6, "Five pass. ", em(canExcept ? "One is refused." : "Something is blocked.")),
+        h2(6, `${NUMBER[ITEMS.filter((item) => results[item.id]?.passes).length]} pass. `, em(canExcept && blocking.length === 1 ? "One is refused." : "Something is blocked.")),
         list,
         canExcept
           ? say("Our check refused the list of past problems: no named owner. To sign anyway, record a named exception.")
@@ -781,6 +826,17 @@ const SCREENS = [
   },
 ];
 
+const NUMBER = ["None", "One", "Two", "Three", "Four", "Five", "All six"];
+/** The button of a step whose earlier steps are missing, and what pressing it does. */
+const JUMP = ["", "Test the plan", "Find the missing step", "Ask for the fix", "Run the same test", "Get ready to sign"];
+function jumpTip(missing) {
+  const mine = missing.filter((step) => step < 4);
+  const list = (steps) => (steps.length === 1 ? `step ${steps[0]}` : steps.at(-1) - steps[0] === steps.length - 1 ? `steps ${steps[0]} to ${steps.at(-1)}` : `steps ${steps.join(", ")}`);
+  const first = `You jumped ahead, and that is fine. This needs ${list(missing)} first.`;
+  if (!missing.includes(4)) return `${first} One press does ${missing.length > 1 ? "them" : "it"} for you, and still asks before contacting anyone.`;
+  return `${first} ${mine.length ? `One press does ${list(mine)} for you, and still asks before contacting anyone. Then it stops at step 4, because only` : "It takes you to step 4, because only"} the leaving provider can publish the fix.`;
+}
+
 /** The plan's steps that differ between two signed versions (step numbers ignored). */
 function changedSteps(oldDoc, newDoc) {
   const steps = (doc) => String(doc).split("Steps:")[1]?.trim().split(/\s(?=\d{1,2}\. )/) ?? [];
@@ -792,7 +848,6 @@ function changedSteps(oldDoc, newDoc) {
 const lineList = (title, tag, lines) => el("div", null, el("p", { text: title }), el("ul", null, ...lines.map((line) => el("li", null, el(tag, { text: line })))));
 
 function renderRail(done) {
-  const open = firstOpen();
   $("#rail-now").textContent = `Step ${at.step} of 6: ${STEP_NAMES[at.step - 1]}`;
   $("#rail-list").replaceChildren(...STEP_NAMES.map((name, index) => {
     const step = index + 1;
@@ -800,9 +855,7 @@ function renderRail(done) {
     const label = [el("i", { "aria-hidden": "true", text: String(step) }), el("span", { text: name }), done[index] ? el("span", { class: "sr-only", text: " (done)" }) : null];
     const tick = done[index] ? fresh(`t${step}`) : {};
     return el("li", { class: `${done[index] ? "done" : ""} ${now ? "now" : ""} ${tick.class ?? ""}`.trim(), style: tick.style },
-      done[index] || step <= open
-        ? el("a", { href: `#check/${step}`, "data-key": `rail-${step}`, "aria-current": now ? "step" : null }, ...label)
-        : el("span", { class: "locked" }, ...label));
+      el("a", { href: `#check/${step}`, "data-key": `rail-${step}`, "aria-current": now ? "step" : null }, ...label));
   }));
 }
 
@@ -811,13 +864,20 @@ function renderSteps() {
   renderRail(done);
   // Only the step on screen is built: one screen at a time, one main button.
   const screen = SCREENS[at.step - 1]();
+  if (screen.ready === false) {
+    const missing = done.slice(0, at.step - 1).flatMap((ok, index) => (ok ? [] : [index + 1]));
+    screen.main = button("run-to", JUMP[at.step - 1], () => runTo(at.step));
+    screen.extra = null;
+    screen.tip = el("p", { class: "tip", text: jumpTip(missing) });
+  }
   $("#step-list").replaceChildren(el("section", { id: `step-${at.step}`, class: `step ${done[at.step - 1] ? "done" : "current"}` },
     ...screen.body.filter(Boolean),
     ...(screen.picture ? [screen.picture] : []),
     el("div", { class: "go" },
       screen.main,
       screen.extra || null,
-      el("a", { class: "back", "data-key": "back", href: at.step === 1 ? "#home" : `#check/${at.step - 1}`, text: "Back" }))));
+      el("a", { class: "back", "data-key": "back", href: at.step === 1 ? "#home" : `#check/${at.step - 1}`, text: "Back" })),
+    ...(screen.tip ? [screen.tip] : [])));
 }
 
 // ---------- receipt ----------
@@ -1034,7 +1094,7 @@ function renderAll() {
 
 /**
  * Read the address. #home, #check, #check/3, #receipt, #how. Anything else (such as the skip
- * link's #main) leaves the view as it is. A step that is not open yet goes to the first open one.
+ * link's #main) leaves the view as it is. Every step is open; "#check" alone goes to the first unfinished one.
  */
 function route({ moved = true } = {}) {
   const [name, number] = location.hash.slice(1).split("/");
@@ -1044,7 +1104,7 @@ function route({ moved = true } = {}) {
   if (view === "check") {
     const open = firstOpen();
     const asked = Number(number);
-    step = Number.isInteger(asked) && asked >= 1 && asked <= 6 ? Math.min(asked, open) : open;
+    step = Number.isInteger(asked) && asked >= 1 && asked <= 6 ? asked : open;
     if (asked !== step) history.replaceState(null, "", `#check/${step}`);
   }
   const newStep = view === "check" && (at.view !== "check" || step !== at.step);
@@ -1119,7 +1179,7 @@ document.addEventListener("visibilitychange", autoRead);
 window.addEventListener("storage", (event) => {
   if (event.key === "handover-desk:keyless") return renderAll();
   if (event.key !== STORAGE_KEY && event.key !== null) return;
-  if (busy) return;
+  if (busy || queued) return;
   const before = desk.state.handoverId;
   desk.state = desk.load();
   if (desk.state.handoverId !== before) {
@@ -1128,7 +1188,6 @@ window.addEventListener("storage", (event) => {
   }
   setMessage("This case changed in another tab. This tab now shows the latest version.", "ok");
   renderAll();
-  // After "Start over" elsewhere, a later step is not open any more: go back to the first open one.
   route({ moved: false });
 });
 

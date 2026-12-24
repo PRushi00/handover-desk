@@ -103,12 +103,10 @@ await page.locator("#keyless-switch").check();
 // Step 3: keyless explain, cross-checked, then the search.
 await act("explain").click();
 await page.locator("#step-3 .recorded-output").waitFor({ timeout: 60000 });
-check("step 3 keyless explain cross-checked against the signed request", /matched this to the signed drill result/.test(await page.locator("#step-3").innerText()));
-const afterExplain = await focusAt();
-check("focus after Explain stays in step 3, not on <body> (BUG-023)", /step-3$/.test(afterExplain), afterExplain);
 check("step 3 labels the recorded reply where it is shown, no \"chat below\" promise (BUG-005)", await page.locator("#step-3 .recorded-output").filter({ hasText: "Recorded reply from the new provider" }).isVisible() && !/chat below/.test(await page.locator("#step-3").innerText()));
-await act("passage").click();
 await page.locator(".passage").first().waitFor({ timeout: 60000 });
+const crossed = await page.evaluate(() => JSON.parse(localStorage.getItem("handover-desk:v1")).drills["R-07@v1"]);
+check("step 3 keyless explain cross-checked against the signed request", Boolean(crossed.incomingRequestCheckedAt) && crossed.incomingRequestMode === "recorded");
 check("step 3 search returns cited passages", true);
 const afterRoute = await focusAt();
 check("focus after the search stays in step 3, not on <body> (BUG-023)", /step-3$/.test(afterRoute), afterRoute);
