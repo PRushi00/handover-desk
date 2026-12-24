@@ -3,6 +3,7 @@
 // driver and the assistant's actions share). This file only renders desk.state and calls desk
 // methods. One document, so "Always allow", the chat and the runtime survive moving around.
 // The private terms stay in this browser: held in localStorage, checked in code, never sent.
+import { CLIENT_DEMO } from "./lib/demo-handover.js";
 import { STALE_CASE, desk } from "./lib/desk.js";
 import { ITEMS, LIMITS_LINE, LOCAL_ORIGINS, ORIGINS, RECORDED_EXTRACTION_LABEL, STORAGE_KEY } from "./lib/handover-contract.js";
 import { RECORDED_INCOMING_REPLY, keyless } from "./lib/keyless.js";
@@ -621,6 +622,10 @@ function proof(id, ...children) {
 
 // ---------- the six steps: each returns its screen {body, main, extra} ----------
 
+/** With the visitor's own provider names on the case, every step says who really answers (BUG-036). */
+const standIns = () => ["outgoing", "incoming"].some((side) => plainName(desk.state[side].name) !== plainName(CLIENT_DEMO[side].name))
+  && el("p", { class: "tip stand-ins", text: "The two demo providers, Ridgeline and Keystone, answer in place of the names you typed. Those companies are not contacted." });
+
 /** A section's cards and signature arrive the first time it is seen. "js" hides them only then. */
 const seen = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add("seen")), { threshold: 0.15 });
 const reveal = (section) => seen.observe(section);
@@ -969,13 +974,15 @@ function renderSteps() {
     screen.extra = null;
     screen.tip = el("p", { class: "tip", text: jumpTip(missing) });
   }
-  const [title, ...rest] = screen.body.filter(Boolean);
+  const [title, lead, ...rest] = screen.body.filter(Boolean);
   const signed = at.step === 6 && desk.state.receipt ? " signed" : "";
   $("#step-list").replaceChildren(el("section", { id: `step-${at.step}`, class: `step stage ${STEP_COLOURS[at.step - 1]} ${done[at.step - 1] ? "done" : "current"}${signed}` },
     el("div", { class: "two" },
       el("div", null,
         el("p", { class: "who", text: stepWho(at.step) }),
         title,
+        lead,
+        standIns() || null,
         ...rest,
         screen.picture,
         el("div", { class: "go" },

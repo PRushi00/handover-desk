@@ -211,6 +211,7 @@ main .stage .who { margin-bottom: 14px; font-weight: 700; font-size: 18px; }
 .stage:not(.white) .go .btn { background: var(--paper); color: var(--ink); }
 .stage .go .back { margin-left: auto; }
 main .tip { margin-top: 18px; max-width: 32em; font-weight: 600; }
+main .stand-ins { margin-top: 12px; }
 .message { margin: 18px 0 0; max-width: 40rem; font-weight: 700; }
 .stage :is(.message.error, .message.busy) { padding: 12px 16px; border-radius: var(--r); background: var(--paper); color: var(--ink); }
 .message.error { color: var(--red); }
