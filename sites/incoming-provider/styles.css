@@ -217,11 +217,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (max-width: 900px) {
   .two, .two.flip, .docs, .cols { grid-template-columns: minmax(0, 1fr); }
   html { scroll-padding-top: 10px; }
-  .sitebar { flex-wrap: nowrap; justify-content: space-between; gap: 8px; font-size: 13.5px; white-space: nowrap; }
+  .sitebar { flex-wrap: nowrap; justify-content: space-between; gap: 8px; padding: 0 12px; font-size: 13.5px; line-height: 1.2; }
   .sitebar-label { display: none; }
   .bar { position: static; gap: 6px 12px; padding-block: 10px; }
   .bar .btn { display: none; }
-  .bar nav { order: 5; width: 100%; gap: 16px; overflow-x: auto; font-size: 17px; }
+  .bar nav { order: 5; flex-wrap: wrap; width: 100%; gap: 0 16px; font-size: 17px; }
   .logo { gap: 7px; font-size: 15.5px; }
   .logo svg { width: 21px; height: 21px; }
   .bar .ask { font-size: 15px; padding: 6px 9px; }

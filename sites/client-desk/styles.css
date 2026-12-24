@@ -61,7 +61,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sites a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; text-decoration: none; }
 .sites a:hover { text-decoration: underline; }
 .sites a[aria-current] { font-weight: 850; }
-.sites i { width: 13px; height: 13px; border-radius: 3px; background: var(--yellow); }
+.sites i { flex: none; width: 13px; height: 13px; border-radius: 3px; background: var(--yellow); }
 .sites a[data-site="outgoing"] i { background: #2b8ae0; }
 .sites a[data-site="incoming"] i { background: #1fae70; }
 .bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; gap: 10px clamp(14px, 2vw, 30px); padding: 16px var(--pad); background: var(--yellow); font-weight: 650; }
@@ -432,7 +432,7 @@ dialog .actions { margin: 16px 0 0; }
 @media (max-width: 900px) {
   html { scroll-padding-top: 10px; }
   .two, .two.flip, .hero .top, .three, .doc-cards, .cols { grid-template-columns: minmax(0, 1fr); }
-  .sites { flex-wrap: nowrap; justify-content: space-between; gap: 8px; padding: 0 12px; font-size: 13.5px; white-space: nowrap; }
+  .sites { flex-wrap: nowrap; justify-content: space-between; gap: 8px; padding: 0 12px; font-size: 13.5px; line-height: 1.2; }
   .sites-title { display: none; }
   .bar { position: static; gap: 8px 12px; padding-top: 12px; padding-bottom: 6px; }
   .bar .btn { display: none; }
