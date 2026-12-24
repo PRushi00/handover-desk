@@ -391,7 +391,7 @@ dialog .actions { margin: 16px 0 0; }
 #agent-app .ns-devtoggle::after { content: "Execution trace"; font-size: 14px; }
 #agent-app .ns-devtoggle.on::after { content: "Hide execution trace"; }
 #agent-app .ns-consent { background: var(--paper); border: 4px solid var(--sign); max-width: 100%; }
-#agent-app .ns-consent-title { font-size: 17px; }
+#agent-app .ns-consent-title { font-size: 17px; margin-bottom: 8px; } /* room for its focus ring above the address (BUG-054) */
 #agent-app .ns-consent-req { font-style: normal; color: var(--ink); }
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
 #agent-app .ns-consent-actions button { background: var(--ink); color: var(--sign); border-radius: var(--r); padding: 8px 14px; }
