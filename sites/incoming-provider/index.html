@@ -115,18 +115,53 @@
 
   <aside id="assistant" class="chat" aria-labelledby="assistant-heading" hidden>
     <div class="chat-head">
-      <h2 id="assistant-heading" tabindex="-1">Ask Keystone’s assistant</h2>
+      <svg class="mark" viewBox="0 0 30 30" width="28" height="28" aria-hidden="true" fill="currentColor"><path d="M4 3h22l-6 24H10z"/></svg>
+      <h2 id="assistant-heading" tabindex="-1">Ask Keystone</h2>
       <button type="button" id="assistant-close" class="ask">Close</button>
     </div>
-    <p class="chat-note">Answers come from this site’s test runs and drill description only. Your messages and this page’s data go to the AI provider you choose below. You confirm any change before it happens.</p>
+    <div class="ready">
+      <p class="what">A helper for questions about this website. Start with one of these.</p>
+      <details name="ready">
+        <summary>What does this website do?</summary>
+        <div class="answer">
+          <p class="label">Ready answer, no AI used</p>
+          <p>Keystone is the provider taking over. Before the customer relies on the old provider’s plan, Keystone runs it on a throwaway database and counts which records come back.</p>
+          <p class="to"><a href="#checks">What we check</a></p>
+        </div>
+      </details>
+      <details name="ready">
+        <summary>What do I do first?</summary>
+        <div class="answer">
+          <p class="label">Ready answer, no AI used</p>
+          <p>Go to Run a plan yourself, choose First plan or Fixed plan, then press Run the plan. It shows how the test behaves. The real run starts from Handover Desk, the customer’s website.</p>
+          <p class="to"><a href="#test">Try the test</a><a href="https://handover-client-desk.vercel.app/#back" data-site="client">Open Handover Desk</a></p>
+        </div>
+      </details>
+      <details name="ready">
+        <summary>Is this real?</summary>
+        <div class="answer">
+          <p class="label">Ready answer, no AI used</p>
+          <p>Keystone is a made-up company, and so are the three records. The real test does run, and its result is signed. The picture you press here only shows how it behaves, and the past tests listed are stored demo results.</p>
+          <p class="to"><a href="#log">See past tests</a></p>
+        </div>
+      </details>
+    </div>
+    <div class="ask-own">
+      <h3>Want to ask your own question?</h3>
+      <p>This needs a key from an AI provider. The key goes from your browser straight to that provider, never to our servers.</p>
+      <p>The check on Handover Desk needs no key.</p>
+      <p class="chat-note">Answers come from this site’s test runs and drill description only. Your messages and this page’s data go to the AI provider you choose below. You confirm any change before it happens.</p>
+    </div>
     <p id="assistant-status" role="status">Connecting the assistant. If this stays, it could not load. The page still works.</p>
     <div id="agent-app">
-      <div data-ns-slot="header"></div>
-      <div class="assistant-panels">
-        <div data-ns-slot="chat"></div>
-        <div data-ns-slot="agents"></div>
-      </div>
+      <div data-ns-slot="chat"></div>
       <div data-ns-slot="settings"></div>
+      <!-- The runtime fills these wherever they are; its own trace button opens the fold-out. -->
+      <details class="dev">
+        <summary>For developers</summary>
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="agents"></div>
+      </details>
     </div>
   </aside>
 </body>

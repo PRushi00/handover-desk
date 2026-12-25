@@ -645,6 +645,62 @@ const hash = (page) => page.evaluate(() => location.hash);
   }
   check("no ring after a press or a tap, also with a shortcut or a moved focus; a ring after Tab, round the whole fold-out", wrong.length === 0, wrong.join(" | "));
 }
+// "Ask our AI": three ready answers that need no key and send nothing, developer material folded away, a card alone.
+{
+  const [wrong, sent, violations] = [[], [], []];
+  const AXE = process.env.AXE_JS && readFileSync(process.env.AXE_JS, "utf8");
+  const scan = async (page, where) => {
+    if (!AXE) return;
+    await page.addScriptTag({ content: AXE });
+    violations.push(...await page.evaluate(async (at) => (await globalThis.axe.run(document)).violations.map((v) => `${at} ${v.id}: ${v.nodes[0].target}`), where));
+  };
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const site of ["client-desk", "outgoing-provider", "incoming-provider"]) {
+      const at = `${site} at ${width}`;
+      const context = await browser.newContext({ viewport: { width, height } });
+      await serveLocal(context);
+      await guard(context);
+      const page = await context.newPage();
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(`https://handover-${site}.vercel.app/`);
+      await page.locator("#ns-input").waitFor({ state: "attached", timeout: 60000 });
+      await page.waitForLoadState("networkidle");
+      await page.locator("#ask").click();
+      page.on("request", (request) => { if (!/\.woff2$/.test(request.url())) sent.push(`${at}: ${request.method()} ${request.url()}`); });
+      const questions = page.locator(".ready summary");
+      if (await questions.count() !== 3) wrong.push(`${at}: ${await questions.count()} ready questions`);
+      for (let index = 0; index < 3; index += 1) {
+        await questions.nth(index).click();
+        const answer = page.locator(".ready details[open] .answer");
+        if (await answer.count() !== 1 || !(await answer.innerText()).startsWith("Ready answer, no AI used") || !(await answer.locator("a").count())) wrong.push(`${at}: answer ${index + 1}`);
+      }
+      if (!(await page.locator("#ns-input").isVisible()) || !(await page.locator("#ns-key").isVisible())) wrong.push(`${at}: the message box or the key field is hidden`);
+      const folded = await page.evaluate(() => ["#ns-devtoggle", ".ns-agents", "#ns-nodes", "#ns-rows"].filter((name) => !document.querySelector(`#agent-app details.dev:not([open]) ${name}`)));
+      if (folded.length) wrong.push(`${at}: not folded away: ${folded.join(" ")}`);
+      await scan(page, at);
+      await page.locator(".dev > summary").click();
+      if (!(await page.locator("#ns-devtoggle").isVisible()) || !(await page.locator(".ns-agents").isVisible())) wrong.push(`${at}: the developer material does not open`);
+      await scan(page, `${at} developers`);
+      if (await page.locator(".chat").evaluate((chat) => chat.scrollWidth > chat.clientWidth)) wrong.push(`${at}: the panel scrolls sideways`);
+      if (site === "client-desk") {
+        page.removeAllListeners("request");
+        await page.locator("#assistant-close").click();
+        await page.goto(`${CLIENT}#check/1`);
+        await page.locator('[data-key="read"]:enabled').click({ timeout: 60000 });
+        await page.locator(".ns-consent-actions").first().waitFor({ timeout: 60000 });
+        if (await page.locator(".ready, .ask-own, #assistant-status, .dev").evaluateAll((nodes) => nodes.some((node) => node.checkVisibility()))) wrong.push(`${at}: the card is not alone`);
+        if ((await page.locator("#assistant-heading").innerText()) !== "One question first") wrong.push(`${at}: the card's title`);
+        await page.waitForTimeout(1500); // record 103 is on its way to the step
+        await scan(page, `${at} card`);
+        await answer(page, "Decline");
+      }
+      await context.close();
+    }
+  }
+  check("three ready answers on each site without a key, each marked as no AI, and they send no request", wrong.length === 0 && sent.length === 0, [...wrong, ...sent].slice(0, 4).join(" | "));
+  if (AXE) check("axe finds nothing with the panel open: answers, developers, the card", violations.length === 0, violations.slice(0, 3).join(" | "));
+  else console.log("SKIP axe with the panel open: set AXE_JS to an axe.min.js");
+}
 check("nothing was sent to the live providers", live.length === 0, live.join(" | "));
 check("no page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
 await browser.close();

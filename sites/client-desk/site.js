@@ -57,12 +57,9 @@ export class AssistantMount {
       const needsKey = !booted.engine.mockLLM
         && !booted.engine.publisherFundedLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+      document.querySelector("#assistant").classList.toggle("keyless", needsKey);
       if (needsKey) {
-        // No key: point to the keyless path, which runs every step without one.
-        const link = document.createElement("a");
-        link.href = "#check";
-        link.textContent = "The check";
-        status.replaceChildren("To chat, add your AI provider key in AI model settings below. ", link, " needs no key: recorded AI replies, live tests.");
+        status.textContent = "To chat, add your key under AI model settings below.";
       } else {
         status.textContent = "Assistant connected to this page.";
       }

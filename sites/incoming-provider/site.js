@@ -20,8 +20,9 @@ export class AssistantMount {
         && !booted.engine.publisherFundedLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
+        ? "To chat, add your key under AI model settings below."
         : "Assistant connected to this page.";
+      document.querySelector("#assistant").classList.toggle("keyless", needsKey);
       if (!needsKey) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
         if (first) {

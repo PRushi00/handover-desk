@@ -241,18 +241,53 @@
 
   <aside id="assistant" class="chat" aria-labelledby="assistant-heading" hidden>
     <div class="chat-head">
-      <h2 id="assistant-heading" tabindex="-1">Ask the assistant</h2>
+      <svg class="mark" viewBox="0 0 30 30" width="28" height="28" aria-hidden="true" fill="currentColor"><rect x="0" y="4" width="8" height="22" rx="1.5"/><rect x="10" y="4" width="8" height="22" rx="1.5"/><rect x="20.5" y="4" width="8" height="22" rx="1.5" fill="#d3230f" transform="rotate(12 24 15)"/></svg>
+      <h2 id="assistant-heading" tabindex="-1">Ask Handover Desk</h2>
       <button type="button" id="assistant-close" class="ask">Close</button>
     </div>
-    <p class="chat-note">Your messages and the providers’ text go to the AI provider you choose below. Your private terms stay in this browser.</p>
+    <div class="ready">
+      <p class="what">A helper for questions about this website. Start with one of these.</p>
+      <details name="ready">
+        <summary>What does this website do?</summary>
+        <div class="answer">
+          <p class="label">Ready answer, no AI used</p>
+          <p>When a company changes its IT provider, the old one hands over a written plan for getting lost data back. Here the new provider runs that plan on a copy, so you see what comes back before you sign. All the companies in this demo are made up.</p>
+          <p class="to"><a href="#how">How it works</a></p>
+        </div>
+      </details>
+      <details name="ready">
+        <summary>What do I do first?</summary>
+        <div class="answer">
+          <p class="label">Ready answer, no AI used</p>
+          <p>Press Start the check. There are six steps, and each has one main button. Before another company is asked for anything, a card asks you first. You need no account and no key.</p>
+          <p class="to"><a href="#check">Start the check</a></p>
+        </div>
+      </details>
+      <details name="ready">
+        <summary>Is this real?</summary>
+        <div class="answer">
+          <p class="label">Ready answer, no AI used</p>
+          <p>Partly. The test really runs and the signatures are real. The recovery steps come from a plan the company GitLab publishes. The companies and the three records are made up. Without your own key, the AI replies in the check are recorded ones, and labelled.</p>
+          <p class="to"><a href="#how">See what is real</a></p>
+        </div>
+      </details>
+    </div>
+    <div class="ask-own">
+      <h3>Want to ask your own question?</h3>
+      <p>This needs a key from an AI provider. The key goes from your browser straight to that provider, never to our servers.</p>
+      <p><a href="#check">The check</a> itself needs no key.</p>
+      <p class="chat-note">Your messages and the providers’ text go to the AI provider you choose below. Your private terms stay in this browser.</p>
+    </div>
     <p id="assistant-status" role="status">Connecting the assistant. If this stays, it could not load. The check still works.</p>
     <div id="agent-app">
-      <div data-ns-slot="header"></div>
-      <div class="assistant-panels">
-        <div data-ns-slot="chat"></div>
-        <div data-ns-slot="agents"></div>
-      </div>
+      <div data-ns-slot="chat"></div>
       <div data-ns-slot="settings"></div>
+      <!-- The runtime fills these wherever they are; its own trace button opens the fold-out. -->
+      <details class="dev">
+        <summary>For developers</summary>
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="agents"></div>
+      </details>
     </div>
   </aside>
 

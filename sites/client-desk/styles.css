@@ -403,13 +403,30 @@ dialog .actions { margin: 16px 0 0; }
 .args { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); border-radius: var(--r); padding: 12px; margin: 0 0 12px; }
 
 /* ---------- assistant panel ---------- */
-.chat { position: fixed; z-index: 20; inset: 0 0 0 auto; width: min(460px, 100%); overflow: auto; overscroll-behavior: contain; background: var(--paper); border-left: 4px solid var(--ink); padding: 16px 20px 32px; font-size: 16px; }
-.chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.chat-head h2 { font-size: 24px; }
-.chat-note { font-size: 14px; }
+/* The button that opens it, in the bar. */
+#ask { background: var(--paper); border-color: var(--ink); }
+#ask:hover { background: var(--soft); }
+.chat { --side: 20px; position: fixed; z-index: 20; inset: 0 0 0 auto; width: min(460px, 100%); overflow: auto; overscroll-behavior: contain; scroll-padding-top: 84px; background: var(--paper); border-left: 4px solid var(--ink); padding: 0 var(--side) 32px; font-size: 16px; }
+.chat-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; min-height: 76px; margin: 0 calc(-1 * var(--side)) 18px; padding: 14px var(--side); background: var(--sign); color: var(--ink); }
+.chat-head h2 { flex: 1; min-width: 0; font-size: 24px; }
+.chat-head .mark { flex: none; }
+.chat .what { margin: 0 0 14px; font-size: 18px; font-weight: 600; line-height: 1.35; }
+.ready details { margin-top: 10px; border: 3px solid var(--ink); border-radius: var(--r); }
+.ready summary { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 58px; padding: 10px 14px; font-family: var(--head); font-weight: 750; font-size: 18px; line-height: 1.2; cursor: pointer; list-style: none; }
+.ready summary::-webkit-details-marker { display: none; }
+.ready summary::after { content: "+"; font-size: 1.4em; line-height: 1; }
+.ready details[open] > summary { margin: 0; border-bottom: 2px solid var(--rule); }
+.ready details[open] > summary::after { content: "\2212"; }
+.ready .answer { padding: 12px 14px 4px; }
+.chat .ready .answer p { margin: 0 0 8px; line-height: 1.45; }
+.chat .ready .answer .label { display: inline-block; padding: 2px 8px; border-radius: var(--r); background: var(--soft); font-size: 13px; font-weight: 700; }
+.ready .to a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 20px; font-weight: 700; }
+.ask-own { margin-top: 26px; padding-top: 18px; border-top: 3px solid var(--ink); }
+.chat .ask-own h3 { margin: 0 0 8px; font-size: 19px; line-height: 1.15; letter-spacing: -.01em; }
+.chat .ask-own p { margin: 0 0 8px; }
+.chat .ask-own .chat-note { font-size: 14px; color: #4d4a40; }
 #assistant-status { font-size: 15px; font-weight: 600; }
 #assistant-status a { display: inline-flex; align-items: center; min-height: 44px; }
-.assistant-panels { display: grid; gap: 16px; }
 
 /* The runtime reads these variables; its own files stay byte-identical to the toolkit. */
 #agent-app { --ns-muted: #4d4a40; --ns-font: var(--font); --ns-bg: var(--paper); --ns-fg: var(--ink); --ns-primary: var(--ink) !important; --ns-accent: var(--ink); --ns-border: var(--rule); --ns-panelbg: var(--paper); --ns-msgbg: var(--soft); --ns-radius: 6px; }
@@ -444,6 +461,17 @@ dialog .actions { margin: 16px 0 0; }
 #agent-app .ns-settings > summary::marker { font-size: 14px; }
 #agent-app :is(.ns-agents, .ns-chat, .ns-log, .ns-graph, .ns-linker) { border-radius: var(--r); }
 #agent-app .ns-linker { background: var(--paper); border-color: var(--rule); }
+#agent-app .ns-chat { margin-bottom: 12px; }
+/* Without a key the chat holds only the runtime's setup note, which the lines above already say. A card still shows. */
+.chat.keyless #agent-app .ns-chat { min-height: 0 !important; }
+.chat.keyless #ns-msgs > .ns-msg.bot:first-child:not(.ns-consent) { display: none; }
+.chat.keyless:not(.question) #ns-msgs:not(:has(> :nth-child(2))) { display: none; }
+/* Developer material: the list of actions lies quietly at the chat's end, the rest under "For developers". */
+#agent-app .ns-action-status { order: 9; border-top: 1px solid var(--rule); color: var(--ns-muted); }
+#agent-app .ns-settings { border: 2px solid var(--rule); border-radius: var(--r); padding: 0 12px; }
+#agent-app .dev { margin-top: 20px; border-top: 2px solid var(--rule); }
+#agent-app .dev > summary { color: var(--ns-muted); font-size: 14px; font-weight: 700; cursor: pointer; }
+#agent-app .dev .ns-agents { margin-top: 12px; }
 .run-errors { border: 2px solid var(--red); color: var(--red); border-radius: var(--r); padding: 12px 16px; margin-bottom: 12px; font-weight: 600; }
 .run-errors ul { padding-left: 18px; }
 /* model badge (rewritten by site.js from what the router reported) */
@@ -451,7 +479,7 @@ dialog .actions { margin: 16px 0 0; }
 #agent-app .ns-llmbadge.error { border-color: var(--red); color: var(--red); }
 
 /* A card the panel opened itself for stands alone: title, card, Close. The runtime's nodes are only hidden. */
-.chat.question > .chat-note, .chat.question > #assistant-status { display: none !important; }
+.chat.question > :not(.chat-head, #agent-app) { display: none !important; }
 .chat.question #agent-app :not(.ns-consent *, .ns-linker *, :has(.ns-consent-actions, .ns-linker-form input)) { display: none !important; }
 .chat.question #agent-app :has(.ns-consent-actions, .ns-linker-form input):not(.ns-consent, .ns-linker, .ns-consent *, .ns-linker *) { border: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; max-height: none !important; }
 
@@ -484,7 +512,9 @@ dialog .actions { margin: 16px 0 0; }
 }
 /* Where there is no room for two columns, the panel fills the screen. */
 @media (max-width: 1100px) {
-  .chat { width: 100%; border-left: 0; padding-inline: max(20px, calc(50% - 320px)); }
+  .chat { --side: max(20px, calc(50vw - 320px)); width: 100%; border-left: 0; }
+  .chat-head { gap: 10px; }
+  .chat-head h2 { font-size: clamp(17px, 4.7vw, 24px); }
 }
 
 /* ---------- the check on a laptop's height ---------- */
