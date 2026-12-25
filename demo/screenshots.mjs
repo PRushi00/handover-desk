@@ -2,9 +2,12 @@
 //
 //   node demo/screenshots.mjs 1920     (then)   node demo/screenshots.mjs 390
 //
+// Without --live this is a DRY RUN: offline (demo/local-api.mjs), nothing reaches the live API, and the
+// pictures go to tools/.tmp/video/shots/ unless SHOTS_DIR says otherwise. --live: the public sites.
+//
 // Writes demo/screenshots/<width>/NN-<step>.png. SHOTS_DIR=<dir> writes <dir>/<width>-NN-<step>.png
 // instead (the design record's shots). HD_LOCAL=1 takes the pages from sites/ before a deploy
-// (tools/e2e/local.mjs). Each run resets the public demo state first and writes the same production
+// (tools/e2e/local.mjs). Each --live run resets the public demo state first and writes the same production
 // Blob state as record.mjs: run `npm run demo:daily` after the last width.
 // Every desk and provider screen is also checked: no sideways scroll, and the step's main button on screen.
 import { chromium } from "playwright";
@@ -17,21 +20,25 @@ const width = Number(process.argv[2] ?? 1920);
 const height = { 1920: 1080, 1440: 900, 768: 1024, 390: 844 }[width];
 if (!height) throw new Error("width must be 1920, 1440, 768 or 390");
 const ROOT = process.cwd();
+const LIVE = process.argv.includes("--live");
 const flat = process.env.SHOTS_DIR;
-const OUT = flat ? path.resolve(ROOT, flat) : path.join(ROOT, "demo/screenshots", String(width));
+const OUT = flat ? path.resolve(ROOT, flat) : path.join(ROOT, LIVE ? "demo/screenshots" : "tools/.tmp/video/shots", String(width));
 const CLIENT = "https://handover-client-desk.vercel.app/";
 const PROVIDER = "https://handover-outgoing-provider.vercel.app/";
 const INCOMING = "https://handover-incoming-provider.vercel.app/";
 if (!flat) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
-const reset = spawnSync(process.execPath, ["--env-file-if-exists=sites/outgoing-provider/.env.local", "tools/demo-reset.mjs"], { cwd: ROOT, encoding: "utf8" });
-if (reset.status !== 0) throw new Error("Demo reset failed; not capturing.");
-console.log(reset.stdout.split("\n").filter((l) => /PASS|FAIL/.test(l)).join("\n"));
+if (LIVE) {
+  const reset = spawnSync(process.execPath, ["--env-file-if-exists=sites/outgoing-provider/.env.local", "tools/demo-reset.mjs"], { cwd: ROOT, encoding: "utf8" });
+  if (reset.status !== 0) throw new Error("Demo reset failed; not capturing.");
+  console.log(reset.stdout.split("\n").filter((l) => /PASS|FAIL/.test(l)).join("\n"));
+}
 
 const browser = await chromium.launch({ headless: true, ignoreDefaultArgs: ["--disable-popup-blocking"] });
 const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
-await serveLocal(context);
+if (LIVE) await serveLocal(context);
+else await (await import("./local-api.mjs")).offline(context);
 await context.addInitScript(() => {
   if (location.hostname !== "handover-client-desk.vercel.app") return;
   if (!localStorage.getItem("handover-desk:keyless")) localStorage.setItem("handover-desk:keyless", "on");
@@ -65,8 +72,9 @@ const shot = async (name, { target = page, full = false } = {}) => {
 };
 const act = (key) => page.locator(`[data-key="${key}"]`);
 const onStep = (n, text) => page.locator(`#step-${n} h2`).filter({ hasText: text }).waitFor({ timeout: 120000 });
-const card = () => page.getByRole("button", { name: "Always allow", exact: true }).first();
+const card = () => page.getByRole("button", { name: "Allow", exact: true }).first();
 const allowCard = async () => { await card().waitFor({ timeout: 60000 }); await card().click(); };
+const allowIfAsked = async () => { if (await card().waitFor({ timeout: 3000 }).then(() => true, () => false)) await card().click(); };
 
 await page.goto(CLIENT, { waitUntil: "load" });
 await page.locator("#steps-wait").waitFor({ state: "hidden", timeout: 60000 });
@@ -78,13 +86,13 @@ await act("read").click();
 await card().waitFor({ timeout: 60000 });
 await shot("03-step1-consent");
 await allowCard();
-await onStep(1, "Six documents arrived");
+await onStep(1, "Six documents, all signed");
 await shot("04-step1-done");
 await act("next").click();
 await shot("05-step2");
 await act("drill-1").click();
 await allowCard();
-await onStep(2, "The plan failed");
+await onStep(2, "It failed");
 await shot("06-step2-failed");
 await act("next").click();
 await shot("07-step3");
@@ -93,13 +101,15 @@ await shot("28-step3-live-assistant");
 await page.locator("#keyless-switch").check();
 await act("explain").click();
 await page.locator("#step-3 .recorded-output").waitFor({ timeout: 60000 });
+await card().waitFor({ timeout: 60000 }); // one button: the reply, then the card for the search
 await shot("08-step3-reply");
-await act("passage").click();
+await card().click();
 await page.locator(".passage").first().waitFor({ timeout: 60000 });
 await shot("09-step3-found");
 await act("next").click();
 await shot("10-step4-ask");
 await act("correction").click();
+await allowIfAsked();
 const openBtn = page.getByRole("button", { name: /^Open Ridgeline/ }).first();
 await openBtn.waitFor({ timeout: 120000 });
 // A blocked window: the card stays, says why, and can be clicked again.
@@ -113,7 +123,7 @@ await popup.getByLabel("Your name").fill("Demo client service manager");
 await shot("12-provider-window", { target: popup });
 await popup.getByRole("button", { name: "Send the request to the provider" }).click();
 await popup.waitForEvent("close", { timeout: 30000 }).catch(() => {});
-await onStep(4, "Now you play");
+await onStep(4, "Now you play the leaving provider");
 await shot("13-step4-play");
 const reference = await page.evaluate(() => (JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").providerResponses || []).filter((e) => e.reference).pop()?.reference ?? null);
 if (!/^REQ-[0-9A-F]{6}$/.test(reference ?? "")) throw new Error(`no reference: ${reference}`);
@@ -123,7 +133,7 @@ const operator = await context.newPage();
 operator.on("dialog", (d) => d.accept());
 operator.on("pageerror", (e) => errors.push(e.message));
 await operator.goto(PROVIDER, { waitUntil: "load" });
-await operator.locator("#mark", { hasText: "signed" }).waitFor({ timeout: 60000 });
+await operator.getByRole("heading", { name: /^We.re leaving/ }).waitFor({ timeout: 60000 });
 await shot("29-leaving-first-screen", { target: operator });
 await shot("25-leaving-home", { target: operator, full: true });
 await operator.getByRole("button", { name: /Restore the copy/ }).click();
@@ -139,26 +149,32 @@ await shot("21-leaving-published", { target: operator });
 await operator.goto(INCOMING, { waitUntil: "load" });
 await shot("31-new-first-screen", { target: operator });
 await shot("27-new-home", { target: operator, full: true });
-// Keystone's walkthrough, stepped by hand: the copy restored, the failure, the replay.
-await operator.locator("#walk-start").click();
-for (const [index, name] of [[2, "32-walk-restore"], [3, "33-walk-failed"], [7, "34-walk-replay"]]) {
-  while (!(await operator.locator("#walk-now").textContent()).includes(`, ${index + 1} of`)) await operator.locator("#walk-next").click();
+// Keystone's test rig: the first plan loses 103, the fixed plan brings it back.
+for (const [version, name] of [["1", "33-rig-first-plan"], ["2", "34-rig-fixed-plan"]]) {
+  await operator.locator(`[data-v="${version}"]`).click();
+  await operator.locator("#run").click();
+  await operator.locator("#v", { hasText: version === "1" ? "Two of three" : "Three of three" }).waitFor({ timeout: 30000 });
+  await operator.locator("#v").scrollIntoViewIfNeeded();
   await shot(name, { target: operator });
 }
 await operator.close();
 
 await page.bringToFront();
 if (await act("published").count()) await act("published").click().catch(() => {});
-await onStep(4, "Version two is here");
+await allowIfAsked();
+await onStep(4, "Version two is out");
 await shot("14-step4-read");
 await act("next").click();
 await shot("15-step5");
 await act("drill-2").click();
+await allowIfAsked();
 await onStep(5, "All three came back");
 await shot("16-step5-passed");
 await act("next").click();
 await shot("17-step6");
 await act("check").click();
+await allowIfAsked();
+await allowIfAsked();
 await onStep(6, "One is refused");
 await shot("18-step6-refused");
 await act("exception-incident-register").click();

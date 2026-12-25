@@ -4,8 +4,11 @@
 //   node demo/fit-voice.mjs --provisional       (no voice yet: estimated timing, silent, labelled PROVISIONAL)
 //   options: --voice <file>  --out <dir>  --tag <prefix>  (tests use --tag TEST-ONLY- --out <scratch dir>)
 //
-// Needs: demo/out/raw (from demo/record.mjs), demo/out/titles/intro.mp4 and endcard.mp4 (HyperFrames),
+// Needs: demo/out/raw (from demo/record.mjs --live; HD_RAW for another folder, such as a dry run),
 // demo/narration-script.md (the 14 lines), FFmpeg/ffprobe on PATH (or FFMPEG / FFPROBE env vars).
+// Cards and captions are drawn by demo/cards.mjs; the shots are listed in demo/shot-list.md.
+// If demo/out/final-v1/handover-desk-final.mp4 (the approved cut) is there, its audio is copied
+// unchanged; otherwise the same chain that made it runs on the voice file.
 // Outputs in --out (default demo/out/final):
 //   handover-desk-final.mp4 | handover-desk-provisional.mp4   1920x1080, 30 fps, H.264 High, yuv420p, AAC, faststart
 //   <prefix>captions.srt     captions (also burned in), one cue per sentence, timed to the voice
@@ -15,7 +18,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import path from "node:path";
-import { chromium } from "playwright";
+import { COLOURS, caption, end, painter, title, verify } from "./cards.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
@@ -24,8 +27,8 @@ const TAG = opt("--tag") ?? "";
 const ROOT = process.cwd();
 const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
 const FFPROBE = process.env.FFPROBE ?? "ffprobe";
-const RAW = path.join(ROOT, "demo/out/raw");
-const TITLES = path.join(ROOT, "demo/out/titles");
+const RAW = path.resolve(ROOT, process.env.HD_RAW ?? "demo/out/raw");
+const APPROVED = path.join(ROOT, "demo/out/final-v1/handover-desk-final.mp4");
 const OUT = path.resolve(ROOT, opt("--out") ?? "demo/out/final");
 const SEG = path.join(OUT, `${TAG}seg`);
 const FPS = 30;
@@ -33,10 +36,9 @@ const LIMIT = 120; // the event: under 2 minutes
 const TAIL = 2.0; // the script's 2-second pause after the last line
 const WORDS_PER_SEC = 2.5; // estimate, provisional mode only
 const LABEL = TAG ? "TEST ONLY, not the final" : PROVISIONAL ? "PROVISIONAL: silent, script captions" : "";
-const NORM = "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0xf8f2dc,setsar=1,fps=30,format=yuv420p";
-// Page footage sits in a 1664x936 area at the top; the bottom 144 px is a dark caption band, so captions never cover UI.
-const NORM_AREA = "scale=1664:936:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:0:color=0x16202b,setsar=1,fps=30,format=yuv420p";
-const POPUP_CROP = "crop=740:670:0:0,";
+const NORM = "scale=1920:1080,setsar=1,fps=30,format=yuv420p";
+// Page footage sits in a 1664x936 area at the top; the bottom 144 px is the yellow caption band, so captions never cover UI.
+const NORM_AREA = `scale=1664:936:force_original_aspect_ratio=decrease:flags=lanczos,pad=1664:936:(ow-iw)/2:(oh-ih)/2:color=${COLOURS.yellow},pad=1920:1080:128:0:color=${COLOURS.ink},drawbox=x=0:y=936:w=1920:h=144:color=${COLOURS.yellow}:t=fill,setsar=1,fps=30,format=yuv420p`;
 const q = (n) => n.toFixed(3);
 
 // ---- inputs ----
@@ -48,42 +50,21 @@ const LINES = (() => {
 if (LINES.length !== 14) throw new Error(`expected 14 narration lines, found ${LINES.length}`);
 
 const beats = JSON.parse(readFileSync(path.join(RAW, "beats.json"), "utf8"));
-const beatT = (prefix) => {
-  const b = beats.beats.find((x) => x.name.startsWith(prefix));
-  if (!b) throw new Error(`beat not found: ${prefix}`);
-  return b;
-};
-const srcFrom = (prefix, lead = -0.4) => { const b = beatT(prefix); return +(b.t - beats.pageStarts[b.page] + lead).toFixed(2); };
-const pageSrc = (page) => path.join(ROOT, beats.videos[page]);
-
-// Opening card (owner, 19 Dec): a still built from the end card's last frame with the live-URL line covered,
-// so the opening shows only the name, the tagline and the synthetic-data note while line 1 is read.
-function introStill() {
-  const out = path.join(TITLES, "intro-still.mp4");
-  if (!existsSync(out)) {
-    const png = path.join(TITLES, "intro-still.png");
-    run(["-sseof", "-0.5", "-i", path.join(TITLES, "endcard.mp4"), "-frames:v", "1", "-vf", "drawbox=x=0:y=596:w=1920:h=88:color=0xf9f1dc@1:t=fill", png]);
-    run(["-loop", "1", "-framerate", "30", "-i", png, "-t", "8", "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", out]);
-  }
-  return out;
-}
-
-const SCENES = [
-  { n: 1, id: "title", kind: "still", src: path.join(TITLES, "intro-still.mp4") }, // a still card (built by introStill below): one calm frame while line 1 is read (owner, 19 Dec)
-  { n: 2, id: "three websites", kind: "video", src: pageSrc("client"), from: srcFrom("line 2", 0), to: srcFrom("line 2 end", 0) },
-  { n: 3, id: "step 1 evidence", kind: "video", src: pageSrc("client"), from: srcFrom("step 1: read") },
-  { n: 4, id: "step 2 drill fails", kind: "video", src: pageSrc("client"), from: srcFrom("step 2: drill") },
-  { n: 5, id: "step 3 explained", kind: "video", src: pageSrc("client"), from: srcFrom("step 3:") },
-  { n: 6, id: "step 4 search", kind: "video", src: pageSrc("client"), from: srcFrom("step 4: route") },
-  { n: 7, id: "provider window", kind: "video", src: pageSrc("popup"), from: 0.6, crop: true },
-  { n: 8, id: "provider publishes", kind: "video", src: pageSrc("operator"), from: 0.5 },
-  { n: 9, id: "step 6 drill passes on version 2", kind: "video", src: pageSrc("client"), from: srcFrom("step 6:") },
-  { n: 10, id: "exception", kind: "video", src: pageSrc("client"), from: srcFrom("step 7:") },
-  { n: 11, id: "approval and receipt", kind: "video", src: pageSrc("client"), from: srcFrom("step 8:", 0.6) }, // dialog already open, receipt lands while the line names it
-  { n: 12, id: "verify card (CLI output)", kind: "card" },
-  { n: 13, id: "how it works: asking first and keys", kind: "video", src: pageSrc("client"), from: srcFrom("line 13", 0) },
-  { n: 14, id: "end card", kind: "still", src: path.join(TITLES, "endcard.mp4") },
-];
+// Where in its scene (seconds) the recorded moment `hit` lands, so the result is seen as the words are
+// said. Measured from the voice's own pauses; see demo/shot-list.md.
+const LAND = { 2: 3.2, 3: 9.0, 4: 4.1, 5: 1.2, 6: 1.3, 8: 2.4, 9: 1.7, 10: 2.3, 11: 4.4, 13: 2.5 };
+const CARDS = { 1: title, 12: verify(readFileSync(path.join(RAW, "verify-output.txt"), "utf8")), 14: end };
+const IDS = ["title card", "three websites", "step 1: consent and documents", "step 2: the drill fails", "step 3: recorded reply",
+  "step 3: the passage found", "provider's own window", "provider publishes version two", "step 5: all three come back",
+  "step 6: named exception", "approval and receipt", "offline check (CLI output)", "how it works: yes first, then the key", "end card"];
+const SCENES = IDS.map((id, i) => {
+  const n = i + 1;
+  if (CARDS[n]) return { n, id, kind: "card", html: CARDS[n] };
+  const l = beats.lines[n];
+  if (!l) throw new Error(`no clip for line ${n} in beats.json`);
+  return { n, id, kind: "video", src: path.join(ROOT, beats.videos[l.page]), at: l.from - beats.pageStarts[l.page],
+    hit: l.hit ? l.hit - beats.pageStarts[l.page] : null, crop: l.page === "popup" ? `crop=${beats.popupSize.join(":")}:0:0,` : "" };
+});
 // Speed-up is allowed only on waiting screens, and only when a scene is flagged here. None is flagged yet.
 const SPEED_UP_ALLOWED = new Set();
 
@@ -96,8 +77,6 @@ const probe = (f, entries) => spawnSync(FFPROBE, ["-v", "error", "-show_entries"
 const dur = (f) => +probe(f, "format=duration");
 const ts = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60; return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${sec.toFixed(3).padStart(6, "0")}`; };
 const assTs = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60; return `${h}:${String(m).padStart(2, "0")}:${sec.toFixed(2).padStart(5, "0")}`; };
-
-introStill(); // build the opening card now that run() exists
 
 // ---- 1. the speech segments (one per line) ----
 rmSync(SEG, { recursive: true, force: true });
@@ -149,53 +128,36 @@ if (total >= LIMIT && !IGNORE_LIMIT) {
   process.exit(2);
 }
 
-// ---- 2. the verify card (the real CLI output, in the new palette) ----
-const verifyText = readFileSync(path.join(RAW, "verify-output.txt"), "utf8").trimEnd();
-const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-await page.setContent(`<!doctype html><html><body style="margin:0;background:#f8f2dc;color:#16202b;font-family:Consolas,monospace;padding:70px 90px;width:1920px;height:1080px;box-sizing:border-box">
-<div style="font-family:sans-serif;font-size:30px;color:#064f6e;margin-bottom:28px">node tools/verify-receipt.mjs receipt.json (real output of the run, no network)</div>
-<pre style="font-size:26px;line-height:1.5;white-space:pre-wrap;margin:0">${verifyText.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre></body></html>`);
-const cardPng = path.join(SEG, "verify-card.png");
-await page.screenshot({ path: cardPng });
-await browser.close();
-
 // ---- 3. one clip per scene, exactly its slot long ----
 const plan = [];
 const parts = [];
-SCENES.forEach((sc, k) => {
+const paint = await painter();
+for (const [k, sc] of SCENES.entries()) {
   const slot = slots[k];
   const out = path.join(SEG, `scene-${String(sc.n).padStart(2, "0")}.mp4`);
   const enc = ["-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-r", "30", out];
-  let mode = "trim";
+  let mode = "still";
+  let from = null;
   if (sc.kind === "card") {
-    run(["-loop", "1", "-framerate", "30", "-i", cardPng, "-t", q(slot), "-vf", NORM, ...enc]);
-    mode = "still";
-  } else if (sc.kind === "still") {
-    const d = dur(sc.src);
-    const chain = d < slot ? `${NORM},tpad=stop_mode=clone:stop_duration=${q(slot - d + 1)}` : NORM;
-    run(["-i", sc.src, "-t", q(slot), "-vf", chain, ...enc]);
-    mode = d < slot ? "hold" : "trim";
+    const png = path.join(SEG, `card-${sc.n}.png`);
+    await paint.draw(sc.html, png);
+    run(["-loop", "1", "-framerate", "30", "-i", png, "-t", q(slot), "-vf", NORM, ...enc]);
   } else {
-    const avail = Math.min(dur(sc.src), sc.to ?? Infinity) - sc.from;
-    const pre = sc.crop ? POPUP_CROP : "";
-    let chain = pre + NORM_AREA;
-    if (avail >= slot) {
-      mode = "trim";
-      if (SPEED_UP_ALLOWED.has(sc.n) && avail > slot * 1.05) { // only waiting screens, labelled
-        chain = `${pre}setpts=${q(slot / avail)}*PTS,${NORM_AREA}`; mode = "sped up";
-      }
-    } else {
-      mode = "hold";
-      chain += `,tpad=stop_mode=clone:stop_duration=${q(slot - avail + 1)}`;
+    from = Math.max(0, sc.hit != null && LAND[sc.n] != null ? sc.hit - LAND[sc.n] : sc.at);
+    const avail = dur(sc.src) - from;
+    let chain = sc.crop + NORM_AREA;
+    mode = avail >= slot ? "trim" : "hold";
+    if (mode === "hold") chain += `,tpad=stop_mode=clone:stop_duration=${q(slot - avail + 1)}`;
+    else if (SPEED_UP_ALLOWED.has(sc.n) && avail > slot * 1.05) { // only waiting screens, labelled
+      chain = `${sc.crop}setpts=${q(slot / avail)}*PTS,${NORM_AREA}`; mode = "sped up";
     }
-    run(["-ss", String(sc.from), "-t", q(avail), "-i", sc.src, "-t", q(slot), "-vf", chain, ...enc]);
+    run(["-ss", q(from), "-t", q(avail), "-i", sc.src, "-t", q(slot), "-vf", chain, ...enc]);
   }
   parts.push(out);
   // Scene n is narration line n (the line-to-scene map in demo/narration-script.md).
-  plan.push({ scene: sc.n, line: sc.n, id: sc.id, mode, slot: +slot.toFixed(3), start: +B[k].toFixed(3), from: sc.from ?? null,
-    source: sc.src ? path.relative(ROOT, sc.src) : "verify card", speedUp: mode === "sped up" });
-});
+  plan.push({ scene: sc.n, line: sc.n, id: sc.id, mode, slot: +slot.toFixed(3), start: +B[k].toFixed(3), from: from == null ? null : +from.toFixed(2),
+    source: sc.src ? path.relative(ROOT, sc.src) : "drawn card", speedUp: mode === "sped up" });
+}
 
 // Concat the scene clips (stream copy: all clips share the same codec settings).
 const list = path.join(SEG, "list.txt");
@@ -205,51 +167,60 @@ run(["-f", "concat", "-safe", "0", "-i", list, "-c", "copy", picture]);
 
 // ---- 4. captions, timed to the voice segments (one cue per sentence) ----
 const cues = [];
+// Where one sentence ends and the next begins: the longest real pause near the estimate, if there is one.
+const pauses = voiceFile ? [...spawnSync(FFMPEG, ["-hide_banner", "-i", voiceFile, "-af", "silencedetect=noise=-35dB:d=0.25", "-f", "null", "-"], { encoding: "utf8" }).stderr
+  .matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)].map((m) => ({ end: +m[1], len: +m[2] })) : [];
 LINES.forEach((line, i) => {
   const sentences = line.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
   const chars = sentences.reduce((a, x) => a + x.length, 0);
-  let t = segs[i].s;
-  sentences.forEach((x) => {
-    const d = (segs[i].e - segs[i].s) * (x.length / chars);
-    cues.push({ start: t, end: t + Math.max(d - 0.08, 0.8), text: x, line: i + 1 });
-    t += d;
+  let done = 0;
+  const starts = sentences.map((x) => {
+    const guess = segs[i].s + (segs[i].e - segs[i].s) * (done / chars);
+    const near = done && pauses.filter((p) => Math.abs(p.end - guess) < 1.5 && p.end > segs[i].s && p.end < segs[i].e).sort((a, b) => b.len - a.len)[0];
+    done += x.length;
+    return near ? near.end : guess;
   });
+  sentences.forEach((x, k) => cues.push({ start: starts[k], end: Math.max((starts[k + 1] ?? segs[i].e) - 0.08, starts[k] + 0.8), text: x, line: i + 1 }));
 });
 const srt = cues.map((c, n) => `${n + 1}\n${ts(c.start).replace(".", ",")} --> ${ts(c.end).replace(".", ",")}\n${c.text}\n`).join("\n");
 writeFileSync(path.join(OUT, `${TAG}captions.srt`), srt);
-const ass = [
-  "[Script Info]", "ScriptType: v4.00+", "PlayResX: 1920", "PlayResY: 1080", "WrapStyle: 0", "",
-  "[V4+ Styles]",
-  "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-  "Style: Cap,Arial,46,&H00FFFFFF,&H000000FF,&H00000000,&HB0201620,-1,0,0,0,100,100,0,0,3,10,0,2,120,120,22,1",
-  "Style: Label,Arial,36,&H00FFFFFF,&H000000FF,&H00000000,&HD06E4F06,-1,0,0,0,100,100,0,0,3,6,0,9,40,40,40,1",
-  "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-  ...cues.map((c) => `Dialogue: 0,${assTs(c.start)},${assTs(c.end)},Cap,,0,0,0,,${c.text}`),
-  ...plan.filter((p) => p.speedUp).map((p) => `Dialogue: 1,${assTs(p.start)},${assTs(p.start + p.slot)},Label,,0,0,0,,sped up`),
-  ...(LABEL ? [`Dialogue: 2,0:00:00.00,${assTs(total)},Label,,0,0,0,,${LABEL}`] : []),
-  ...(total >= LIMIT ? [`Dialogue: 3,0:00:00.00,${assTs(total)},Label,,0,0,0,,OVER 2:00: review render, trim before upload`] : []),
-  "",
-].join("\n");
-writeFileSync(path.join(OUT, `${TAG}captions.ass`), ass);
+// Captions are pictures (the site's own font); each is laid over the picture for its cue.
+const marks = [
+  ...cues.map((c) => ({ ...c, note: false })),
+  ...plan.filter((p) => p.speedUp).map((p) => ({ start: p.start, end: p.start + p.slot, text: "sped up", note: true })),
+  ...(LABEL || total >= LIMIT ? [{ start: 0, end: total, text: LABEL || "OVER 2:00: review render, trim before upload", note: true }] : []),
+];
+for (const [k, m] of marks.entries()) {
+  m.png = path.join(SEG, `cue-${String(k).padStart(2, "0")}.png`);
+  await paint.draw(caption(m.text, m.note), m.png);
+}
+await paint.close();
+const captioned = path.join(SEG, "captioned.mp4");
+run(["-reinit_filter", "0", "-i", picture, ...marks.flatMap((m) => ["-i", m.png]), "-filter_complex",
+  marks.map((m, k) => `[${k ? `v${k}` : "0:v"}][${k + 1}:v]overlay=enable='between(t,${q(m.start)},${q(m.end)})'[v${k + 1}]`).join(";"),
+  "-map", `[v${marks.length}]`, "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", captioned]);
 
 // ---- 5. audio: the voice only (or a silent track when provisional); no music or pad (owner, 19 Dec) ----
 const name = `${TAG}handover-desk-${PROVISIONAL ? "provisional" : "final"}.mp4`;
 const finalMp4 = path.join(OUT, name);
-const encode = ["-map", "[vv]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30",
-  "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", q(total), "-movflags", "+faststart"];
-const burn = `[0:v]subtitles=${TAG}captions.ass[vv]`; // cwd is OUT, so the filter needs no path
+const video = ["-c:v", "copy", "-t", q(total), "-movflags", "+faststart"];
+const encode = ["-map", "0:v", "-map", "[a]", ...video, "-c:a", "aac", "-b:a", "192k", "-ar", "48000"];
 if (PROVISIONAL) {
-  run(["-i", picture, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-filter_complex", `${burn};[1:a]anull[a]`, ...encode, finalMp4]);
-} else {  // Two-pass loudness: measure the mix, then apply the measured gain linearly (no dynamic squashing).
+  run(["-i", captioned, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-filter_complex", "[1:a]anull[a]", ...encode, finalMp4]);
+} else if (existsSync(APPROVED)) {
+  run(["-i", captioned, "-i", APPROVED, "-map", "0:v", "-map", "1:a", ...video, "-c:a", "copy", finalMp4]);
+} else {
+  // Two-pass loudness: measure the mix, then apply the measured gain linearly (no dynamic squashing).
   const mixWav = path.join(SEG, "mix.wav");
-  const mixFc = `[0:a]aresample=48000,pan=stereo|c0=c0|c1=c0,atrim=0:${q(total)},apad=whole_dur=${q(total)}[v];` +    `[v]acompressor=threshold=0.02:ratio=6:attack=5:release=120:makeup=4,alimiter=limit=0.84:attack=3:release=60:level=disabled[a]`;
+  const mixFc = `[0:a]aresample=48000,pan=stereo|c0=c0|c1=c0,atrim=0:${q(total)},apad=whole_dur=${q(total)}[v];` +
+    `[v]acompressor=threshold=0.02:ratio=6:attack=5:release=120:makeup=4,alimiter=limit=0.84:attack=3:release=60:level=disabled[a]`;
   run(["-i", voiceFile, "-filter_complex", mixFc, "-map", "[a]", "-c:a", "pcm_s24le", "-ar", "48000", mixWav]);
   const measureRun = spawnSync(FFMPEG, ["-hide_banner", "-i", mixWav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"], { encoding: "utf8" });
   const jm = measureRun.stderr.slice(measureRun.stderr.lastIndexOf("{"), measureRun.stderr.lastIndexOf("}") + 1);
   const m = JSON.parse(jm);
   const loud = `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`;
-  const fc = `${burn};[1:a]${loud},alimiter=limit=0.84:level=disabled[a]`; // 0.84 linear = -1.5 dBFS ceiling
-  run(["-i", picture, "-i", mixWav, "-filter_complex", fc, ...encode, finalMp4]);
+  const fc = `[1:a]${loud},alimiter=limit=0.84:level=disabled[a]`; // 0.84 linear = -1.5 dBFS ceiling
+  run(["-i", captioned, "-i", mixWav, "-filter_complex", fc, ...encode, finalMp4]);
 }
 
 // ---- 6. verify: ffprobe fields and loudness ----

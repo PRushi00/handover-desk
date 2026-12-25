@@ -47,7 +47,7 @@ Tips: speak a little slower than you talk to friends. Codes like "R07" are left 
 
 ## Notes for the editor (not to be read aloud)
 
-- Video fits the voice: one scene per line, cut on the 2-second pauses. Line-to-scene map: 1 title card; 2 client desk first screen (case and register); 3 step 1 consent and evidence; 4 step 2 drill fails; 5 step 3 recorded explanation (keyless label on screen); 6 step 4 ranked search; 7 provider window confirm; 8 Ridgeline publish; 9 steps 5 and 6, drill passes; 10 step 7 exception dialog; 11 approval dialog then receipt; 12 verify-receipt output card; 13 consent card and assistant panel (security line); 14 end card with live URL and limits line.
+- Video fits the voice: one scene per line. The line-to-scene map is demo/shot-list.md.
 - Sped-up waiting screens must be labelled "sped up" (office hour FAQ 17 Dec). Total must stay under 2:00 (C11); if the take runs long, report which line to trim before cutting.
 - Claims are the same as demo/script.md's verified table, plus line 13: key handling checked by the lead 18 Dec (our code never sends the key; the official Stage 1 checker verifies "the visitor's key goes only to the model").
 - Captions from the recorded voice, not from this text.
