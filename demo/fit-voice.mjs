@@ -52,7 +52,7 @@ if (LINES.length !== 14) throw new Error(`expected 14 narration lines, found ${L
 const beats = JSON.parse(readFileSync(path.join(RAW, "beats.json"), "utf8"));
 // Where in its scene (seconds) the recorded moment `hit` lands, so the result is seen as the words are
 // said. Measured from the voice's own pauses; see demo/shot-list.md.
-const LAND = { 2: 3.2, 3: 9.0, 4: 4.1, 5: 1.2, 6: 1.3, 8: 2.4, 9: 1.7, 10: 2.3, 11: 4.4, 13: 2.5 };
+const LAND = { 2: 3.7, 3: 5.0, 4: 4.1, 5: 1.2, 6: 1.3, 8: 2.4, 9: 1.7, 10: 2.3, 11: 4.4, 13: 2.5 };
 const CARDS = { 1: title, 12: verify(readFileSync(path.join(RAW, "verify-output.txt"), "utf8")), 14: end };
 const IDS = ["title card", "three websites", "step 1: consent and documents", "step 2: the drill fails", "step 3: recorded reply",
   "step 3: the passage found", "provider's own window", "provider publishes version two", "step 5: all three come back",

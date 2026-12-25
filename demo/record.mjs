@@ -81,23 +81,23 @@ await hold(3);
 hit(2);
 await tour.locator('nav.sites [data-site="outgoing"]').click();
 await tour.waitForURL(`${PROVIDER}**`);
-await hold(2.6);
+await hold(1.3);
 await tour.locator('a[data-site="incoming"]').first().click();
 await tour.waitForURL(`${INCOMING}**`);
-await lineEnd(2, 3.5);
+await lineEnd(2, 5);
 await tour.close();
 
-// Line 3: step 1. The card stays up through "Private terms stay in this browser".
+// Line 3: step 1. The card is read, then the documents arrive as the voice says "reads".
 await client.bringToFront();
 line(3);
 await hold(0.8);
 await act("read").click();
 await card().waitFor({ timeout: 60000 });
-await hold(8.4);
-hit(3);
+await hold(3.2);
 await card().click();
 await heading(/Six documents, all signed/);
-await lineEnd(3, 4);
+hit(3);
+await lineEnd(3, 7.5);
 
 // Line 4: the new provider's drill fails.
 await goStep(2);
@@ -126,7 +126,6 @@ await card().click();
 await client.locator("#step-3 .passage").first().waitFor({ timeout: 60000 });
 hit(6);
 await hold(0.6);
-await smooth(client.locator("#step-3 .passages"), 260);
 await lineEnd(6, 7);
 
 // Step 4: ask for the fix. The provider's own window asks; line 7 is filmed in that window.
