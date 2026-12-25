@@ -151,6 +151,15 @@ const hash = (page) => page.evaluate(() => location.hash);
       await act(key).focus();
       await page.keyboard.press("Enter");
       await page.locator("#confirm-dialog[open]").waitFor();
+      // Signing: the list starts closed behind its summary, with all six fingerprints in it; the keyboard opens it.
+      if (name === "approve") {
+        const fold = await page.evaluate(() => [document.querySelector("#dialog-fold").open, document.activeElement.id, (document.querySelector("#dialog-args").textContent.match(/[0-9a-f]{64}/g) ?? []).length, document.querySelector("#dialog-summary").checkVisibility()]);
+        if (String(fold) !== "false,dialog-confirm,6,true") windows.push(`signing window at ${size}: fold open, focus, fingerprints, summary = ${fold}`);
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Enter");
+        if (!(await page.locator("#dialog-fold").evaluate((node) => node.open))) windows.push(`the keyboard does not open the versions at ${size}`);
+        await page.locator("#dialog-confirm").focus();
+      }
       const wrong = await page.evaluate(() => {
         const box = document.querySelector("#confirm-dialog").getBoundingClientRect();
         const inside = (selector) => { const part = document.querySelector(selector).getBoundingClientRect(); return part.top >= box.top + 4 && part.bottom <= box.bottom - 4; };
@@ -168,6 +177,8 @@ const hash = (page) => page.evaluate(() => location.hash);
       await work("read", "1", "Six documents");
       await next("2", "Does the plan");
       await work("drill-1", "2", "It failed");
+      const tab = await page.locator('[data-key="rail-2"] em').innerText();
+      if (tab !== "1 missing") hidden.push(`tab 2 after a failed test at ${size} says ${tab}`);
       await next("3", "Why is 103");
       await work("explain", "3", "Found the");
       await next("4", "Ask for a fix");
@@ -764,6 +775,27 @@ const hash = (page) => page.evaluate(() => location.hash);
   await page.locator("#step-1 h2").filter({ hasText: "Get the paperwork" }).waitFor({ timeout: 10000 }).catch(() => {});
   const left = (await saved(page)).read;
   check("Start over asks on the page: Cancel keeps the case, Start over clears it", kept === 6 && left === 0, `${kept} then ${left}`);
+  await page.context().close();
+}
+// "Still working": only after four seconds of the desk's own work, never while the question is open.
+{
+  const page = await visit(1, { key: "read" });
+  let answered = null;
+  await page.context().route("**/api/evidence*", (route) => { answered ??= () => route.fallback(); });
+  const line = page.locator(".message .slow");
+  const top = () => page.locator(".stage .go .btn").evaluate((node) => Math.round(node.getBoundingClientRect().top + scrollY));
+  await page.locator('[data-key="read"]').click();
+  await page.locator(".ns-consent-actions").first().waitFor({ timeout: 60000 });
+  await page.waitForTimeout(4800);
+  const asked = await line.isVisible();
+  await answer(page, "Allow");
+  while (!answered) await page.waitForTimeout(50);
+  const [early, before] = [await line.isVisible(), await top()];
+  await line.waitFor({ state: "visible", timeout: 8000 });
+  const [after, said] = [await top(), await page.locator("#message").textContent()];
+  await answered();
+  await page.locator('#step-1 [data-key="next"]').waitFor({ timeout: 60000 });
+  check("a slow answer brings a calm second line: not during the question, not at once, gone with the result, no button moves", !asked && !early && before === after && said === "Still working. The first contact can take up to half a minute." && await line.count() === 0, `${asked} ${early} ${before}/${after} ${said}`);
   await page.context().close();
 }
 check("nothing was sent to the live providers", live.length === 0, live.join(" | "));

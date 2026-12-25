@@ -194,7 +194,7 @@ function renderSteps(runbook, request, dropped) {
   }));
   const signed = runbook.signedManifest ? ", signed" : "";
   // Version two comes out when the visitor presses the button; the date in its signed text is fixed.
-  resting = [el("p", { text: `Press a step to read it. ${version === "two" ? `Version two is out now${signed}. The date in its text is ${longDate(runbook.publishedOn)}.` : `Version one${signed}, published ${longDate(runbook.publishedOn)}.`}` })];
+  resting = [el("p", { text: `Press a step to read it. ${version === "two" ? `Version two is out now${signed}.` : `Version one${signed}, published ${longDate(runbook.publishedOn)}.`}` })];
   if (openStep) openText(openStep);
   else closeText();
   if (!dropped) settle();

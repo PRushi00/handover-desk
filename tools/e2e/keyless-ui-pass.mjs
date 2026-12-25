@@ -188,7 +188,7 @@ check("step 6 readings checked, approval blocked only by REC-03", await page.loc
   await other.close();
 }
 await page.locator('[data-key="exception-incident-register"]').click();
-await page.locator("#dialog-title").filter({ hasText: "REC03" }).waitFor({ timeout: 10000 });
+await page.locator("#dialog-title").filter({ hasText: "List of past problems" }).waitFor({ timeout: 10000 });
 check("REC-03 exception dialog says Refused", (await page.locator("#dialog-body").textContent()).includes('the status "Refused"'));
 await shot("ui-02-rec03-exception-refused.png");
 // BUG-008: an empty reason keeps the dialog open with the error under the field.
@@ -204,23 +204,23 @@ check("REC-03 exception stored with status Refused", exceptions.some((e) => e.id
 
 // Step 8: approve (bank signature + approver key), receipt stored.
 await act("approve").click();
-await page.locator("#dialog-title").filter({ hasText: "Approve the handover" }).waitFor({ timeout: 10000 });
+await page.locator("#dialog-title").filter({ hasText: "Sign the handover" }).waitFor({ timeout: 10000 });
 // Escape after the earlier confirmed exception dialog must not approve (BUG-009: the assistant's approval uses this dialog too).
 await page.keyboard.press("Escape");
 await page.waitForTimeout(1500);
 check("Escape on the approve dialog approves nothing", (await page.locator("#receipt-body .receipt-line").count()) === 0 && !(await page.locator("#confirm-dialog").evaluate((d) => d.open)));
 await act("approve").click();
-await page.locator("#dialog-title").filter({ hasText: "Approve the handover" }).waitFor({ timeout: 10000 });
+await page.locator("#dialog-title").filter({ hasText: "Sign the handover" }).waitFor({ timeout: 10000 });
 await page.locator("#dialog-confirm").click();
 await page.locator("#receipt-body .receipt-line").waitFor({ timeout: 120000 });
 check("approval recorded, receipt shown", true);
 const afterApprove = await focusAt();
 check("focus after approval lands on the receipt, not on <body> (BUG-023)", /receipt$/.test(afterApprove), afterApprove);
 const said = await page.locator("#message").textContent();
-check("approval says it is done, no refusal (BUG-011 save wrapper)", said === "Approving the handover: done.", said);
+check("approval says it is done, no refusal (BUG-011 save wrapper)", said === "Signing the handover: done.", said);
 // A reload after the probe was installed leaves no __live: the check then fails, it does not pass.
 const live = await page.evaluate(() => { const probe = window.__live ?? { node: null, detached: -1, texts: [] }; return { same: probe.node === document.getElementById("message"), connected: probe.node?.isConnected, hidden: probe.node?.hidden, detached: probe.detached, texts: probe.texts.filter(Boolean) }; });
-check("one live region, never detached or hidden, its text changes with each step (BUG-024)", live.same && live.connected && !live.hidden && live.detached === 0 && live.texts.some((t) => t.startsWith("Working: ")) && live.texts.includes("Approving the handover: done."), JSON.stringify({ ...live, texts: live.texts.length }));
+check("one live region, never detached or hidden, its text changes with each step (BUG-024)", live.same && live.connected && !live.hidden && live.detached === 0 && live.texts.some((t) => t.startsWith("Working: ")) && live.texts.includes("Signing the handover: done."), JSON.stringify({ ...live, texts: live.texts.length }));
 await page.locator("#receipt").scrollIntoViewIfNeeded();
 await shot("ui-03-receipt.png");
 const starts = await page.evaluate(() => [...document.querySelectorAll(".bar .btn, #start")].map((link) => `${link.textContent} ${link.getAttribute("href")}`));

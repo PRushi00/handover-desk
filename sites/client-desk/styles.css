@@ -255,6 +255,8 @@ main .both { margin-bottom: 0; font-weight: 750; }
 .message.error { color: var(--red); }
 .stage .message.error { color: var(--red); }
 .message.busy { border-left: 6px solid var(--ink); }
+.message .slow { display: block; margin-top: 4px; font-weight: 500; }
+.message .not-yet { visibility: hidden; }
 /* Outside a step the message is not inside a section: it brings its own padding. */
 :is(.view, #receipt) > .message { max-width: none; margin: 0; padding: 14px var(--pad); background: var(--paper); color: var(--ink); }
 :is(.view, #receipt) > .message.error { color: var(--red); }
@@ -281,8 +283,8 @@ main .passages .from { margin-bottom: 6px; font-weight: 700; font-size: 16px; li
 .added { max-width: 40rem; margin: 20px 0 0; padding: 14px 18px; border-radius: var(--r-block); background: var(--paper); color: var(--ink); }
 main .added p { margin: 0; font-size: 18px; }
 main .added p + p { margin-top: 8px; }
-.added ins { text-decoration: none; font-weight: 700; }
-main .plain { margin: 18px 0 0; }
+main .added p.original { font-size: 15px; }
+.added ins { text-decoration: none; }
 .ref { display: block; margin-top: 24px; font-weight: 600; font-size: 20px; }
 .ref b { display: block; font-family: var(--head); font-stretch: 114%; font-size: 32px; }
 .ref input { display: block; max-width: 20rem; margin-top: 6px; }
@@ -305,7 +307,14 @@ main .check-foot p { margin: 0; }
 .switch input { flex: none; width: 20px; min-height: 20px; height: 20px; accent-color: var(--ink); }
 
 /* ---------- receipt and how it works ---------- */
-main .receipt-hero .lead { margin-top: 22px; }
+/* Low, so the result under it is in the first screen. */
+main .receipt-hero { padding-block: 26px; }
+main .receipt-hero h1 { font-size: clamp(40px, 5vw, 68px); }
+main .receipt-hero .lead { margin-top: 12px; }
+.receipt-hero .go { margin-top: 14px; }
+.receipt-hero .hold { --mh: 200px; }
+@media (max-width: 900px) { .receipt-hero .hold { --mh: 130px; } }
+main #receipt-body > .white:first-child { padding-top: 32px; }
 /* Both are filled or emptied by script: reserve the room so nothing jumps. */
 .receipt-hero .go { min-height: 56px; }
 #receipt-body { min-height: 100vh; }
@@ -407,7 +416,8 @@ dialog { width: 100%; max-width: min(34rem, calc(100vw - 2rem)); border: 4px sol
 #confirm-dialog[open], #confirm-form { display: flex; flex-direction: column; }
 #confirm-form { min-height: 0; }
 #confirm-form > * { flex: none; }
-#confirm-form > .args { flex: 0 99999 auto; min-height: 88px; overflow: auto; }
+#confirm-form .args { max-height: max(88px, 18vh); overflow: auto; }
+#dialog-fold summary { min-height: 44px; align-content: center; font-weight: 700; text-decoration: underline; cursor: pointer; }
 /* Once the list is at its smallest, or there is none (an exception on a phone), the text above it scrolls. */
 #confirm-form > #dialog-body { flex: 0 1 auto; min-height: 58px; overflow: auto; }
 dialog::backdrop { background: rgb(20 19 15 / 0.6); }
@@ -636,6 +646,7 @@ dialog .actions { margin: 16px 0 0; }
   .items li { padding-block: 6px; }
   #confirm-dialog { padding: 20px; }
   #confirm-dialog h2 { font-size: 24px; }
+  #confirm-form .args { max-height: 88px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

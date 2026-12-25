@@ -25,7 +25,7 @@ Budget column = seconds of the 120 s limit for that step. The cut's timing (demo
 | 5 | Provider's operator: "Publish runbook version 2" (its own confirm) | "The provider publishes version two." | 9 | [48.8 to 56.8] |
 | 6 | "Read the published version 2", "Run the drill on R-07 version 2" | "The same drill passes on version two." | 10 | [56.8 to 66.5] |
 | 7 | "Check the readings", the REC-03 exception (named reason, Confirm) | "One item is refused, so the bank records a named exception." | 12 | [66.5 to 78.4] |
-| 8 | "Approve the versioned handover" → Confirm | "Approval is irreversible, so it has its own confirm." | 10 | [78.4 to 90.8] |
+| 8 | "Sign the handover" → Sign it | "Approval is irreversible, so it has its own confirm." | 10 | [78.4 to 90.8] |
 | 9 | "Verify this receipt"; show the offline command output | "Anyone can check the receipt offline. Fifteen checks pass." | 9 | [90.8 to 98.8] |
 | 10 | Close on the end card (or the live URL) | "An evidence check, not an audit. All data is synthetic." | 6 | [98.8 to 104.8] |
 

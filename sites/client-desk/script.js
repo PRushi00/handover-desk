@@ -45,6 +45,29 @@ let assistant = "loading";
 let busy = "";
 /** True while one click works through several steps: no other control may start in between. */
 let queued = false;
+/** True once the running work has gone on for over 4 seconds by itself: the calm second line shows. */
+let slow = false;
+let slowTimer = 0;
+const SLOW_WORDS = "Still working. The first contact can take up to half a minute.";
+/** Time with a question card open is the visitor's own: the four seconds start again after it. */
+function watchSlow() {
+  stopSlow();
+  let since = performance.now();
+  slowTimer = setInterval(() => {
+    if ($("#agent-app .ns-consent-actions, #agent-app .ns-linker-form input")) since = performance.now();
+    else if (performance.now() - since > 4000) {
+      clearInterval(slowTimer);
+      slow = true;
+      renderMessage();
+    }
+  }, 250);
+}
+function stopSlow() {
+  clearInterval(slowTimer);
+  slow = false;
+}
+/** False while the work waits for the visitor in the provider's window: no "Still working" then. */
+let ownWork = true;
 /** The last result: errors are shown on the screen, the rest is only read out. */
 const message = { text: "", kind: "", at: "", link: null };
 /** Proof drawers the visitor opened: a re-render keeps them open. */
@@ -228,18 +251,21 @@ function showMessage() {
 
 function renderMessage() {
   const text = busy ? `Working: ${busy}` : message.text;
-  messageNode.replaceChildren(text, ...(!busy && message.link ? [" ", el("a", { class: "link", "data-key": "message-link", href: message.link.href, target: "_blank", rel: "noopener", text: message.link.text })] : []));
+  // The second line holds its place from the start, so nothing below moves when it appears.
+  const second = busy && ownWork ? el("span", { class: slow ? "slow" : "slow not-yet", text: SLOW_WORDS }) : "";
+  messageNode.replaceChildren(text, second, ...(!busy && message.link ? [" ", el("a", { class: "link", "data-key": "message-link", href: message.link.href, target: "_blank", rel: "noopener", text: message.link.text })] : []));
   // renderAll runs on every save: an unchanged text is not set again, so it is not announced again.
   // Nothing is announced from a page closed off behind the panel: the text waits until it is open again (BUG-059).
-  if (!$("#main").inert && liveRegion.textContent !== text) liveRegion.textContent = text;
+  const said = busy && slow ? SLOW_WORDS : text;
+  if (!$("#main").inert && liveRegion.textContent !== said) liveRegion.textContent = said;
   messageNode.className = `message ${busy ? "busy" : message.kind}`.trim();
   const here = at.view === "check" ? `step-${at.step}` : at.view;
   messageNode.hidden = !text || (!busy && message.at !== here) || (!busy && message.kind === "ok");
   const home = at.view === "check" ? $(`#step-${at.step} .go`) : at.view === "receipt" ? $("#receipt-body") : null;
   // In the check it sits under the button, so the button does not move while it works. Step 4 after sending has a
   // second row of links: there it goes between the two rows, next to the buttons it speaks about.
-  const second = at.view === "check" && at.step === 4 && home?.querySelector('[data-key="published"]') && home.querySelector(".pair");
-  if (second) second.before(messageNode);
+  const lower = at.view === "check" && at.step === 4 && home?.querySelector('[data-key="published"]') && home.querySelector(".pair");
+  if (lower) lower.before(messageNode);
   else if (home) at.view === "check" ? home.after(messageNode) : home.before(messageNode);
   else $(`#v-${at.view}`)?.prepend(messageNode);
 }
@@ -256,13 +282,18 @@ const dialog = $("#confirm-dialog");
  *
  * :return: {ok, reason} where ok is true on confirm.
  */
-function confirmDialog({ title, body, args = "", confirmLabel, reason = false }) {
+function confirmDialog({ title, body, args = "", confirmLabel, reason = false, summary = "" }) {
   // One question at a time: a second one while this is open is answered "no", never by the same press.
   if (dialog.open) return Promise.resolve({ ok: false, reason: "" });
   $("#dialog-title").textContent = title;
   $("#dialog-body").textContent = body;
   $("#dialog-args").textContent = args;
-  $("#dialog-args").hidden = !args;
+  // With a summary (signing) the exact list starts closed behind it; anything else shows its list at once.
+  $("#dialog-fold").hidden = !args;
+  $("#dialog-fold").open = !summary;
+  $("#dialog-fold summary").hidden = !summary;
+  $("#dialog-summary").textContent = summary;
+  $("#dialog-summary").hidden = !summary;
   const reasonLabel = $("#dialog-reason-label");
   const reasonInput = $("#dialog-reason");
   reasonLabel.hidden = !reason;
@@ -345,9 +376,11 @@ function showStep() {
 let pressed = null;
 
 /** Run one desk call. quiet: keep a "not yet" answer to ourselves. */
-async function run(label, work, { quiet = false } = {}) {
+async function run(label, work, { quiet = false, asksYou = false } = {}) {
   const where = at.view === "check" ? `step-${at.step}` : at.view;
   busy = label;
+  ownWork = !asksYou;
+  if (ownWork) watchSlow();
   // A stale save flagged during an assistant action belongs to that action, not to this step.
   desk.staleWrite = false;
   message.at = where;
@@ -379,6 +412,7 @@ async function run(label, work, { quiet = false } = {}) {
     if (!quiet) setMessage(`${label} failed: ${plain(error.message)}`, "error", where);
     return null;
   } finally {
+    stopSlow();
     busy = "";
     renderAll();
     showMessage();
@@ -392,7 +426,7 @@ const runDrill = (version) => run("Running the test", () => desk.runDrill({ code
 /** Step 3: the recorded reply of the new provider's agent, cross-checked in code against the signed request. */
 const explainFailure = () => run("Asking why", () => keyless.explainDrill(1));
 /** Step 4: the correction request, sent through the leaving provider's own window. */
-const requestCorrection = () => run(`Your request goes out when you confirm it in ${firstName(desk.state.outgoing.name)}’s window`, () => keyless.requestCorrection(1));
+const requestCorrection = () => run(`Your request goes out when you confirm it in ${firstName(desk.state.outgoing.name)}’s window`, () => keyless.requestCorrection(1), { asksYou: true });
 
 /**
  * Step 4 once more (BUG-051). First look whether the old request was answered after all: a published
@@ -417,7 +451,7 @@ function askAgain() {
     const sent = await sending;
     if (sent.ok) keep({ opened: false, gone: "" });
     return sent;
-  });
+  }, { asksYou: true });
 }
 
 /** Route the need of a checked drill failure to the leaving provider, keep the cited passage. */
@@ -524,10 +558,9 @@ function checkReadings() {
 }
 
 function runExceptionDialog(id) {
-  const item = ITEMS.find((entry) => entry.id === id);
   const status = EXCEPTION_STATUS_FOR[id] ?? "Unverified";
   return confirmDialog({
-    title: `Accept "${PLAIN[id]}" (${dc(item.code)}) as a named exception?`,
+    title: `Accept "${PLAIN[id]}" as a named exception?`,
     body: status === "Refused"
       ? `Our check refused it: no person is named as in charge of it. A named exception is a problem you accept: it is written on the receipt with your reason and the status "Refused". This cannot be undone once you sign.`
       : `This document is not critical, and only the provider’s word supports it. A named exception is a problem you accept: it is written on the receipt with your reason and the status "${status}". This cannot be undone once you sign.`,
@@ -541,17 +574,30 @@ function runExceptionDialog(id) {
   });
 }
 
+/** One line on what is signed, from the exact versions that go into the signature. */
+function signSummary(versions) {
+  const name = (code) => PLAIN[ITEMS.find((item) => item.code === code).id];
+  const newer = versions.filter((entry) => entry.version > 1);
+  const rest = versions.length - newer.length;
+  const which = newer.length
+    ? `${newer.map((entry) => `${name(entry.code)} in version ${entry.version}`).join(", ")}, the other ${NUMBER[rest]?.toLowerCase() ?? rest} in version 1`
+    : "all in version 1";
+  const accepted = desk.state.exceptions.map((entry) => PLAIN[entry.id].toLowerCase());
+  return `${NUMBER[versions.length] ?? versions.length} documents: ${which}. ${accepted.length ? `Accepted problem: ${accepted.join(", ")}.` : "No accepted problem."}`.replace(/^All six/, "Six");
+}
+
 function approve() {
   const args = desk.approvalArgs();
   const lines = args.acceptedVersions.map((entry) => `${entry.code} v${entry.version}  ${entry.hash}`).join("\n");
   return confirmDialog({
-    title: "Approve the handover?",
+    title: "Sign the handover?",
     body: "Signing means you accept the move to the new company, with exactly these document versions. The letters and numbers after each one are its fingerprint. This cannot be undone.",
     args: lines,
-    confirmLabel: "Approve handover",
+    summary: signSummary(args.acceptedVersions),
+    confirmLabel: "Sign it",
   }).then(async ({ ok }) => {
     if (!ok) return;
-    const result = await run("Approving the handover", () => (keyless.active ? keyless.approve() : desk.approve(args)));
+    const result = await run("Signing the handover", () => (keyless.active ? keyless.approve() : desk.approve(args)));
     if (result?.ok) go("#receipt");
   });
 }
@@ -567,7 +613,7 @@ const ASSISTANT_REVIEWS = {
     if (!review.ok) return { refusal: review.reason };
     const { code, exceptionStatus, reason } = review.item;
     return {
-      title: `Accept ${dc(code)} as a named exception?`,
+      title: `Accept "${PLAIN[review.item.id]}" as a named exception?`,
       body: `The assistant asks to accept this problem in a document that is not critical, with the reason below. It is marked "${exceptionStatus}" and written on the receipt. This cannot be undone once you sign.`,
       lines: [`Item: ${dc(code)} ${PLAIN[review.item.id]}`, `Exception status: ${exceptionStatus}`, `Reason: ${reason}`],
       confirmLabel: "Accept exception",
@@ -577,10 +623,11 @@ const ASSISTANT_REVIEWS = {
     const review = desk.reviewApproval(args);
     if (!review.ok) return { refusal: review.reason };
     return {
-      title: "Approve the handover?",
+      title: "Sign the handover?",
       body: "The assistant asks you to sign. Signing means you accept the move to the new company, with exactly these document versions and fingerprints. This cannot be undone.",
       lines: review.acceptedVersions.map((entry) => `${entry.code} v${entry.version}  ${entry.hash}`),
-      confirmLabel: "Approve handover",
+      confirmLabel: "Sign it",
+      summary: signSummary(review.acceptedVersions),
     };
   },
 };
@@ -595,7 +642,11 @@ export async function reviewAssistantActions(items, runtimeReview) {
   const [item] = items;
   const content = ASSISTANT_REVIEWS[item.action](item.arguments);
   if (content.refusal) throw new Error(content.refusal);
-  const { ok } = await confirmDialog({ ...content, args: [...content.lines, "", `Requested by the assistant: ${item.action} on ${originHost(item.origin)} (${item.effect})`].join("\n") });
+  const by = `Requested by the assistant: ${item.action} on ${originHost(item.origin)} (${item.effect})`;
+  // Who asked is never behind the fold.
+  const { ok } = await confirmDialog(content.summary
+    ? { ...content, summary: `${content.summary} ${by}`, args: content.lines.join("\n") }
+    : { ...content, args: [...content.lines, "", by].join("\n") });
   return ok;
 }
 
@@ -614,7 +665,7 @@ function setKeyless(on) {
 }
 
 async function startOver() {
-  const { ok } = await confirmDialog({ title: "Start over?", body: "This clears the case in this browser, including the private terms and any approval.", confirmLabel: "Start over" });
+  const { ok } = await confirmDialog({ title: "Start over?", body: "This clears the case in this browser, including the private terms and any signature.", confirmLabel: "Start over" });
   if (!ok) return;
   localStorage.removeItem(VIEW_KEY);
   desk.reset();
@@ -689,9 +740,8 @@ function docs(here, extra = {}) {
 }
 
 /** Steps 3 and 4: the middle of the plan, with the place where the missing step belongs. */
-const planTiles = (label, middle, extra = {}) => tiles(label, [tile(4, "Step 4: Put the backup back"), middle, tile(5, "Step 5: Count and restart")], extra);
+const planTiles = (label, middle, extra = {}) => tiles(label, [tile(4, "Plan step 4: Put the backup back"), middle, tile(5, "Plan step 5: Count and restart")], extra);
 const REPLAY = "Add back the later changes";
-const inPlain = (text) => el("p", { class: "plain" }, el("b", { text: "In plain words: " }), text);
 const WHY_103 = "Account 103 was added after the backup was made. It is only in the list of later changes, and the plan never uses that list.";
 
 const firstName = (name) => plainName(name).split(" ")[0];
@@ -848,7 +898,9 @@ const SCREENS = [
         picture: el("div", null,
           tiles("Version one skips a step. Version two has it.", [tile("v1", "Skips a step"), tile("v2", "Has the step, signed"), hole("Fixed", { look: "won" })], fresh("r4")),
           // The new plan's own words for the added step.
-          replay.length && el("div", { class: "added" }, ...replay.map((line) => el("p", null, "Added in version two: ", el("ins", { text: line }))), inPlain("add back the changes made since the backup."))),
+          replay.length && el("div", { class: "added" },
+            el("p", null, el("b", { text: "Added in version two: " }), "add back the changes made since the backup."),
+            ...replay.map((line) => el("p", { class: "original" }, "Original words: ", el("ins", { text: line }))))),
         side: figure("letter"),
         main: next(5, "Next: try the new plan"),
         extra: v1 && proof(4, el("p", null, "Fingerprints: version 1 ", el("code", { text: short(v1.hash) }), ", version 2 ", el("code", { text: short(v2.hash) })), others.length ? lineList("Also changed in version 2:", "ins", others) : null, changed.removed.length ? lineList("Replaced from version 1:", "del", changed.removed) : null),
@@ -967,7 +1019,7 @@ const SCREENS = [
       return {
         body: [h2(6, "Ready to sign."), say("Signing means you accept the move to the new company. It cannot be undone."), list],
         side: who,
-        main: button("approve", "Approve the handover", approve, { needsRuntime: false }),
+        main: button("approve", "Sign the handover", approve, { needsRuntime: false }),
         extra: more,
       };
     }
@@ -1055,6 +1107,14 @@ function stepWho(step) {
     : `Asks ${firstName(desk.state.incoming.name)}, the new provider`;
 }
 
+/** A tab's word. The two test tabs say what the signed result says, not only that the test ran. */
+function railWord(step, done) {
+  const result = step === 2 ? drill(1) : step === 5 ? drill(2) : null;
+  if (result?.result === "fail") return result.failure?.reason === "missing_record" ? "1 missing" : "Failed";
+  if (step === 5 && result?.result === "pass") return "\u2713 All back";
+  return done ? "\u2713 Done" : "To do";
+}
+
 function renderRail(done) {
   $("#rail-now").textContent = `Step ${at.step} of 6: ${STEP_NAMES[at.step - 1]}`;
   $("#rail-list").replaceChildren(...STEP_NAMES.map((name, index) => {
@@ -1062,7 +1122,7 @@ function renderRail(done) {
     const tick = done[index] ? fresh(`t${step}`) : {};
     return el("li", { class: tick.class, style: tick.style },
       el("a", { class: STEP_COLOURS[index], href: `#check/${step}`, "data-key": `rail-${step}`, "aria-current": step === at.step ? "step" : null },
-        el("span", { text: `${step}. ${name}` }), el("em", { text: done[index] ? "\u2713 Done" : "To do" })));
+        el("span", { text: `${step}. ${name}` }), el("em", { text: railWord(step, done[index]) })));
   }));
 }
 
@@ -1115,7 +1175,7 @@ function renderReceipt() {
   $("#get-receipt").hidden = Boolean(receipt);
   if (!receipt) {
     example ??= el("section", { class: "blue" },
-      el("p", { class: "example", text: "Example. Nothing is signed yet: your own receipt appears here after you approve." }),
+      el("p", { class: "example", text: "Example. Nothing is signed yet: your own receipt appears here after you sign." }),
       el("h2", { text: "All three came back" }),
       records(3),
       el("h2", { text: "What was accepted" }),
@@ -1222,8 +1282,8 @@ function renderChecklist() {
     : `Readings: ${mode.includes("recorded") ? RECORDED_EXTRACTION_LABEL : "model reading (live)"}${mode.includes("model") && mode.includes("recorded") ? " and model reading" : ""}. Code decides every status.`;
   const ready = readiness(desk.state.results);
   $("#readiness").textContent = desk.state.receipt
-    ? "Approved. The versions are fixed on the receipt."
-    : ready.ready ? "Every required document passes. You can approve." : `${ready.blocking.length} of 6 documents still block approval.`;
+    ? "Signed. The versions are fixed on the receipt."
+    : ready.ready ? "Every required document passes. You can sign." : `${ready.blocking.length} of 6 documents still block signing.`;
 }
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
