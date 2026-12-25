@@ -452,6 +452,36 @@ dialog .actions { margin: 16px 0 0; }
   .chat { width: 100%; border-left: 0; padding-inline: max(20px, calc(50% - 320px)); }
 }
 
+/* ---------- the check on a laptop's height ---------- */
+/* The step's main button is in the first view: the same page with less air. */
+@media (min-width: 901px) and (max-height: 960px) {
+  main .case { padding-top: 14px; }
+  main .case h1 { font-size: clamp(42px, 3.7vw, 60px); }
+  main .case .lead { max-width: 32em; font-size: 18px; }
+  .stations { min-height: 104px; margin-top: 18px; }
+  .stations li, .stations a:hover, .stations a[aria-current] { height: 104px; }
+  .stations a { height: 90px; padding: 12px 14px; }
+  main .stage { padding-top: 38px; }
+  main .stage h2 { margin-bottom: 14px; font-size: clamp(38px, 3.9vw, 66px); }
+  main .stage .who { margin-bottom: 10px; }
+  main .stage .tiles { margin-top: 22px; }
+  .stage .tiles .tile.doc { min-height: 0; padding: 12px 16px; }
+  .stage .go { margin-top: 22px; }
+}
+@media (min-width: 901px) and (max-height: 800px) {
+  main .case { padding-top: 8px; }
+  .stations { min-height: 94px; margin-top: 12px; }
+  .stations li, .stations a:hover, .stations a[aria-current] { height: 94px; }
+  .stations a { height: 82px; padding-block: 10px; font-size: 17px; }
+  main .stage { padding-top: 34px; }
+  main .stage .who { margin-bottom: 8px; }
+  main .stage h2 { margin-bottom: 10px; font-size: clamp(36px, 3.4vw, 60px); }
+  main .stage .lead { font-size: 19px; }
+  .stage .tiles :is(.tile, .hole) { min-height: 112px; }
+  .stage .tiles .tile.doc { gap: 6px; padding: 10px 14px; }
+  main .stage :is(.tiles, .go) { margin-top: 18px; }
+}
+
 /* ---------- tablet and phone ---------- */
 @media (max-width: 1100px) {
   .stations a { padding: 12px 10px; font-size: 16px; }

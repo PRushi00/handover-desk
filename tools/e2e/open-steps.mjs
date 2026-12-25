@@ -25,6 +25,20 @@ const answer = async (page, name) => { const button = page.locator(".ns-consent-
 const saved = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("handover-desk:v1")); return { read: Object.keys(s.fetched).length, drills: Object.keys(s.drills ?? {}), exceptions: s.exceptions.length, receipt: Boolean(s.receipt), sent: s.providerResponses.filter((e) => e.reference).length }; });
 const hash = (page) => page.evaluate(() => location.hash);
 
+// 0. The layout of all six steps on an empty case. No request leaves the page here.
+{
+  const low = [];
+  for (const [width, height] of [[1440, 900], [1366, 768]]) {
+    const page = await visit(1, { width, height, key: "read" });
+    for (let step = 1; step <= 6; step += 1) {
+      await page.evaluate((n) => { location.hash = `#check/${n}`; }, step);
+      const bottom = await page.locator(`#step-${step} .go .btn`).evaluate((node) => Math.round(node.getBoundingClientRect().bottom + scrollY));
+      if (bottom > height) low.push(`step ${step} at ${width}x${height}: ${bottom}`);
+    }
+    await page.context().close();
+  }
+  check("the main button of every step is in the first view on a laptop", low.length === 0, low.join(" | "));
+}
 // 1. From an empty case straight to step 6: three steps run, then it waits for a person at step 4.
 {
   const page = await visit(6);
