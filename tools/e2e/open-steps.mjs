@@ -210,9 +210,27 @@ const hash = (page) => page.evaluate(() => location.hash);
   const state = await saved(page);
   check("a decline stops on that step with a message", await hash(page) === "#check/2" && state.read === 6 && state.drills.length === 0, await page.locator("#step-2 .message.error").innerText());
   check("the declined step can be tried again", await page.locator('[data-key="drill-1"]').isEnabled());
+  // BUG-059: on a tablet the visitor opens the full-screen panel while the test runs, and closes it after the result.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  let answered = null;
+  await page.context().route("**/api/drill", (route) => { answered = () => route.fallback(); });
   await page.locator('[data-key="drill-1"]').click();
   await answer(page, "Allow");
-  await page.locator('#step-2 [data-key="next"]').waitFor({ timeout: 60000 });
+  while (!answered) await page.waitForTimeout(50);
+  await page.evaluate(() => {
+    const node = document.querySelector("#message");
+    window.__said = [];
+    new MutationObserver(() => window.__said.push(`${node.closest("[inert]") ? "closed off" : "open"}: ${node.textContent}`)).observe(node, { childList: true, characterData: true, subtree: true });
+  });
+  await page.locator("#ask").click();
+  await answered();
+  await page.locator('#step-2 [data-key="next"]').waitFor({ state: "attached", timeout: 60000 });
+  await page.locator("#assistant-close").click();
+  await page.waitForTimeout(600);
+  const heard = await page.evaluate(() => window.__said);
+  check("a result that arrives behind the full-screen panel is announced when it closes (BUG-059)", heard.join() === "open: Running the drill: the drill failed.", heard.join(" | "));
+  await page.context().unroute("**/api/drill");
+  await page.setViewportSize({ width: 1440, height: 900 });
   const tested = await page.context().storageState();
   await page.context().close();
   // BUG-052: on the way through the story, what the desk says after a press can be seen without a scroll.

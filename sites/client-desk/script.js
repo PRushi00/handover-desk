@@ -232,7 +232,8 @@ function renderMessage() {
   const text = busy ? `Working: ${busy}` : message.text;
   messageNode.replaceChildren(text, ...(!busy && message.link ? [" ", el("a", { class: "link", "data-key": "message-link", href: message.link.href, target: "_blank", rel: "noopener", text: message.link.text })] : []));
   // renderAll runs on every save: an unchanged text is not set again, so it is not announced again.
-  if (liveRegion.textContent !== text) liveRegion.textContent = text;
+  // Nothing is announced from a page closed off behind the panel: the text waits until it is open again (BUG-059).
+  if (!$("#main").inert && liveRegion.textContent !== text) liveRegion.textContent = text;
   messageNode.className = `message ${busy ? "busy" : message.kind}`.trim();
   const here = at.view === "check" ? `step-${at.step}` : at.view;
   messageNode.hidden = !text || (!busy && message.at !== here) || (!busy && message.kind === "ok");
@@ -241,6 +242,9 @@ function renderMessage() {
   if (home) at.view === "check" ? home.after(messageNode) : home.before(messageNode);
   else $(`#v-${at.view}`)?.prepend(messageNode);
 }
+
+// The pause lets a screen reader find the open page before the text in it changes.
+new MutationObserver(() => setTimeout(renderMessage, 300)).observe($("#main"), { attributeFilter: ["inert"] });
 
 // ---------- dialogs: you confirm every irreversible step ----------
 
