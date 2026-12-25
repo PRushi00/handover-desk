@@ -591,8 +591,8 @@ function approve() {
   const lines = args.acceptedVersions.map((entry) => `${entry.code} v${entry.version}  ${entry.hash}`).join("\n");
   return confirmDialog({
     title: "Sign the handover?",
-    body: "Signing means you accept the move to the new company, with exactly these document versions. The letters and numbers after each one are its fingerprint. This cannot be undone.",
-    args: lines,
+    body: "Signing means you accept the move to the new company, with exactly these document versions. This cannot be undone.",
+    args: `The letters and numbers after each one are its fingerprint.\n${lines}`,
     summary: signSummary(args.acceptedVersions),
     confirmLabel: "Sign it",
   }).then(async ({ ok }) => {
@@ -624,7 +624,7 @@ const ASSISTANT_REVIEWS = {
     if (!review.ok) return { refusal: review.reason };
     return {
       title: "Sign the handover?",
-      body: "The assistant asks you to sign. Signing means you accept the move to the new company, with exactly these document versions and fingerprints. This cannot be undone.",
+      body: "The assistant asks you to sign. Signing means you accept the move to the new company, with exactly these document versions. This cannot be undone.",
       lines: review.acceptedVersions.map((entry) => `${entry.code} v${entry.version}  ${entry.hash}`),
       confirmLabel: "Sign it",
       summary: signSummary(review.acceptedVersions),
