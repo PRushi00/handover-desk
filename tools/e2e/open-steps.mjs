@@ -604,6 +604,47 @@ const hash = (page) => page.evaluate(() => location.hash);
   check("without travel.js the desk still opens the check (BUG-037)", await page.locator("#step-1 h2").waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.locator("#lost").count() === 0);
   await context.close();
 }
+// The focus ring is the keyboard's: never after a click or a tap, always on the way of the Tab key, and round a whole fold-out.
+{
+  const wrong = [];
+  // The outline of the focused element and, for a fold-out's title, of the fold-out.
+  const rings = (page) => page.evaluate(() => [document.activeElement, document.activeElement.closest("details")].map((node) => node && getComputedStyle(node).outlineStyle !== "none"));
+  for (const [width, hasTouch] of [[1440, false], [390, true]]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch });
+    await serveLocal(context);
+    await guard(context);
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    for (const [site, at] of [["client-desk", "#how"], ["outgoing-provider", ""], ["incoming-provider", ""]]) {
+      await page.goto("about:blank");
+      await page.goto(`https://handover-${site}.vercel.app/${at}`);
+      await page.locator("#ns-input").waitFor({ state: "attached", timeout: 60000 });
+      const title = page.locator("main details > summary:visible").first();
+      await (hasTouch ? title.tap() : title.click());
+      for (const key of ["Shift", "PrintScreen", "Meta+Shift+S", "Control+c"]) await page.keyboard.press(key);
+      if ((await rings(page)).some(Boolean)) wrong.push(`${site} at ${width}: a ring after a press and a shortcut`);
+      // A script moves the focus after a click.
+      await page.evaluate(() => document.querySelector("#ask").focus());
+      await page.keyboard.press("Shift");
+      if ((await rings(page))[0]) wrong.push(`${site} at ${width}: a ring when a script moves focus after a click`);
+      await page.keyboard.press("Tab");
+      if (!(await rings(page))[0]) wrong.push(`${site} at ${width}: no ring after Tab`);
+      // Back onto the fold-out's title by keyboard: the ring is the card's, and nothing of it is cut off.
+      await title.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      const [own, card] = await rings(page);
+      if (own || !card) wrong.push(`${site} at ${width}: the ring is not round the fold-out (title ${own}, fold-out ${card})`);
+      const out = await title.evaluate((node) => { const box = node.parentElement.getBoundingClientRect(); const room = Math.max(0, parseFloat(getComputedStyle(node.parentElement).outlineOffset) + 4); const words = node.getBoundingClientRect(); return box.left - room < 0 || box.right + room > document.documentElement.clientWidth || words.left < box.left || words.right > box.right; });
+      if (out) wrong.push(`${site} at ${width}: the ring goes past the page`);
+      // A click takes it away again.
+      await (hasTouch ? title.tap() : title.click());
+      if ((await rings(page)).some(Boolean)) wrong.push(`${site} at ${width}: the ring stays after a press`);
+    }
+    await context.close();
+  }
+  check("no ring after a press or a tap, also with a shortcut or a moved focus; a ring after Tab, round the whole fold-out", wrong.length === 0, wrong.join(" | "));
+}
 check("nothing was sent to the live providers", live.length === 0, live.join(" | "));
 check("no page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
 await browser.close();

@@ -1,6 +1,16 @@
 // The assistant panel: opened by the "Ask" button, and by itself when the runtime shows a
 // consent card, a provider-window prompt or a link form, so consent is never hidden. It gives
 // focus back once that card is answered. The same file is on all three sites.
+// The focus ring is for the keyboard. :focus-visible alone also shows it after a click, on the next key (a screenshot
+// shortcut) or when a script moves focus. Only a press marks "pointer", so Tab from the address bar still has its ring.
+addEventListener("pointerdown", () => { document.documentElement.dataset.input = "pointer"; }, true);
+addEventListener("keydown", ({ key, ctrlKey, altKey, metaKey, target }) => {
+  if (ctrlKey || altKey || metaKey) return;
+  // In a text field only Tab leaves it; arrows and Space are typing or, on the page itself, scrolling.
+  const on = (selector) => target.matches?.(selector);
+  if (key === "Tab" || ((key === "Enter" || key === " ") && on("a, button, summary, select, [type=checkbox], [type=radio]")) || (key.startsWith("Arrow") && on("select, [type=radio], [role=separator]"))) delete document.documentElement.dataset.input;
+}, true);
+
 const box = document.querySelector("#assistant");
 const ask = document.querySelector("#ask");
 const app = document.querySelector("#agent-app");

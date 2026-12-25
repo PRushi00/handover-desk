@@ -29,10 +29,19 @@ h1, h2, h3 { font-family: var(--head); margin: 0; font-weight: 850; font-stretch
 a { color: inherit; text-underline-offset: .2em; }
 code, pre { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: .875rem; }
 code { overflow-wrap: anywhere; }
-:focus-visible { outline: 4px solid var(--ring, var(--ink)); outline-offset: 3px; }
+:focus-visible { outline: 4px solid var(--ring, var(--blue)); outline-offset: 3px; }
+.sites a:focus-visible { outline-offset: -4px; }
+/* A fold-out's ring goes round the whole card or row, never round its title alone. */
+summary:focus-visible { outline: none; }
+details:has(> summary:focus-visible) { outline: 4px solid var(--ring, var(--blue)); outline-offset: 4px; }
+/* In the panel's chat box and in a table anything outside the edge is cut off. */
+:is(.ns-chat, .table-wrap, .faq) details:has(> summary:focus-visible), :is(.all, .own-case):has(> summary:focus-visible) { outline-offset: -4px; }
+/* No ring for mouse and touch (panel.js). Text fields keep theirs. */
+:root[data-input="pointer"] :is(:focus-visible, details:has(> summary:focus-visible)):not(textarea, select, input:not([type="checkbox"], [type="radio"])) { outline: none !important; }
+details[open] > summary { margin-bottom: 10px; }
 /* The ring follows the ground the control sits on, not its own text colour. */
-.blue, .red, .green { --ring: var(--paper); }
-.yellow, .white, .bubble, .added, .items, .proof-body, .stage .message { --ring: var(--ink); }
+.blue, .red, .green { --ring: var(--yellow); }
+.yellow, .white, .bubble, .added, .items, .proof-body, .stage .message { --ring: var(--blue); }
 /* Headings take focus only when the screen changes, so it is read out: no ring around a title. */
 h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, main:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -58,7 +67,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- shell ---------- */
 .sites { display: flex; align-items: center; flex-wrap: wrap; gap: 0 22px; padding: 0 var(--pad); background: var(--paper); font-size: 15px; font-weight: 600; }
 .sites-title { margin-right: auto; font-weight: 500; }
-.sites a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; text-decoration: none; }
+/* The strip lies at the top of the window: the ring sits inside the link, with room around its words. */
+.sites a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-inline: -8px; padding-inline: 8px; border-radius: var(--r); text-decoration: none; }
 .sites a:hover { text-decoration: underline; }
 .sites a[aria-current] { font-weight: 850; }
 .sites i { flex: none; width: 13px; height: 13px; border-radius: 3px; background: var(--yellow); }
@@ -319,8 +329,7 @@ main .receipt-line { margin: 0; font-weight: 800; font-size: clamp(22px, 2.4vw, 
 .three .hold { width: auto; height: 210px; margin: 0 0 22px; }
 main .three p { margin-top: 10px; }
 main .after { margin-top: 28px; }
-.faq details { padding: 16px 0; border-bottom: 3px solid var(--ink); }
-.faq details:first-child { padding-top: 0; }
+.faq details { margin-inline: -14px; padding: 16px 14px; border-bottom: 3px solid var(--ink); }
 .faq summary { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 44px; font-weight: 750; font-size: clamp(20px, 1.7vw, 25px); cursor: pointer; list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: "+"; font-weight: 850; font-size: 1.3em; line-height: .9; }
@@ -361,6 +370,7 @@ td summary { cursor: pointer; min-height: 44px; padding-top: 10px; }
   #items-table td:empty { display: none; }
 }
 
+.all, .own-case { margin-inline: -14px; padding-inline: 14px; }
 .own-case { margin-top: 48px; border-top: 2px solid var(--ink); }
 .own-case > summary { display: flex; align-items: center; min-height: 56px; font-weight: 700; cursor: pointer; }
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 16px; margin-bottom: 16px; }
@@ -557,9 +567,9 @@ dialog .actions { margin: 16px 0 0; }
   .stations { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 212px; padding-bottom: 20px; }
   .stations li, .stations a, .stations a:hover, .stations a[aria-current] { height: auto; min-height: 92px; }
   .stations a { border-radius: 8px; font-size: 15px; padding: 10px; }
-  .stations a[aria-current] { outline: 5px solid var(--paper); outline-offset: -5px; }
-  .stations a.white[aria-current] { outline-color: var(--ink); }
-  .stations a:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
+  /* A shadow, not an outline: the focus ring and its removal leave the current step's mark alone. */
+  .stations a[aria-current] { box-shadow: inset 0 0 0 5px var(--paper); }
+  .stations a.white[aria-current] { box-shadow: inset 0 0 0 5px var(--ink); }
   #step-list { min-height: 560px; }
   main .stage { min-height: 560px; }
   .stage .go .btn { flex: 1 1 100%; }

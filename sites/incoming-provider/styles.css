@@ -20,7 +20,17 @@ p { margin: 0 0 16px; max-width: 58ch; }
 a { color: inherit; text-underline-offset: 0.2em; }
 code, pre { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 0.875rem; }
 code { overflow-wrap: anywhere; }
-:focus-visible { outline: 4px solid var(--ring, var(--ink)); outline-offset: 3px; }
+:focus-visible { outline: 4px solid var(--ring, var(--site)); outline-offset: 3px; }
+/* A fold-out's ring goes round the whole card or row, never round its title alone. */
+summary:focus-visible { outline: none; }
+details:has(> summary:focus-visible) { outline: 4px solid var(--ring, var(--site)); outline-offset: 4px; }
+/* The cards lie on the dark sections; their own links are on white. */
+.card:has(> summary:focus-visible) { outline-color: var(--sign); }
+/* In the panel's chat box anything outside the edge is cut off. */
+:is(.ns-chat, .faq) details:has(> summary:focus-visible) { outline-offset: -4px; }
+/* No ring for mouse and touch (panel.js). Text fields keep theirs. */
+:root[data-input="pointer"] :is(:focus-visible, details:has(> summary:focus-visible)):not(textarea, select, input:not([type="checkbox"], [type="radio"])) { outline: none !important; }
+details[open] > summary { margin-bottom: 10px; }
 h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, main:focus { outline: none; }
 .skip-link { position: absolute; left: 12px; top: -80px; z-index: 30; background: var(--paper); color: var(--ink); padding: 12px 18px; }
 /* It lies over the white strip and the coloured bar: the ring sits on its own white. */
@@ -44,15 +54,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sitebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; padding: 0 var(--pad); background: var(--paper); color: var(--ink); font-size: 15px; font-weight: 600; }
 .sitebar-label { margin-right: auto; font-weight: 500; }
 .sitebar a, .sitebar [aria-current] { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; text-decoration: none; }
+/* The strip lies at the top of the window: the ring sits inside the link, with room around its words. */
+.sitebar a { margin-inline: -8px; padding-inline: 8px; border-radius: var(--r); }
+.sitebar a:focus-visible { outline-offset: -4px; }
 .sitebar a:hover { text-decoration: underline; }
 .sitebar [aria-current] { font-weight: 850; }
 .sitebar i { flex: none; width: 13px; height: 13px; border-radius: 3px; }
-.bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; gap: 10px clamp(14px, 2vw, 30px); padding: 14px var(--pad); background: var(--site); color: var(--paper); font-weight: 650; --ring: #fff; }
+.bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; gap: 10px clamp(14px, 2vw, 30px); padding: 14px var(--pad); background: var(--site); color: var(--paper); font-weight: 650; --ring: var(--sign); }
 .logo { display: inline-flex; align-items: center; gap: 11px; min-height: 44px; margin-right: auto; font: 850 22px/1.2 var(--head); font-stretch: 118%; text-decoration: none; }
 .bar nav { display: flex; gap: clamp(12px, 1.8vw, 28px); }
 .bar nav a { display: inline-flex; align-items: center; min-height: 44px; border-block: 4px solid transparent; text-decoration: none; white-space: nowrap; }
 .bar nav a:hover { border-bottom-color: currentColor; }
-.site-footer { container-type: inline-size; padding: 64px var(--pad) 0; overflow: hidden; background: var(--site-lo); color: var(--paper); --ring: #fff; }
+.site-footer { container-type: inline-size; padding: 64px var(--pad) 0; overflow: hidden; background: var(--site-lo); color: var(--paper); --ring: var(--sign); }
 .cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px; font-size: 17px; }
 .cols b { display: block; margin-bottom: 10px; font-size: 20px; }
 .cols > div > a { display: flex; align-items: center; min-height: 44px; }
@@ -68,9 +81,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :where(#main) h3 { font-size: clamp(23px, 2vw, 31px); letter-spacing: -.02em; }
 :where(#main) p { max-width: 36em; margin: 0; text-wrap: pretty; }
 :where(#main) .lead { margin-top: 22px; font-size: clamp(19px, 1.6vw, 24px); line-height: 1.42; }
-.yellow { background: var(--sign); color: var(--ink); --ring: var(--ink); }
-.blue, .green { background: var(--site); color: var(--paper); --ring: #fff; }
-.lo { background: var(--site-lo); color: var(--paper); --ring: #fff; }
+.yellow { background: var(--sign); color: var(--ink); --ring: var(--site); }
+.blue, .green { background: var(--site); color: var(--paper); --ring: var(--sign); }
+.lo { background: var(--site-lo); color: var(--paper); --ring: var(--sign); }
 :where(#main) .hero { padding-top: 36px; overflow: hidden; }
 .two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(28px, 5vw, 90px); align-items: center; }
 .two.flip { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
@@ -80,9 +93,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .docs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 40px; }
 .doc2 { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 190px; padding: 24px; border-radius: 10px; background: var(--paper); color: var(--ink); transition: opacity .4s, transform .6s cubic-bezier(.3, 1.35, .5, 1); }
 .doc2 span { font-size: 16px; }
-.card { margin-top: 28px; padding: 4px 24px; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 17px; --ring: var(--ink); }
+.card { margin-top: 28px; padding: 4px 24px; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 17px; --ring: var(--site); }
 .card summary { min-height: 52px; padding: 14px 0; font-weight: 750; font-size: 20px; cursor: pointer; }
 .card[open] { padding-bottom: 20px; }
+.card[open] > summary { border-bottom: 2px solid var(--rule); margin-bottom: 14px; }
 :where(#main) .card p { margin: 0 0 14px; max-width: 70ch; }
 
 /* ---------- record 103, moved by travel.js ---------- */
@@ -120,7 +134,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .button { min-height: 48px; padding: 8px 20px; border: 3px solid var(--ink); border-radius: var(--r); background: var(--paper); color: var(--ink); font-weight: 750; cursor: pointer; }
 .button.primary { background: var(--ink); color: var(--sign); }
 .notfound h1 { margin: 24px 0 20px; font-size: clamp(36px, 8vw, 64px); }
-.notfound { color: var(--paper); --ring: #fff; }
+.notfound { color: var(--paper); --ring: var(--sign); }
 .notfound .btn { margin: 10px 0; }
 
 
@@ -152,7 +166,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .three > div:nth-child(2), .docs > div:nth-child(2) { transition-delay: .09s; }
 .three > div:nth-child(3) { transition-delay: .18s; }
 .js section:not(.seen) :is(.three, .docs) > div { opacity: 0; transform: translateY(46px); }
-.faq details { margin-top: 44px; border-block: 3px solid var(--ink); padding: 8px 0; }
+.faq details { margin: 44px -14px 0; border-block: 3px solid var(--ink); padding: 8px 14px; }
 .faq summary { min-height: 48px; padding: 10px 0; font-weight: 750; font-size: clamp(20px, 1.7vw, 25px); cursor: pointer; }
 :where(#main) .faq p { margin: 10px 0; }
 .docs.runs { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
@@ -160,7 +174,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .keys { padding-left: 20px; }
 
 
-.chat { color: var(--ink); line-height: 1.5; --ring: var(--ink); }
+.chat { color: var(--ink); line-height: 1.5; --ring: var(--site); }
 .chat-head .ask { flex: none; white-space: nowrap; }
 @media (min-width: 901px) and (max-width: 1150px) { .bar { gap: 8px 10px; font-size: 15px; } .bar nav { gap: 10px; } .logo { gap: 7px; font-size: 16px; } .logo svg { width: 22px; height: 22px; } .bar .ask { font-size: 14px; padding-inline: 8px; } .bar .btn.small { font-size: 14px; padding-inline: 10px; } }
 @media (min-width: 901px) and (max-width: 970px) { .bar .btn { display: none; } }
