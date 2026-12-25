@@ -1,6 +1,6 @@
 # YouTube upload: new Handover Desk video
 
-A new upload gets a new link. The old video (https://youtu.be/uYBiDMuaCl8) cannot be replaced in place.
+Published 25 Dec 2026: https://youtu.be/q5254uoOc_I. The old video (https://youtu.be/uYBiDMuaCl8) stays online but nothing links to it.
 
 File: `demo/out/final2/handover-desk-final.mp4` (final, 1:51). Captions: `demo/out/final2/captions.srt`. Thumbnail: `demo/out/final2/thumbnail.png`. Length 1:51, the owner's own voice, no music.
 

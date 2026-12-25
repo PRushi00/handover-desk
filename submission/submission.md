@@ -1,6 +1,6 @@
 # Handover Desk: Devpost text for resubmission (project 1357800)
 
-Paste only what is inside each box. Replace VIDEO_LINK with the new YouTube link before pasting.
+Paste only what is inside each box.
 
 ## What changed compared with Devpost now
 
@@ -162,7 +162,7 @@ https://github.com/PRushi00/handover-desk
 ## Video demo link
 
 ```
-VIDEO_LINK
+https://youtu.be/q5254uoOc_I
 ```
 
 ## Images

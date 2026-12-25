@@ -6,7 +6,7 @@ Done for you first (by the agents, before you start)
 
 - New screenshots in `demo/screenshots/new/`, taken from the live sites. Do not upload any picture dated 18 Dec: it shows the old design.
 - The demo is reset.
-- The new video link is put where `submission.md` says VIDEO_LINK.
+- The new video is https://youtu.be/q5254uoOc_I (already in `submission.md`).
 
 You do, before Devpost
 
