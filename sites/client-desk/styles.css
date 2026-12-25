@@ -144,12 +144,18 @@ main section { position: relative; padding: clamp(56px, 7vw, 116px) var(--pad); 
 /* ---------- home ---------- */
 main .hero { padding-top: 36px; padding-bottom: 0; overflow: hidden; }
 .hero .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 370px); gap: 48px; align-items: end; }
-.hero .tiles { margin-top: 52px; }
+.hero .tiles { margin-top: 10px; }
+main .tiles-title { margin: 44px 0 0; font-weight: 750; }
 .hero :is(.tile, .hole) { border-radius: var(--r-block) var(--r-block) 0 0; }
 .hero .hole { border-bottom: 0; }
 html.intro .hero .tile { animation: rise .7s var(--ease) backwards; }
 html.intro .hero .tile:nth-child(2) { animation-delay: .1s; }
 @keyframes rise { from { transform: translateY(105%); } }
+main .how-row { padding-block: clamp(34px, 4vw, 60px); }
+main .how-row h2 { font-size: clamp(30px, 3.4vw, 52px); }
+.how-row .three { margin-top: 26px; padding: 0; list-style: none; }
+.how-row li { border-top: 6px solid var(--ink); padding-top: 14px; font-weight: 750; font-size: clamp(19px, 1.7vw, 25px); line-height: 1.3; }
+.how-row b { display: block; margin-bottom: 8px; font-family: var(--head); font-weight: 850; font-size: 56px; line-height: 1; }
 main .doors { display: flex; padding: 0; min-height: 600px; }
 .door { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; padding: 56px clamp(20px, 3vw, 48px) 0 var(--pad); color: var(--paper); text-decoration: none; transition: flex-grow .45s var(--ease); }
 .door:hover, .door:focus-visible { flex-grow: 1.35; }
@@ -242,6 +248,7 @@ main .stage .who { margin-bottom: 14px; font-weight: 700; font-size: 18px; }
 .stage .go > .btn { order: -1; }
 main .tip { margin-top: 18px; max-width: 32em; font-weight: 600; }
 main .stand-ins { margin-top: 12px; }
+main .both { margin-bottom: 0; font-weight: 750; }
 .message { margin: 18px 0 0; max-width: 40rem; font-weight: 700; scroll-margin-bottom: 12px; }
 .stage :is(.message.error, .message.busy) { padding: 12px 16px; border-radius: var(--r); background: var(--paper); color: var(--ink); }
 .message.error { color: var(--red); }
@@ -265,9 +272,10 @@ main .stand-ins { margin-top: 12px; }
 .bubble { max-width: 40rem; margin: 24px 0 0; padding: 16px 20px; border-radius: var(--r-block); background: var(--paper); color: var(--ink); }
 .bubble figcaption { margin-bottom: 6px; font-weight: 600; font-size: 15px; }
 .bubble blockquote { margin: 0; font-weight: 600; font-size: 21px; }
-.passages { max-width: 40rem; margin-top: 20px; }
+.passages { max-width: 40rem; margin-top: 10px; }
+main .passages .from { margin-bottom: 6px; font-weight: 700; font-size: 16px; line-height: 1.35; }
 .passage { margin: 0 0 12px; }
-.passage blockquote { margin: 0; font-size: 19px; }
+.passage blockquote { margin: 0; font-size: 17px; }
 .passage mark { padding: 0 .1em; background: var(--yellow); color: var(--ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .added { max-width: 40rem; margin: 20px 0 0; padding: 14px 18px; border-radius: var(--r-block); background: var(--paper); color: var(--ink); }
 main .added p { margin: 0; font-size: 18px; }
@@ -621,8 +629,8 @@ dialog .actions { margin: 16px 0 0; }
 /* A low phone: the same, with less air above the button (BUG-062). */
 @media (max-width: 900px) and (max-height: 700px) {
   .stage .tiles .tile.doc { min-height: 0; }
-  main .stage :is(.tiles, .go, .ref, .items) { margin-top: 18px; }
-  .items li { padding-block: 7px; }
+  main .stage :is(.tiles, .go, .ref, .items) { margin-top: 12px; }
+  .items li { padding-block: 6px; }
   #confirm-dialog { padding: 20px; }
   #confirm-dialog h2 { font-size: 24px; }
 }

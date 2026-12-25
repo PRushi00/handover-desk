@@ -3,7 +3,7 @@
 // write window asks the visitor before any change, so this file adds no dialogs.
 
 export class AssistantMount {
-  static GREETING = "I can report this provider's own test run of the backup restore runbook. Everything here is simulated demo data.";
+  static GREETING = "I can report this provider's own test of the backup plan. Everything here is made-up demo data.";
 
   static async start() {
     const status = document.querySelector("#assistant-status");

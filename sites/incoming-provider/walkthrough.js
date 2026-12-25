@@ -4,15 +4,15 @@
 
 /** One frame per drill operation: the version, the operation, and how many records are back after it. */
 export const FRAMES = [
-  [1, "SELECT_BACKUP", 0, "Pick the backup", "BK-LATEST, the full copy of the database. It holds records 101 and 102. Record 103 was written after it."],
-  [1, "VERIFY_INTEGRITY", 0, "Check the backup", "The copy matches its checksum, so it can be used."],
-  [1, "RESTORE_SNAPSHOT", 2, "Restore the copy", "101 and 102 come back from the copy."],
-  [1, "ASSERT_ROW_COUNT", 2, "Count the records", "Version 1 has no step that replays later changes. 2 of 3 records: the test fails."],
+  [1, "SELECT_BACKUP", 0, "Pick the backup", "The latest full copy of the database. It holds accounts 101 and 102. Account 103 was added after it was made."],
+  [1, "VERIFY_INTEGRITY", 0, "Check the backup", "The copy is not damaged, so it can be used."],
+  [1, "RESTORE_SNAPSHOT", 2, "Put the backup back", "101 and 102 come back from the copy."],
+  [1, "ASSERT_ROW_COUNT", 2, "Count the accounts", "Version 1 has no step that adds back later changes. 2 of 3 accounts: the test fails."],
   [2, "SELECT_BACKUP", 0, "Pick the backup", "The same test again, on version two of the plan, from an empty database."],
-  [2, "VERIFY_INTEGRITY", 0, "Check the backup", "The copy matches its checksum."],
-  [2, "RESTORE_SNAPSHOT", 2, "Restore the copy", "101 and 102 come back from the copy."],
-  [2, "APPLY_TX_LOG", 3, "Replay the changes", "The changes made since the copy are replayed from the log, and 103 comes back."],
-  [2, "ASSERT_ROW_COUNT", 3, "Count the records", "3 of 3 records: the test passes."],
+  [2, "VERIFY_INTEGRITY", 0, "Check the backup", "The copy is not damaged."],
+  [2, "RESTORE_SNAPSHOT", 2, "Put the backup back", "101 and 102 come back from the copy."],
+  [2, "APPLY_TX_LOG", 3, "Add back later changes", "The changes made since the backup are added back from their list, and 103 comes back."],
+  [2, "ASSERT_ROW_COUNT", 3, "Count the accounts", "3 of 3 accounts: the test passes."],
 ].map(([version, op, back, title, text]) => ({ version, op, back, title, text, result: op !== "ASSERT_ROW_COUNT" ? "" : back === 3 ? "passed" : "failed" }));
 
 if (typeof document !== "undefined") {
@@ -78,7 +78,7 @@ if (typeof document !== "undefined") {
       for (const other of document.querySelectorAll(".pick button")) other.setAttribute("aria-pressed", String(other === button));
       clear();
       $("#why").textContent = why;
-      $("#v").textContent = version === 1 ? "Which records will come back?" : "The missing step is in. Try again.";
+      $("#v").textContent = version === 1 ? "Which accounts will come back?" : "The missing step is in. Try again.";
     });
   }
   $("#run").addEventListener("click", run);

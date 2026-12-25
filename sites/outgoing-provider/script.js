@@ -50,7 +50,7 @@ const shownRef = (ref) => String(ref ?? "").replace(/-/g, "");
 const longDate = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
 
 /** Display only: "incoming-drill-2026-12" reads "Incoming drill key, December 2026"; the exact id stays in the title. */
-const keyName = (id) => { const m = /^([a-z]+(?:-[a-z]+)*)-(\d{4})-(\d{2})$/.exec(id || ""); if (!m) return id || ""; const w = m[1].split("-").join(" "); return `${w[0].toUpperCase()}${w.slice(1)} key, ${longDate(`${m[2]}-${m[3]}-01`).replace(/^1 /, "")}`; };
+const keyName = (id) => { const m = /^([a-z]+(?:-[a-z]+)*)-(\d{4})-(\d{2})$/.exec(id || ""); if (!m) return id || ""; const w = m[1].replace("outgoing", "old-provider").replace("incoming", "new-provider").replace("drill", "test").split("-").join(" "); return `${w[0].toUpperCase()}${w.slice(1)} key, ${longDate(`${m[2]}-${m[3]}-01`).replace(/^1 /, "")}`; };
 
 function el(tag, props, ...children) {
   const node = document.createElement(tag);
@@ -104,14 +104,14 @@ function renderRunbook(runbook) {
   );
 }
 
-/** The plan's steps in plain words, matched on the signed text (numbers move between versions). */
+/** The plan's steps in plain words, matched on the signed text (numbers move between versions). The key names the step in code. */
 const STEP_WORDS = [
-  [/replay the transaction log/i, "Replay the changes", "Replay the changes made since the copy was taken."],
-  [/^stop/i, "Stop the batch jobs", "Pause the overnight work and put the standby database in a safe state."],
-  [/^list/i, "Pick the backup", "Find the latest full copy of the database."],
-  [/^verify/i, "Check the backup", "Make sure the copy is not damaged before using it."],
-  [/^restore/i, "Restore the copy", "Put the copy back."],
-  [/^recovery completion/i, "Check and restart", "Start the database, confirm all three records are there, then restart the jobs."],
+  [/replay the transaction log/i, "Replay the changes", "Add back later changes", "Add back the changes made since the backup was made."],
+  [/^stop/i, "Stop the batch jobs", "Pause the night work", "Pause the overnight work and put the spare database in a safe state."],
+  [/^list/i, "Pick the backup", "Pick the backup", "Find the latest full copy of the database."],
+  [/^verify/i, "Check the backup", "Check the backup", "Make sure the copy is not damaged before using it."],
+  [/^restore/i, "Restore the copy", "Put the backup back", "Put the backup copy back."],
+  [/^recovery completion/i, "Check and restart", "Count and restart", "Start the database, confirm all three customer accounts are there, then restart the night work."],
 ];
 
 /** The numbered steps of a plan document, each with its own words. */
@@ -119,8 +119,8 @@ export function planSteps(doc) {
   const lines = String(doc).split("Steps:")[1]?.trim().split(/\s(?=\d{1,2}\. )/) ?? [];
   return lines.map((line) => {
     const [, number, words] = /^(\d{1,2})\.\s*(.*)$/s.exec(line) ?? [, "", line];
-    const [, title, plain] = STEP_WORDS.find(([match]) => match.test(words)) ?? [null, `Step ${number}`, ""];
-    return { number, words, title, plain };
+    const [, key, title, plain] = STEP_WORDS.find(([match]) => match.test(words)) ?? [null, `Step ${number}`, `Step ${number}`, ""];
+    return { number, words, key, title, plain };
   });
 }
 
@@ -162,24 +162,24 @@ function settle() {
 function renderSteps(runbook, request, dropped) {
   const steps = planSteps(runbook.document);
   if (!steps.length) return;
-  const replayed = steps.some((step) => step.title === "Replay the changes");
+  const replayed = steps.some((step) => step.key === "Replay the changes");
   const asked = !replayed && request && !request.publishedVersion;
   if (!replayed) {
-    const at = steps.findIndex((step) => step.title === "Restore the copy") + 1;
+    const at = steps.findIndex((step) => step.key === "Restore the copy") + 1;
     steps.splice(at, 0, {
       gap: true,
       number: "?",
-      title: asked ? "Your client asks for this step" : "Nothing here in version one",
+      title: asked ? "Your customer asks for this step" : "Nothing here in version one",
       words: asked
         ? `${plainNote(request.note)}.`
-        : `Version ${runbook.version} goes from restoring the copy straight to restarting. No step replays the changes made after the copy.`,
-      plain: asked && /transaction-log replay after snapshot restore/i.test(request.note) ? "Replay the changes made since the copy." : "",
+        : `Version ${runbook.version} goes from putting the backup back straight to restarting. No step adds back the changes made after the backup.`,
+      plain: asked && /transaction-log replay after snapshot restore/i.test(request.note) ? "Add back the changes made since the backup." : "",
     });
   }
   const version = runbook.version === 2 ? "two" : "one";
   document.querySelector("#steps").replaceChildren(...steps.map((step) => {
-    const added = replayed && step.title === "Replay the changes";
-    const key = step.gap ? "gap" : step.title;
+    const added = replayed && step.key === "Replay the changes";
+    const key = step.gap ? "gap" : step.key;
     const button = el("button", { type: "button", "data-key": key, "aria-expanded": "false" },
       el("b", { "aria-hidden": step.gap ? "true" : undefined, text: step.number }),
       el("strong", { text: step.title }),
@@ -189,7 +189,7 @@ function renderSteps(runbook, request, dropped) {
     button.addEventListener("click", () => openText(key));
     // 103 sits in the gap; in version two it sits where the records are counted.
     const stop = step.gap ? el("span", { class: "stop on", "data-tilt": "-6" })
-      : replayed && step.title === "Check and restart" ? el("span", { class: "stop", "data-won": true }) : null;
+      : replayed && step.key === "Check and restart" ? el("span", { class: "stop", "data-won": true }) : null;
     return el("li", { class: ["step", step.gap && "gap", asked && step.gap && "asked", added && "added", added && dropped && "drop"].filter(Boolean).join(" ") }, button, stop);
   }));
   const signed = runbook.signedManifest ? ", signed" : "";
@@ -217,9 +217,10 @@ function renderTask(reference, request) {
       el("a", { class: "btn w", "data-site": "client", href: document.querySelector('.sitebar a[data-site="client"]').href, text: "Back to Handover Desk" }),
       el("a", { class: "link", href: "#plan", text: "See the new step" }));
   } else {
-    set("A client asks you to fix your recovery plan.", `Request ${shownRef(reference)}. ${plainNote(request.note)}.`,
+    set("A customer wants a fix.", "You are now answering as Ridgeline’s staff.",
+      el("p", { class: "plain", text: `Request ${shownRef(reference)}. ${plainNote(request.note)}.` }),
       // The same sentence the client desk shows, only for the request it is true of.
-      /transaction-log replay after snapshot restore/i.test(request.note) && el("p", { class: "plain", text: "In plain words: replay the changes made since the copy." }),
+      /transaction-log replay after snapshot restore/i.test(request.note) && el("p", { class: "plain", text: "In plain words: add back the changes made since the backup." }),
       el("button", { class: "btn w", type: "button", onclick: (event) => publishRequest(reference, event.currentTarget), text: "Publish version two" }));
   }
 }
@@ -227,10 +228,10 @@ function renderTask(reference, request) {
 /** Without a link, the real open requests, or that none is waiting. */
 function renderRequests(requests) {
   const open = requests.filter((request) => request.status === "open");
-  document.querySelector("#requests-heading").textContent = open.length ? "A client asks for a fix" : "Requests from clients";
+  document.querySelector("#requests-heading").textContent = open.length ? "A customer asks for a fix" : "Requests from customers";
   document.querySelector("#requests-say").textContent = open.length
     ? "Open a request to read it. Nothing is published until you confirm."
-    : "No request is waiting. A client sends one from Handover Desk.";
+    : "No request is waiting. A customer sends one from Handover Desk.";
   document.querySelector("#waiting").replaceChildren(...open.map((request) => el("li", null,
     el("a", { href: `?request=${request.reference}`, text: `Request ${shownRef(request.reference)}` }),
     ` ${plainNote(request.note)}`)));
@@ -238,7 +239,7 @@ function renderRequests(requests) {
 
 async function publishRequest(reference, button) {
   // The operator's own decision: a human confirm on this site before anything is published.
-  if (!globalThis.confirm(`Publish recovery plan version two for ${shownRef(reference)}? It is signed by Ridgeline and the client can read it. This cannot be undone.`)) {
+  if (!globalThis.confirm(`Publish version two of the backup plan for ${shownRef(reference)}? It is signed by Ridgeline and the customer can read it. This cannot be undone.`)) {
     setPublishStatus(`Not published: ${shownRef(reference)} is still open.`);
     return;
   }

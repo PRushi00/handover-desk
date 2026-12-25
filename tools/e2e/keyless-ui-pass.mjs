@@ -131,7 +131,7 @@ await popup.waitForEvent("close", { timeout: 30000 }).catch(() => {});
 await page.waitForTimeout(2500);
 const reference = await page.evaluate(() => (JSON.parse(localStorage.getItem("handover-desk:v1") || "{}").providerResponses || []).filter((e) => e.reference).pop()?.reference ?? null);
 check("step 4 correction request recorded through the provider window", /^REQ-[0-9A-F]{6}$/.test(reference ?? ""), reference ?? "no reference");
-await onStep(4, "Now you play the leaving provider.");
+await onStep(4, "Request sent. Now answer as Ridgeline.");
 check("after a recorded request the send button is gone and the reference is shown (BUG-027)", await act("correction").count() === 0 && (await page.locator("#step-4 .ref").innerText()).includes(reference.replace("-", "")), await page.locator("#step-4 .ref").innerText());
 const linkH = await act("provider-link").evaluate((n) => Math.round(n.getBoundingClientRect().height));
 check("step-4 provider link is at least 44 px tall (BUG-029)", linkH >= 44, `${linkH} px`);
@@ -180,7 +180,7 @@ check("step 6 readings checked, approval blocked only by REC-03", await page.loc
   await checked.waitFor();
   const lead = strict.locator("#step-6 .lead").first();
   const before = await lead.innerText();
-  check("step 6 names every blocked item and why, and does not offer the exception as enough (BUG-035)", /^Recovery plan for payments and recovery plan for logins: the test is older than your limit\. List of past problems: no named owner\./.test(before) && /signing is not possible/.test(before) && !/To sign anyway/.test(before) && await strict.locator('#step-6 .btn[data-key="check"]').count() === 1, before);
+  check("step 6 names every blocked item and why, and does not offer the exception as enough (BUG-035)", /^Recovery plan for payments and recovery plan for logins: the test is older than your limit\. List of past problems: no person is named as in charge\./.test(before) && /signing is not possible/.test(before) && !/To sign anyway/.test(before) && await strict.locator('#step-6 .btn[data-key="check"]').count() === 1, before);
   await strict.locator('[data-key="exception-incident-register"]').click();
   await strict.locator("#dialog-reason").fill("Accepted for this test.");
   await strict.locator("#dialog-confirm").click();

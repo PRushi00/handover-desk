@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Handover Desk: test the handover before you sign it</title>
-  <meta name="description" content="When you change IT provider, Handover Desk makes the new one run the old one’s recovery plan. You sign only when every record comes back. Demo: all companies are made up.">
+  <meta name="description" content="Changing the company that looks after your computers? Handover Desk makes the new one test the old one’s backup plan before you sign. Demo: all companies are made up.">
   <meta property="og:title" content="They said the backup plan works. Test it.">
-  <meta property="og:description" content="Three websites, each with its own agent, check an IT handover before you, the customer, sign. Demo: all companies are made up.">
+  <meta property="og:description" content="Three websites, each with its own AI agent, test the old provider’s backup plan before you sign. Demo: all companies are made up.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og-image.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -24,7 +24,7 @@
   <nav class="sites" aria-label="The three websites">
     <span class="sites-title" aria-hidden="true">Three websites</span>
     <a href="#home" aria-current="true"><i></i>The customer</a>
-    <a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing"><i></i>Leaving provider</a>
+    <a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing"><i></i>Old provider</a>
     <a href="https://handover-incoming-provider.vercel.app/" data-site="incoming"><i></i>New provider</a>
   </nav>
 
@@ -47,28 +47,38 @@
         <div class="top">
           <h1 id="home-heading" tabindex="-1">They said the backup plan works. Test it.</h1>
           <div>
-            <p class="lead">When you change IT provider, Handover Desk makes the new one run the old one’s recovery plan. You sign only when every record comes back.</p>
+            <p class="lead">Changing the company that looks after your computers? Handover Desk makes the new one test the old one’s backup plan first. You sign only when nothing gets lost.</p>
             <div class="go"><a class="btn" id="start" href="#check" data-start>Start the check</a><a class="link" href="https://youtu.be/uYBiDMuaCl8" rel="noopener" target="_blank">Watch the video</a></div>
           </div>
         </div>
-        <ul class="tiles" aria-label="The test: two of three records came back"><li class="tile"><span>Came back</span><b>101</b></li><li class="tile"><span>Came back</span><b>102</b></li><li class="hole">103 is missing<span class="stop fill" data-tilt="3" data-say="Missing"></span></li></ul>
+        <p class="tiles-title">Three customer accounts, after a test restore</p>
+        <ul class="tiles" aria-label="Three customer accounts after a test restore: two came back, 103 is missing"><li class="tile"><span>Came back</span><b>101</b></li><li class="tile"><span>Came back</span><b>102</b></li><li class="hole">103 is missing<span class="stop fill" data-tilt="3" data-say="Missing"></span></li></ul>
+      </section>
+
+      <section class="white how-row" aria-labelledby="row-heading">
+        <h2 id="row-heading">How it works</h2>
+        <ol class="three">
+          <li><b>1</b>Get the old company’s backup plan.</li>
+          <li><b>2</b>The new company tests it on a practice copy.</li>
+          <li><b>3</b>If something is missing, it gets fixed. Then you sign.</li>
+        </ol>
       </section>
 
       <section class="doors" aria-label="The two other companies">
-        <a class="door blue" href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing"><h2>The one leaving</h2><p>Ridgeline wrote the plan. Somewhere in it, a step is missing.</p><strong>Visit Ridgeline’s website</strong><div class="hold" data-fig="walkout"><span class="stop" style="left:14%;top:78%;width:20%" data-tilt="-9"></span></div></a>
-        <a class="door green" href="https://handover-incoming-provider.vercel.app/" data-site="incoming"><h2>The one taking over</h2><p>Keystone runs that plan for real, on a copy, and tells you what came back.</p><strong>Visit Keystone’s website</strong><div class="hold" data-fig="empty"><span class="stop" style="left:53.3%;top:13.6%;width:21.8%" ></span></div></a>
+        <a class="door blue" href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing"><h2>Looks after your data today</h2><p>Ridgeline is the old provider. It wrote the backup plan, and one step is missing.</p><strong>Visit Ridgeline’s website</strong><div class="hold" data-fig="walkout"><span class="stop" style="left:14%;top:78%;width:20%" data-tilt="-9"></span></div></a>
+        <a class="door green" href="https://handover-incoming-provider.vercel.app/" data-site="incoming"><h2>Takes over next</h2><p>Keystone is the new provider. It tries that plan on a practice copy and shows what came back.</p><strong>Visit Keystone’s website</strong><div class="hold" data-fig="empty"><span class="stop" style="left:53.3%;top:13.6%;width:21.8%" ></span></div></a>
       </section>
 
       <section class="yellow who" aria-labelledby="who-heading">
         <div class="two flip">
           <div>
             <h2 id="who-heading">Not just for banks.</h2>
-            <p class="lead">Any company that changes IT provider takes the same risk. Pick yours.</p>
+            <p class="lead">An IT provider is the company that looks after your computers and data. Any business that changes it takes this risk. Pick yours.</p>
             <div class="kinds" role="group" aria-label="Kind of company"><button type="button" aria-pressed="true" data-k="0">Bank</button><button type="button" aria-pressed="false" data-k="1">Hospital</button><button type="button" aria-pressed="false" data-k="2">Shop</button><button type="button" aria-pressed="false" data-k="3">School</button><button type="button" aria-pressed="false" data-k="4">Other</button></div>
-            <label class="kind-own" hidden>What do you keep records of?<input id="kind-own" maxlength="12" placeholder="Bookings" autocomplete="off"></label>
+            <label class="kind-own" hidden>What do you keep a list of?<input id="kind-own" maxlength="12" placeholder="Bookings" autocomplete="off"></label>
           </div>
           <div>
-            <ul class="tiles kind-tiles" aria-label="Records 101 and 102, and the gap where 103 was"><li class="tile"><span>Account</span><b>101</b></li><li class="tile"><span>Account</span><b>102</b></li><li class="hole"><span class="sr-only">103 is missing</span><span class="stop fill" id="kind-stop" data-tilt="3" data-say="Account"></span></li></ul>
+            <ul class="tiles kind-tiles" aria-label="Numbers 101 and 102, and the gap where 103 was"><li class="tile"><span>Account</span><b>101</b></li><li class="tile"><span>Account</span><b>102</b></li><li class="hole"><span class="sr-only">103 is missing</span><span class="stop fill" id="kind-stop" data-tilt="3" data-say="Account"></span></li></ul>
             <p class="lead" id="kind-say" role="status">One lost account is a customer locked out of their money. Our live example uses this one.</p>
           </div>
         </div>
@@ -76,6 +86,7 @@
 
       <section class="red" aria-labelledby="yes-heading">
         <h2 id="yes-heading">Three AI agents. None moves without your yes.</h2>
+        <p class="lead">Each company’s website has its own AI agent. They ask each other for the facts. Fixed rules in code check the results, and only you can sign.</p>
         <div class="barrier">
           <div class="road"><div class="hold" data-fig="wait"></div><span class="stop b1 on"></span><span class="stop b2"></span><span class="post"></span><span class="arm"></span><span class="note">Can I see the plan?</span><div class="hold" data-fig="waitL"></div></div>
           <div class="go"><button type="button" class="btn w gate-button">Allow it</button><span class="lead gate-say" role="status">Every contact works like this. Try it.</span></div>
@@ -86,8 +97,8 @@
         <div class="two">
           <div>
             <h2 id="leave-heading">You leave with a receipt anyone can check.</h2>
-            <p class="lead">It names every version, who tested it and what you accepted. Change one letter and the check fails.</p>
-            <div class="go"><a class="btn" href="#check" data-start>Start the check</a><a class="link" href="#receipt">See a receipt</a></div>
+            <p class="lead">It shows which version of the plan was tested, what came back and what you accepted. Change one letter and the receipt fails its check.</p>
+            <div class="go"><a class="btn" href="#check" data-start>Start the check</a><a class="link" href="#receipt">See an example receipt</a></div>
           </div>
           <div class="hold" data-fig="sign"><span class="stop" style="left:55%;top:50%;width:17%" data-look="done"></span></div>
         </div>
@@ -96,19 +107,19 @@
 
     <div id="v-check" class="view">
       <section class="yellow case">
-        <div class="top"><h1>The check</h1><p class="lead">Six steps. Start anywhere: if a step needs something first, we get it for you. The example customer is a made-up bank.</p></div>
+        <div class="top"><h1>The check</h1><p class="lead">Six steps. Start anywhere: if one needs something first, we get it for you. You are the customer, a made-up bank.</p></div>
         <nav class="rail" aria-label="The six steps">
           <p id="rail-now" class="sr-only"></p>
           <ol id="rail-list" class="stations"></ol>
         </nav>
       </section>
       <div class="stage-wrap">
-        <p id="steps-wait" class="wait" role="status">Connecting to the assistant. The buttons start when it is ready.</p>
+        <p id="steps-wait" class="wait" role="status">Loading the AI helper. The buttons work in a moment.</p>
         <div id="step-list"></div>
       </div>
       <div class="check-foot">
-        <p id="keyless-banner" role="status">Recorded demo, no AI key used.</p>
-        <label class="switch"><input type="checkbox" id="keyless-switch" role="switch" checked> Use recorded AI replies (no key)</label>
+        <p id="keyless-banner" role="status">The AI replies here are recorded. You need no AI key.</p>
+        <label class="switch"><input type="checkbox" id="keyless-switch" role="switch" checked> Use recorded AI replies (no AI key)</label>
         <p class="foot-links"><button type="button" id="reset" class="link">Start over</button> <a class="link" href="#how">How it works</a></p>
       </div>
     </div>
@@ -119,8 +130,8 @@
           <div class="two">
             <div>
               <h1 id="receipt-heading" tabindex="-1">The receipt</h1>
-              <p class="lead">This is what you walk away with: every version, every test, every exception, signed.</p>
-              <div class="go"><a class="btn" id="get-receipt" href="#check">Get yours</a></div>
+              <p class="lead">A signed record of what was tested, what came back and any problem you accepted.</p>
+              <div class="go"><a class="btn" id="get-receipt" href="#check">Do the check to get yours</a></div>
             </div>
             <div class="hold" data-fig="sign"><span class="stop" style="left:55%;top:50%;width:17%" data-look="done"></span></div>
           </div>
@@ -132,7 +143,7 @@
     <div id="v-how" class="view">
       <section class="yellow" aria-labelledby="how-heading">
         <div class="two">
-          <div><h1 id="how-heading" tabindex="-1">How it works</h1><p class="lead">Three companies, three separate websites, and an AI agent on each. They only talk when you allow it.</p></div>
+          <div><h1 id="how-heading" tabindex="-1">How it works</h1><p class="lead">Three companies, three separate websites, and an AI agent (an AI helper) on each. They only talk to each other when you allow it.</p></div>
           <div class="hold" data-fig="reach"></div>
         </div>
       </section>
@@ -140,8 +151,8 @@
         <h2 id="sees-heading">Who sees what</h2>
         <div class="three">
           <div><div class="hold" data-fig="wait"></div><h3>You, the customer</h3><p>Everything you type here stays in this browser, including your private terms.</p></div>
-          <div><div class="hold" data-fig="letter"></div><h3>The leaving provider</h3><p>Ridgeline sees what you ask it for: document names, the missing step and your request. Never your private terms.</p></div>
-          <div><div class="hold" data-fig="look"></div><h3>The new provider</h3><p>Keystone sees only the signed recovery plan. Nothing about your company.</p></div>
+          <div><div class="hold" data-fig="letter"></div><h3>The old provider</h3><p>Ridgeline sees what you ask it for: document names, the missing step and your request. Never your private terms.</p></div>
+          <div><div class="hold" data-fig="look"></div><h3>The new provider</h3><p>Keystone sees only the signed backup plan. Nothing about your company.</p></div>
         </div>
       </section>
       <section class="red" aria-labelledby="card-heading">
@@ -150,33 +161,33 @@
           <div class="road"><div class="hold" data-fig="wait"></div><span class="stop b1 on"></span><span class="stop b2"></span><span class="post"></span><span class="arm"></span><span class="note">Can I see the plan?</span><div class="hold" data-fig="waitL"></div></div>
           <div class="go"><button type="button" class="btn w gate-button">Allow it</button><span class="lead gate-say" role="status">Every contact works like this. Try it.</span></div>
         </div>
-        <p class="after">Before the desk contacts another website, a card asks you. You choose Allow, Always allow or Decline. A change on another website happens in that website’s own window, after you confirm there. After you allow a provider, this page reloads its public key file every 20 seconds while it is open, so the connection doesn’t drop. That request carries nothing about your case.</p>
+        <p class="after">Before the desk contacts another website, a card asks you. You choose Allow, Always allow or Decline. A change on another website happens in that website’s own window, after you confirm there. After you allow a provider, this page reloads the file that checks its signatures every 20 seconds while it is open, so the connection doesn’t drop. That request carries nothing about your case.</p>
       </section>
       <section class="yellow" aria-labelledby="key-heading">
-        <div class="two flip"><div class="hold" data-fig="key"></div><div><h2 id="key-heading">Your AI key never touches our servers</h2><p class="lead">You don’t need one: without a key, the AI’s replies are recorded and labelled, and the test, search, signatures and checks still run live. If you add your own, it goes from your browser straight to your AI provider. Code decides every result. No model can approve anything.</p></div></div>
+        <div class="two flip"><div class="hold" data-fig="key"></div><div><h2 id="key-heading">Your AI key never touches our servers</h2><p class="lead">An AI key is a kind of password for an AI service. You don’t need one: without it the AI’s replies are recorded and labelled, and the test, search, signatures and checks still run live. If you add your own, it goes from your browser straight to that AI service. Code decides every result. No AI can sign.</p></div></div>
       </section>
       <section class="green" aria-labelledby="real-heading">
-        <div class="two"><div><h2 id="real-heading">What is real here</h2><p class="lead">The recovery steps come from the plan GitLab publishes for its own databases (MIT licence, Copyright GitLab, Inc.). The test really runs, and the signatures are real. The companies and the three records are made up, because no company would hand us its files.</p><div class="go"><a class="btn w" href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md" rel="noopener" target="_blank">Read GitLab’s plan</a></div></div><div class="hold" data-fig="empty"><span class="stop" style="left:53.3%;top:13.6%;width:21.8%" ></span></div></div>
+        <div class="two"><div><h2 id="real-heading">What is real here</h2><p class="lead">The test and the signatures are real. The recovery steps are adapted from the plan GitLab publishes for its own databases (MIT licence, Copyright GitLab, Inc.). The companies and the three customer accounts are made up, because no company would hand us its files.</p><div class="go"><a class="btn w" href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md" rel="noopener" target="_blank">Read GitLab’s plan</a></div></div><div class="hold" data-fig="empty"><span class="stop" style="left:53.3%;top:13.6%;width:21.8%" ></span></div></div>
       </section>
       <section class="white" aria-labelledby="faq-heading">
-        <div class="two flip start"><h2 id="faq-heading">Good questions</h2><div class="faq"><details open><summary>Is it only for banks?</summary><p>No. The check looks at documents, signatures and records, so it fits any company that changes IT provider. A bank is just our example.</p></details><details><summary>Can I use it with my own providers today?</summary><p>Not yet. You can type in your own company’s name and dates, but this demo only connects to our two example providers. For real use, each provider would run a site like theirs, and your desk would link to it.</p><button type="button" class="link" data-key="own-docs-faq">Use your own documents</button></details><details><summary>Is a passed check a guarantee?</summary><p>No. It is an evidence check, not an audit or a compliance statement. It shows which version was tested and what came back.</p></details><details><summary>Who decides in the end?</summary><p>You do. Fixed rules in the code check the results, and no AI can approve anything.</p></details></div></div>
+        <div class="two flip start"><h2 id="faq-heading">Good questions</h2><div class="faq"><details open><summary>Is it only for banks?</summary><p>No. The check looks at documents, signatures and what comes back in a test, so it fits any company that changes IT provider. A bank is just our example.</p></details><details><summary>Can I use it with my own providers today?</summary><p>Not yet. You can type in your own company’s name and dates, but this demo only connects to our two example providers. For real use, each provider would run a site like theirs, and your desk would link to it.</p><button type="button" class="link" data-key="own-docs-faq">Use your own documents</button></details><details><summary>Is a passed check a guarantee?</summary><p>No. It checks documents and test results. It is not an official audit or a legal statement. It shows which version was tested and what came back.</p></details><details><summary>Who decides in the end?</summary><p>You do. Fixed rules in the code check the results, and no AI can sign.</p></details></div></div>
       </section>
       <section class="white dense" id="checklist" aria-labelledby="checklist-heading">
-        <h2 id="checklist-heading">The six items in full</h2>
+        <h2 id="checklist-heading">The six documents in full</h2>
         <p id="limits-line" class="limits">Evidence check, not an audit; not a compliance statement; quotes checked verbatim; test runs are simulated demo data.</p>
-        <p>A claim is what the provider says. Evidence is a signed, dated record whose quote is found in its own text. Verified means a second source confirms it.</p>
+        <p>A claim is only what the provider says. Evidence is a signed, dated document that really contains the quoted words. Verified means a second source agrees.</p>
         <p id="reading-mode"></p>
         <details class="all" id="all-items">
-        <summary>Show all six items in full</summary>
+        <summary>Show all six documents in full</summary>
         <div class="table-wrap">
           <table id="items-table" role="table">
-            <caption class="sr-only">Required items, their status, test basis and signatures</caption>
+            <caption class="sr-only">Required documents, their status, how each was tested and its signatures</caption>
             <thead role="rowgroup">
               <tr role="row">
-                <th scope="col" role="columnheader">Item</th>
+                <th scope="col" role="columnheader">Document</th>
                 <th scope="col" role="columnheader">Status</th>
-                <th scope="col" role="columnheader">Version and hash</th>
-                <th scope="col" role="columnheader">Test basis</th>
+                <th scope="col" role="columnheader">Version and fingerprint</th>
+                <th scope="col" role="columnheader">How it was tested</th>
                 <th scope="col" role="columnheader">Signed by</th>
                 <th scope="col" role="columnheader">Checks</th>
                 <th scope="col" role="columnheader">Quote checked in code</th>
@@ -195,7 +206,7 @@
           <div class="field-grid">
             <label>Company<input name="bank" required maxlength="120" autocomplete="organization"></label>
             <label>Service<input name="service" required maxlength="120"></label>
-            <label>Leaving provider<input name="outgoingName" required maxlength="120"></label>
+            <label>Old provider<input name="outgoingName" required maxlength="120"></label>
             <label>New provider<input name="incomingName" required maxlength="120"></label>
             <fieldset class="date-field">
               <legend>Move date (Private)</legend>
@@ -208,8 +219,8 @@
             </fieldset>
             <label>Oldest acceptable test, days (Private)<input name="maxTestAgeDays" type="number" min="1" max="730" step="1" required></label>
           </div>
-          <label>Exit terms (Private)<textarea name="exitTerms" rows="2" maxlength="500"></textarea></label>
-          <p><button type="submit" class="btn">Create handover</button></p>
+          <label>Your terms for leaving (Private)<textarea name="exitTerms" rows="2" maxlength="500"></textarea></label>
+          <p><button type="submit" class="btn">Use these details</button></p>
           <p id="create-error" class="error" role="alert" hidden></p>
         </form>
         <dl id="case-summary" class="summary"></dl>
@@ -220,9 +231,9 @@
 
   <footer class="site-footer">
     <div class="cols">
-      <div><b>Handover Desk</b><p>The example is a made-up bank with two made-up providers. The recovery steps come from a real plan GitLab publishes (MIT licence). An evidence check, not an audit.</p></div>
+      <div><b>Handover Desk</b><p>The example is a made-up bank with two made-up providers. The recovery steps are adapted from a real plan GitLab publishes (MIT licence). It checks documents and test results. It is not an official audit.</p></div>
       <div><b>On this site</b><a href="#check">The check</a><a href="#how">How it works</a><a href="#receipt">Receipt</a></div>
-      <div><b>The other websites</b><a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing">Ridgeline, the leaving provider</a><a href="https://handover-incoming-provider.vercel.app/" data-site="incoming">Keystone, the new provider</a><a href="https://github.com/PRushi00/handover-desk" rel="noopener" target="_blank">The code on GitHub</a></div>
+      <div><b>The other websites</b><a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing">Ridgeline, the old provider</a><a href="https://handover-incoming-provider.vercel.app/" data-site="incoming">Keystone, the new provider</a><a href="https://github.com/PRushi00/handover-desk" rel="noopener" target="_blank">The code on GitHub</a></div>
     </div>
     <p class="legal">Open source under the MIT licence. Made for the Open Agentic Web Challenge, 2026.</p>
     <p class="wordmark" aria-hidden="true">Handover Desk</p>
@@ -251,7 +262,7 @@
         <summary>What does this website do?</summary>
         <div class="answer">
           <p class="label">Ready answer, no AI used</p>
-          <p>When a company changes its IT provider, the old one hands over a written plan for getting lost data back. Here the new provider runs that plan on a copy, so you see what comes back before you sign. All the companies in this demo are made up.</p>
+          <p>An IT provider is the company that looks after your computers and data. When you change it, the old one leaves a backup plan: written steps for getting lost data back. Here the new one tries those steps on a practice copy, so you see what comes back before you sign. All the companies in this demo are made up.</p>
           <p class="to"><a href="#how">How it works</a></p>
         </div>
       </details>
@@ -259,7 +270,7 @@
         <summary>What do I do first?</summary>
         <div class="answer">
           <p class="label">Ready answer, no AI used</p>
-          <p>Press Start the check. There are six steps, and each has one main button. Before another company is asked for anything, a card asks you first. You need no account and no key.</p>
+          <p>Press Start the check. There are six steps, and each has one main button. Before another company is asked for anything, a card asks you first. You need no account and no AI key.</p>
           <p class="to"><a href="#check">Start the check</a></p>
         </div>
       </details>
@@ -267,16 +278,16 @@
         <summary>Is this real?</summary>
         <div class="answer">
           <p class="label">Ready answer, no AI used</p>
-          <p>Partly. The test really runs and the signatures are real. The recovery steps come from a plan the company GitLab publishes. The companies and the three records are made up. Without your own key, the AI replies in the check are recorded ones, and labelled.</p>
+          <p>Partly. The test and the signatures are real. The recovery steps are adapted from a plan the company GitLab publishes. The companies and the three customer accounts are made up. Without your own AI key, the AI replies in the check are recorded ones, and labelled.</p>
           <p class="to"><a href="#how">How it works</a></p>
         </div>
       </details>
     </div>
     <div class="ask-own">
       <h3>Want to ask your own question?</h3>
-      <p>This needs a key from an AI provider. The key goes from your browser straight to that provider, never to our servers.</p>
+      <p>This needs an AI key, a kind of password from an AI service. It goes from your browser straight to that service, never to our servers.</p>
       <p><a href="#check">The check</a> itself needs no key.</p>
-      <p class="chat-note">Your messages and the providers’ text go to the AI provider you choose below. Your private terms stay in this browser.</p>
+      <p class="chat-note">Your messages and the providers’ text go to the AI service you choose below. Your private terms stay in this browser.</p>
     </div>
     <p id="assistant-status" role="status">Connecting the assistant. If this stays, it could not load. The check still works.</p>
     <div id="agent-app">

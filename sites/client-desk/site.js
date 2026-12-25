@@ -9,16 +9,16 @@
 /** The desk's request texts in the screen's words, for the consent card (it cuts them at 140). */
 export function plainRequest(text) {
   return String(text ?? "")
-    .replace(/^Read the current handover evidence: all six items\./, "Read the recovery plan and five other documents.")
-    .replace(/^Read the evidence published for (\w+): backup-restore\./, "Read version two of the recovery plan for request $1.")
-    .replace(/^Run the recovery drill on R07 version (\d+), then explain the result\. Sends only the outgoing provider's signed runbook, no client data\./, "Test recovery plan version $1. Sends only the leaving provider's signed plan, no client data.")
+    .replace(/^Read the current handover evidence: all six items\./, "Read the backup plan and five other documents.")
+    .replace(/^Read the evidence published for (\w+): backup-restore\./, "Read version two of the backup plan for request $1.")
+    .replace(/^Run the recovery drill on R07 version (\d+), then explain the result\. Sends only the outgoing provider's signed runbook, no client data\./, "Test backup plan version $1. Sends only the old provider's signed plan, no client data.")
     .replace(/^Read the incoming provider's own test runs of .*?\. No/, "Read the new provider's own tests of two other plans. No")
-    .replace(/^Search (?:the outgoing|this) provider's evidence for: /, "Search the leaving provider's evidence for: ")
-    .replace(/R-?07/g, "the recovery plan");
+    .replace(/^Search (?:the outgoing|this) provider's (?:evidence|files) for: /, "Search the old provider's files for: ")
+    .replace(/R-?07/g, "the backup plan");
 }
 
 export class AssistantMount {
-  static GREETING = "I can check this IT service transition. I ask each provider for its evidence after you agree on a card, and I keep your private terms in this browser. Everything here is simulated demo data.";
+  static GREETING = "I can help you check the move to a new IT provider. I ask each provider for its documents after you say yes on a card, and I keep your private terms in this browser. Everything here is made-up demo data.";
 
   static async start() {
     const status = document.querySelector("#assistant-status");

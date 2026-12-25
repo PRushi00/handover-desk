@@ -168,14 +168,14 @@ const hash = (page) => page.evaluate(() => location.hash);
       await work("read", "1", "Six documents");
       await next("2", "Does the plan");
       await work("drill-1", "2", "It failed");
-      await next("3", "Why did 103");
+      await next("3", "Why is 103");
       await work("explain", "3", "Found the");
-      await next("4", "Send it back");
+      await next("4", "Ask for a fix");
       await act("correction").click();
       const [popup] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: /^Open Ridgeline/ }).last().click()]);
       await popup.getByLabel("Your name").fill("Demo client service manager");
       await popup.getByRole("button", { name: "Send the request to the provider" }).click();
-      await title("Now you play");
+      await title("Now answer as");
       await look("4 sent");
       // Ridgeline's "Back to Handover Desk" is a link to "#back".
       await page.goto("about:blank");
@@ -399,7 +399,7 @@ const hash = (page) => page.evaluate(() => location.hash);
   await page.locator("#assistant-close").click();
   await page.waitForTimeout(600);
   const heard = await page.evaluate(() => window.__said);
-  check("a result that arrives behind the full-screen panel is announced when it closes (BUG-059)", heard.join() === "open: Running the drill: the drill failed.", heard.join(" | "));
+  check("a result that arrives behind the full-screen panel is announced when it closes (BUG-059)", heard.join() === "open: Running the test: the test failed.", heard.join(" | "));
   await page.context().unroute("**/api/drill");
   await page.setViewportSize({ width: 1440, height: 900 });
   const tested = await page.context().storageState();
@@ -493,7 +493,7 @@ const hash = (page) => page.evaluate(() => location.hash);
 // "Use your own documents": a window that says this is a demo. It picks, reads and sends nothing.
 {
   // Where the main button stood before the link came (top..bottom).
-  const BUTTON = { "1366x650": "481..537", "1440x900": "773..829", "390x844": "667..723" };
+  const BUTTON = { "1366x650": "481..537", "1440x900": "753..809", "390x844": "694..750" };
   const AXE = process.env.AXE_JS && readFileSync(process.env.AXE_JS, "utf8"); // axe-core is not a dependency here
   const [moved, cut, wrong, sent, violations] = [[], [], [], [], []];
   for (const [width, height] of [[390, 664], [390, 844], [1280, 632], [1366, 650], [1440, 900]]) {
