@@ -1,154 +1,191 @@
-# Handover Desk: submission (paste-ready)
+# Handover Desk: Devpost text for resubmission (project 1357800)
 
-Fields in the order the form asks them. Filled in the Devpost draft on 21 Dec; the owner submits.
+Paste only what is inside each box. Replace VIDEO_LINK with the new YouTube link before pasting.
 
----
+## What changed compared with Devpost now
+
+Devpost could not be read from here (bot check). This list compares with the last saved text of 21 Dec.
+
+| Field | Change |
+|---|---|
+| Project name | same |
+| Tagline | new |
+| Thumbnail and gallery images | new, the old ones show the old design |
+| About the project (story) | rewritten |
+| Built with | check against the list below |
+| Try it out links | same four |
+| Video link | new |
+| Website URL (additional info) | same |
+| Screenshots (additional info) | new |
+| Tools note (additional info) | rewritten |
+| Employee checkbox | leave as it is |
 
 ## Project name
+
+```
 Handover Desk
+```
 
 ## Tagline
-Check an IT provider handover before the bank signs.
 
-## Public URLs
-- Client desk (start here): https://handover-client-desk.vercel.app/
-- Outgoing provider (Ridgeline IT Services, fictional): https://handover-outgoing-provider.vercel.app/
-- Incoming provider (Keystone Managed Ops, fictional): https://handover-incoming-provider.vercel.app/
-- Repository (public, MIT): https://github.com/PRushi00/handover-desk
+```
+Changing IT provider? Test the old one's backup plan before you sign.
+```
 
-No login is needed to try any of the three sites.
+## About the project
 
-## Video
-https://youtu.be/uYBiDMuaCl8 (public, 1:45, the entrant's own voice, no music)
+```
+The problem
 
-## Description (short)
-A service changed hands. Was the runbook ever tested?
+A company pays an IT provider to look after its computers and data. One day it changes provider. The old one leaves behind a backup plan: written steps for getting lost data back.
 
-Handover Desk makes an IT service handover checkable before the client accepts it. A bank moves a backup service from one IT provider to another. The client's desk reads the outgoing provider's runbook evidence after the bank consents. The incoming provider then runs its own recovery drill on each runbook version. In the demo, the drill fails on version 1 because a record is missing, and passes on version 2 after the outgoing provider publishes it. The bank approves the handover after a confirm. Any item it accepts without a passing test is recorded as a named exception. The receipt names the exact versions, their hashes and their signatures.
+Does that plan work? If a step is missing, you might only find out after a crash, when the old team is gone.
 
-Three independent sites, each on its own origin, do the work. The bank's private terms (cutover date, exit terms, access log) stay in the bank's browser and never go into a request, a prompt or a peer call. The AI reads provider text into structured fields. Code checks every quote verbatim, and code decides what passes. A person gives the final approval.
+This can happen to any company: a shop, a hospital, a school, a bank. Our example is a bank, because one lost account is a customer locked out of their money.
 
-The restore procedure in runbook R07 is real: its steps are adapted from GitLab's public runbook "PostgreSQL Backups: WAL-G" (https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md, MIT licence, Copyright GitLab, Inc.), the procedure GitLab documents for restoring its own databases: restore the base backup, then replay the transaction log (WAL). The three organisations and their own records are fictional, because a real bank's handover records are confidential.
+What Handover Desk does
 
-## Description (long)
+The new provider tries the old provider's plan on a practice copy before you sign. You see what comes back.
 
-### Problem
-When a service moves between IT providers, the exit usually runs on documents: runbooks, access records and credential-rotation records arrive as PDFs and emails. The client checks dates by hand. A document that says a runbook is tested is still only a claim, and the incoming provider does not test it.
+It is three separate websites, each with its own AI agent:
+1. The customer's desk (start here): https://handover-client-desk.vercel.app
+2. Ridgeline, the old provider: https://handover-outgoing-provider.vercel.app
+3. Keystone, the new provider: https://handover-incoming-provider.vercel.app
 
-The regulation points the same way. DORA Article 28(8) asks financial entities to put exit strategies in place for ICT services that support critical or important functions (EUR-Lex, Regulation (EU) 2022/2554). Article 30(3)(f) asks for "exit strategies, in particular the establishment of a mandatory adequate transition period" (same source). Handover Desk is built around that transition: a test of the transfer, not a document about it.
+In the example, version one of the plan brings back two of three customer accounts. Account 103 is missing, because it was added after the backup was made and the plan never uses the list of later changes. Ridgeline publishes version two. The same test runs again and all three accounts come back. Then you decide whether to sign.
 
-A 2024 UK High Court judgment, Tata Consultancy Services Ltd v Disclosure and Barring Service [2024] EWHC 1185 (TCC), is a real dispute over an IT modernisation contract. Its contents include an "Exit/Service Transfer" part with a "Knowledge Transfer" section. (DBS is a public body, the Disclosure and Barring Service, not a bank.) The judgment is cited for the problem's context only; the demo does not model that case.
+Try it in 2 minutes, with no AI key and no login
 
-### Who it is for
-An IT service or vendor manager at a client, such as a bank, who runs the exit. The desk gives that person one checklist, the providers' evidence after consent, and a receipt to approve against.
+1. Open https://handover-client-desk.vercel.app and press Start the check.
+2. Press Ask for the documents. A card asks you first. Press Always allow, and do the same whenever a card asks.
+3. Press Next: test the plan, then Run the test. Account 103 is missing.
+4. Press Next: see what went wrong, then Find out why.
+5. Press Next: get the plan corrected, then Ask for the fix. A small Ridgeline window opens. If you see a button to open it, press that. Type any name and press Send the request to the provider.
+6. Now you play Ridgeline. Press Open Ridgeline's website, then Publish version two, then Publish it. Go back to the desk. If it shows Read version two, press it.
+7. Press Next: try the new plan, then Test again. All three accounts come back.
+8. Press Next: check before you sign, then Check the documents. One document is refused: the list of past problems has nobody in charge.
+9. Press Say why you accept it, write a reason and press Accept exception.
+10. Press Sign the handover, then Sign it. Press See the receipt, then Check this receipt.
 
-### How it works
-1. The outgoing provider's evidence arrives from its own site, after the bank's consent. Each document is hashed.
-2. The incoming provider's drill runs on runbook R07 version 1. It fails at step 4 (row count): record 103 is missing.
-3. The incoming provider's assistant names the evidence it needs. The bank cross-checks that request against the signed copy. A mismatch is refused.
-4. The desk routes the request to the outgoing provider, which searches its evidence. The incident record 2026/041 ranks first.
-5. The outgoing provider publishes version 2 on its own site, after its operator confirms.
-6. The same drill runs on version 2 and passes. The result is signed and bound to version 2's hash.
-7. One item (the incident register) is refused. The bank can accept only with a named exception, which the receipt lists.
-8. The bank approves the versioned handover after a confirm. The receipt names the exact versions and hashes, and carries three separate signed claims.
+The three AI agents
 
-Anyone can check the receipt offline with `node tools/verify-receipt.mjs receipt.json`. It reports 15 checks.
+Each website has its own agent network, built with Neuro SAN and run in your browser by the official agentify runtime. The desk's agent has a second helper that reads documents. The desk can ask either provider. The providers never contact each other.
 
-### What is technically interesting
-- **A real drill in code.** The incoming provider's drill runs on a fresh in-memory SQLite database (node:sqlite) for each request. Only allow-listed operations run. There is no raw SQL.
-- **Authorisation, not CORS.** The drill accepts a plan only for a runbook version whose evidence manifest carries a valid signature from the outgoing provider's registered key. Every plan step cites an exact source span.
-- **Hub-and-spoke calls.** The client starts every call, and the providers never call each other. There are no cycles.
-- **Private context by design.** Bank fields are compared in code and never sent. In the automated tests, none of 65 outbound requests carried them.
-- **Keys.** Each origin signs server-side with Ed25519 through WebCrypto. Private keys are in Vercel environment variables, never in browser code. The approver's own key is generated in that browser and signs only that browser's approval. The public keys are published at /.well-known/handover-keys.json. All keys are demo trust anchors.
-- **Injection tested.** An injected-runbook fixture is tested. Model output cannot set a Verified status, change a rule or trigger a tool.
+You can use it without an AI key. Then no AI model is called: the AI replies you see in the check are recorded ones, and labelled. The consent cards, the backup plan test, the search, the signatures and the checks still run live.
 
-### How it follows the open agentic web specifications
-- **Three agentified websites, three origins.** Each site serves its own `/agent-manifest.json` with one agent network (HOCON plus its JSON form), a front-man agent, an LLM router and a peer policy, and runs the toolkit's nsDeploy runtime unchanged.
-- **Closed peer policy.** The client desk lists only the two provider origins in `allowed_peers`; the providers allow no peers, so they never call each other or anyone else.
-- **Consent before any partner contact.** Every cross-site call shows a consent card first (Allow once, Always allow, or Deny).
-- **Bring your own key.** The visitor's AI key stays in their browser and goes only to the model router they choose, never to our servers. Keyless mode works without one and is labelled "recorded".
-- **Checked with the official tool.** The toolkit's Stage 1 checker (`conformance/check_site.mjs`) reports PASS, with no failures or warnings, on all three live URLs (re-run 21 Dec 2026). It skips the real model request when no key is set.
-- `agent-mcp.json` is published on each site and says honestly that a public MCP facade is not available, because these are static bundles.
+You can also add your own AI key and ask the agents questions. The key is kept in your browser and goes straight to the AI service you choose, never to our servers. The default service is Otari. We tried the own key path on 17 December with a free OpenRouter model, on an earlier version of the screens. It has not been tried with a real key on the current design.
 
-### Measured results (automated, on the deployed origins unless stated)
-- Seven interoperability behaviours (Gate 1): 7 of 7 pass.
-- Call-graph steps 1 to 8, injection, tampering and privacy (Gate 2): 11 of 11 pass. Privacy test: 200 requests, 0 leaks.
-- Outbound requests carrying the private fields (Gate 1): 0 of 65.
-- Peer requests carrying a key (Gate 1): 0 of 47.
-- Offline receipt verification: 15 of 15 checks pass.
-- Keyless UI pass with popup blocking on: 39 of 39.
-- Repository unit tests: 60 of 60 pass.
+You say yes first
 
-### Limits
-- An evidence check, not an audit. Not a compliance statement. Not a production-safety certificate.
-- The drill is a controlled recovery drill on a disposable test database, not a production recovery. It runs for R07 only. R03 and R11 keep labelled, stored simulated test runs.
-- The receipt's signatures show who signed. The keys are demo trust anchors.
-- The organisations and their own records are fictional; the R07 restore procedure is adapted from GitLab's real public runbook (MIT).
-- Not yet tested: Safari and WebKit; a real screen reader. The publish confirm in the outgoing provider's operator page is a native browser dialog and is not shown in the demo video.
-- The own-key path was tested once (17 Dec, a free OpenRouter model, z-ai/glm-5.3:free). No model has been measured for quality.
-- Does not handle stressed or insolvency exits.
+Before the desk contacts another website, a card asks you: Allow, Always allow or Decline. A change on another website happens in that website's own window, after you confirm there. Signing and accepting a problem ask you again. No AI can sign. The assistant can only ask, and you confirm.
 
-## Judging criteria
+Your private terms, such as the move date and your terms for leaving, stay in your browser. They are never sent to a provider or an AI model.
 
-### Technological Implementation
-Three origins on Vercel (static sites plus Functions), each signing its own outputs. A recovery drill on node:sqlite with an allow-list. Ed25519 signatures through WebCrypto, verified offline with the same kit the client uses. A hub-and-spoke call graph enforced by tests (Gate 2), and a privacy test over 200 requests.
+What is fixed code, not AI
 
-### Design
-A calm, paper-style record for an audit trail rather than a product landing page. The steps are the page: each one is a visible action with its evidence beside it. Every status word is shown, not only its colour. The receipt prints as a document. Targets are at least 44 px on touch widths, and the page works at 390 px. Lighthouse runs by QA (a single headless run per preset and site) scored 100 in all five categories; these are QA's own measurements, not the judges' scores.
+- The test of the plan. It runs allowed actions only, on a practice database, fresh each time.
+- The digital signature checks. If one letter of a signed plan changes, the test is refused.
+- The check of every document, including that each quoted line really is in the text.
+- The decision whether you are able to sign.
 
-### Potential Impact
-Who benefits: an IT service or vendor manager at a regulated client who runs a transfer. What changes: the incoming provider's own test gates acceptance, and the receipt names the versions tested. Handover Desk does not make a bank compliant, and it does not replace the bank's audit. It makes the evidence checkable before acceptance.
+You leave with a receipt. It names the versions that were tested and what you accepted. Anyone can check it on the page, or offline with the script in our code. An offline check of a fresh receipt passes 15 of 15 checks.
 
-### Quality of the Idea
-A transfer is tested before it is accepted, not only described. The desk separates three labels: Claim (the provider says it), Evidence (a dated record with a verbatim quote) and Verified (an independent second source). A claim alone never passes, and a critical item must be Verified. Existing tools exist in the space (see "How it differs" below); this idea is the test of the changed evidence.
+What is real and what is made up
 
-## How it differs (only what the pages say)
-The following describes what each page does and does not say, as read on 14 Dec 2026. "Not described" means the page does not mention it. It does not mean the product cannot do it.
-- **Mitratech Prevalent** automates "exit procedures and contract close-out". A transfer of records or work to an incoming vendor is not described (mitratech.com/products/prevalent).
-- **Panorays** writes that exit strategies must be "documented, tested". A handover between two providers is not described (panorays.com, ICT exit strategies for DORA).
-- **Orbiq** offers an exit-plan template with an "Exit Plan Testing & Review Log". No receiving-provider section is described (orbiqhq.com/templates/dora-exit-strategy-plan).
-- **Drata** describes a buyer-side agent that "automates access requests with explicit consent". Whether it sends or approves anything is not described (drata.com news, agentic AI for trust workflows).
+Real:
+- The test. It runs on a practice database when you press the button.
+- The digital signatures.
+- The recovery steps. They are adapted from the plan GitLab publishes for its own databases, "PostgreSQL Backups: WAL-G" (MIT licence, Copyright GitLab, Inc.): https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md
 
-Handover Desk's answer: each provider publishes its own evidence; the incoming provider runs its own test of each version; acceptance waits for the changed version to pass; no provider logs in to the client's tool.
+Made up:
+- All three companies and their documents, because a real company would not hand us its files.
+- The three customer accounts.
+- The test results shown for the payments plan and the logins plan. They are stored demo results, not live runs, and not signed. Only the backup plan is tested live.
 
-## Model and keys
-- The AI features use a bring-your-own-key router. The default router is Otari (https://api.otari.ai/api/v1), a third-party service. The key is stored in the visitor's browser and sent to the router the visitor selects. Visitors can use the site without a key (keyless mode, labelled "recorded").
-- A rate-limited, site-funded default is not offered.
-- Storage: the outgoing provider keeps its state in one private Vercel Blob object (a third-party storage service, used under its own terms, Hobby plan).
-- Model size: the site needs a model that can return structured JSON for the readings. This has not been measured on a real model yet.
+How the project follows the specifications
 
-## How to test (judges)
-No login is needed.
+- Three websites on three origins. Each publishes its own agent manifest at /agent-manifest.json with its agent network, and runs it in the browser with the toolkit's runtime, unchanged.
+- A closed peer policy. The desk lists only the two provider websites as allowed peers. The providers allow none.
+- Consent before any partner contact. After you allow a provider, the page also reloads that site's public key file every 20 seconds while it is open, so the connection does not drop. That request carries nothing about your case.
+- Changes are confirmed by a person, with the destination and the details shown first.
+- Bring your own key. The key is never put in a URL, a prompt or a call to a partner website. Without a key, the AI features say what to set up, and the check still works with recorded replies.
+- Model size: the site needs a model that can use tools and answer in a fixed format. We have not measured which small models do this well.
+- The official Stage 1 checker passed all three websites on 25 December 2026.
+- Each site says in agent-mcp.json that it has no public MCP service, because it is a static site.
 
-**Keyless path (recorded, no key used).**
-1. Open https://handover-client-desk.vercel.app/. Keep "Keyless mode" ticked in step 2.
-2. In step 1, click "Read the outgoing provider's evidence", then **Always allow** on the consent card.
-3. In step 2, click "Run the drill on R07 version 1", then **Always allow**. The drill fails: record 103 is missing.
-4. Work through steps 3 to 8. Each contact with a provider asks first. Step 7 refuses one item; the bank records a named exception. Step 8 approves after a confirm.
-5. Download the receipt and run `node tools/verify-receipt.mjs receipt.json` from the repository (Node 22 or later, no network). Expected: 15 checks pass.
+Technological Implementation
 
-**Own-key path (BYOK).**
-1. Open the AI panel on the client desk and enter your own key for an OpenAI-compatible router. The key stays in your browser.
-2. Ask the desk: "Ask the incoming provider whether its test of R07 version 1 passed."
-3. Compare the answer with the drill result. The drill is code, so it does not depend on the model.
-Tested 17 Dec with a free OpenRouter key (z-ai/glm-5.3:free): real tool calls, consent cards and the cross-origin handoff to the incoming provider's own assistant all worked, and answers quoted the signed drill result exactly. Free models are slow (up to 90 s a call) and sometimes busy (HTTP 429).
+Three static sites with small server functions on Vercel. Each signs what it says with Ed25519 keys. The test runs on a new in-memory SQLite database for every request and accepts no raw SQL. It only runs a plan whose signature it can verify. Automated tests cover consent, injected text in a document, changed files, and that private terms stay in the browser.
 
-Repository setup and limits: see README.md.
+Design
 
-## Screenshots (1920 px; in the deck artifact)
-- 03: R07 version 1 drill fails (missing record 103)
-- 10: R07 version 2 drill passes
-- 14: the receipt, with statuses, hashes and the limits line
-Other screenshots of each step are in demo/screenshots/1920 and 390 in the repository.
+One idea you can see at once: three customer accounts, and one is missing. Each company has its own colour. There are six steps, one screen each, with one main button. Plain words come first, and the technical proof sits behind Show the proof.
 
-## Architecture
-See submission/architecture.svg (three origins, hub-and-spoke calls).
+Potential Impact
 
-## Licence
-MIT (LICENSE in the repo root). The vendored nsDeploy runtime under sites/*/runtime stays Apache 2.0 (see THIRD_PARTY_NOTICES.md).
+For the person who manages IT suppliers, in any company. Today a plan marked as tested is often just a sentence in a document. Here the company taking over has to run it first, and the receipt names the exact version. In the EU, DORA Article 28(8) also asks financial firms for exit plans for important IT services. This is an evidence check, not an audit or a legal statement.
 
-## Employee checkbox
-Not an employee of Cognizant, Mozilla or AWS (owner confirmed 21 Dec 2026): leave the box unticked.
+Quality of the Idea
 
-## Video link placeholder
-https://youtu.be/uYBiDMuaCl8
+Do not accept a handover because a document says it was tested. Make the next provider test it, make the old one fix what fails, and test the new version again. A claim is what a provider says. Evidence is a signed, dated document with the quoted words in it. Verified means a second source agrees.
+
+Limits
+
+- A demo with two example providers. You can type your own company name and dates, but you cannot add your own documents or providers.
+- The test is a practice run on a small database, not a real recovery.
+- A signature shows who signed, not that the signer can be trusted. The keys are demo keys.
+- Not tried: a real AI key on the current design, a real phone, Safari, and a screen reader.
+
+What is next
+
+Let a real provider publish its own site like these, so a company can link to it and test a real plan.
+
+The code is public under the MIT licence: https://github.com/PRushi00/handover-desk
+The vendored agentic web runtime stays under Apache 2.0.
+```
+
+## Built with
+
+```
+javascript, node.js, html, css, neuro-san, agentify, vercel, vercel-blob, sqlite, webcrypto, ed25519, playwright
+```
+
+## Try it out links (four, in this order)
+
+```
+https://handover-client-desk.vercel.app/
+https://handover-outgoing-provider.vercel.app/
+https://handover-incoming-provider.vercel.app/
+https://github.com/PRushi00/handover-desk
+```
+
+## Video demo link
+
+```
+VIDEO_LINK
+```
+
+## Images (retake first, see devpost-steps.md)
+
+Thumbnail: demo/screenshots/1920/01-home.png, cropped to 3:2.
+Gallery: 06-step2-failed.png, 16-step5-passed.png, 22-receipt.png, and submission/architecture.svg if the form takes it.
+
+## Additional info
+
+Website URL:
+
+```
+https://handover-client-desk.vercel.app/
+```
+
+Screenshots: 01-home.png and 16-step5-passed.png.
+
+Tools note (if the form asks which tools were used):
+
+```
+Neuro SAN agent networks run in the browser with the official agentify runtime. Vercel hosting and functions, and Vercel Blob for the old provider's demo requests. Node's built-in SQLite for the test. WebCrypto Ed25519 signatures. Playwright for automated tests. AI coding assistants were used to build it. The default AI router is Otari, and you can choose another. The recovery steps are adapted from GitLab's public runbook (MIT licence, Copyright GitLab, Inc.).
+```
+
+Otari email and problem fields: leave empty. The demo does not rely on an Otari account.
+
+Employee of Cognizant, Mozilla or AWS box: leave it as it is.

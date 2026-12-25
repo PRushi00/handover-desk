@@ -1,41 +1,53 @@
-# YouTube upload: Handover Desk demo
+# YouTube upload: new Handover Desk video
 
-Approved by the owner on 19 Dec 2026. **Published (public) 19 Dec 2026: https://youtu.be/uYBiDMuaCl8**. Settings checked 21 Dec: public, not made for kids, no age restriction, AI use "No", video language English (automatic English captions live). Video file: `demo/out/final/handover-desk-final.mp4` (1:45, 1080p, the owner's own voice, no music). Captions: `demo/out/final/captions.srt`.
+A new upload gets a new link. The old video (https://youtu.be/uYBiDMuaCl8) cannot be replaced in place.
+
+File: `demo/out/final2/handover-desk-final.mp4` (made by the demo agent; not there yet when this was written). Captions: `demo/out/final2/captions.srt`. Length about 1:52, the owner's own voice, no music.
 
 ## Settings
 
-- **Visibility: Public** (event rule C13: the video must be public on YouTube).
-- Audience: **No, it's not made for kids**.
-- Category: Science & Technology. Language: English.
-- Altered or synthetic content: **No** (real screen recording of the live site; the narration is the owner's own voice).
-- Subtitles: upload `captions.srt` as English (judges can search video transcripts).
+- Visibility: Public (the event rules need a public video).
+- Audience: No, it is not made for kids.
+- Category: Science and Technology. Language: English.
+- Altered or synthetic content: No (screen recording of the live sites and title cards, the owner's own voice). Check this against the final video.
+- Subtitles: upload captions.srt as English. Untick "make this the default for my channel".
+- Links in the description are clickable only after the channel does YouTube's phone check (optional).
 
-## Title (under 100 characters)
+## Title
 
-Handover Desk: checking an IT provider handover across three agentic websites
+```
+Handover Desk: test the old IT provider's backup plan before you sign
+```
 
 ## Description
 
-Handover Desk checks an IT service handover before a bank signs it off. Three independent websites each run their own agent network: the bank's desk, the provider that is leaving, and the provider taking over.
+Check the chapter times against the final captions before saving. They come from the rough cut.
 
-What you see in the demo:
-- The desk asks for consent before it contacts any other site, then reads the outgoing provider's signed evidence.
-- The incoming provider runs its own recovery drill on that exact runbook. It fails: a record is missing.
-- The gap goes back to the outgoing provider, who publishes a corrected version on its own site.
-- The same drill passes on the new version, signed and tied to that exact version.
-- One item is still refused, so the bank records a named exception instead of a silent pass.
-- Approval is irreversible and asks once more. The signed receipt verifies offline (15 checks).
+```
+When a company changes its IT provider, the old one leaves a backup plan. But does it work? Handover Desk makes the new provider try it on a practice copy before you sign.
 
-Security: every contact with another site asks first; the bank's private terms stay in the browser; a visitor's AI key goes straight to their own AI provider, never to our servers; code, not the model, decides every status.
+Try it, no login and no AI key: https://handover-client-desk.vercel.app/
 
-The demo runs in keyless mode: AI turns are recorded and labelled, while the drill, search, signatures and checks run live. Judges can bring their own AI key on the live site.
+Three websites, each with its own AI agent: yours, the old provider's and the new provider's. They only contact each other after you say yes. Fixed rules in code check the results, and only you can sign.
 
-Try it: https://handover-client-desk.vercel.app/
+The test and the signatures are real. The recovery steps are adapted from GitLab's public plan "PostgreSQL Backups: WAL-G" (MIT licence, Copyright GitLab, Inc.). The companies and the customer accounts are made up. The AI replies in this video are recorded.
 
-All data is synthetic. Northgate Savings Bank, Ridgeline IT Services and Keystone Managed Ops are fictional. An evidence check, not an audit or a compliance statement.
+An evidence check, not an audit.
 
+Code: https://github.com/PRushi00/handover-desk
 Built for the Open Agentic Web Challenge.
+
+0:00 The problem
+0:14 What Handover Desk is
+0:28 Get the documents and run the test
+0:47 Find out why
+0:58 Ask for the fix and test again
+1:13 Check and sign
+1:35 What is real
+```
 
 ## Tags
 
-agentic web, AI agents, multi-agent, Neuro SAN, IT service transition, vendor handover, runbook, disaster recovery drill, DORA, BYOK, Open Agentic Web Challenge
+```
+agentic web, AI agents, multi-agent, Neuro SAN, IT provider handover, changing IT provider, backup plan, disaster recovery test, runbook, vendor handover, DORA, Open Agentic Web Challenge
+```

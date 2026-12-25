@@ -1,105 +1,108 @@
 # Handover Desk
 
-**Independent agents. Verifiable evidence. Accountable handovers.**
+**They said the backup plan works. Test it.**
 
-A service changed hands. Was the runbook ever tested?
+A company changes its IT provider. The old one leaves a backup plan: written steps for getting lost data back. Handover Desk makes the new provider try that plan on a practice copy before the customer signs.
 
-Handover Desk is a three-origin agentic website for one IT service transition. A client moves a service from an outgoing provider to an incoming provider. The client's desk reads the outgoing provider's evidence after consent. The incoming provider runs its own recovery drill on each runbook version. When the drill fails on version 1 and passes on version 2, the client can accept a versioned handover and receive a signed receipt that names the exact versions.
+It works for any company that changes IT provider. The example is a bank. It is an evidence check, not an audit and not a compliance statement.
 
-The restore procedure in runbook R07 is real: its steps are adapted from GitLab's public runbook "PostgreSQL Backups: WAL-G" (https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md, MIT licence, Copyright GitLab, Inc.), the procedure GitLab documents for restoring its own databases: restore the base backup, then replay the transaction log (WAL). The organisations are fictional: the client (Northgate Savings Bank), the outgoing provider (Ridgeline IT Services) and the incoming provider (Keystone Managed Ops). Their own records (test dates, incident and access records) and the account rows the drill restores are made up, because a real bank's handover records are confidential.
+## The three websites
 
-It is an evidence check, not an audit. It is not a compliance statement.
-
-## Live sites
-
-| Origin | Role | URL |
+| Website | Role | URL |
 |---|---|---|
-| Client desk | The bank's desk: consent, checks, approval, receipt | https://handover-client-desk.vercel.app/ |
-| Outgoing provider | Ridgeline's runbooks, evidence search, publish | https://handover-outgoing-provider.vercel.app/ |
-| Incoming provider | Keystone's recovery drill and test runs | https://handover-incoming-provider.vercel.app/ |
+| Customer's desk (start here) | Consent, checks, signing, receipt | https://handover-client-desk.vercel.app/ |
+| Ridgeline, the old provider | The backup plan, its documents, publishing a fix | https://handover-outgoing-provider.vercel.app/ |
+| Keystone, the new provider | The test of the plan, past tests | https://handover-incoming-provider.vercel.app/ |
 
-Each origin publishes its public keys at `/.well-known/handover-keys.json`.
+Each publishes its public keys at `/.well-known/handover-keys.json`.
 
-## How to test (judges)
+## Try it (about 2 minutes, no login, no AI key)
 
-No login. No sign-up.
+1. Open the desk and press **Start the check**.
+2. **Ask for the documents**, then **Always allow** on the card. Do the same whenever a card asks.
+3. **Next: test the plan**, **Run the test**. Account 103 is missing.
+4. **Next: see what went wrong**, **Find out why**.
+5. **Next: get the plan corrected**, **Ask for the fix**. In Ridgeline's window type a name and press **Send the request to the provider**.
+6. **Open Ridgeline's website**, **Publish version two**, **Publish it**. Go back (press **Read version two** if it shows).
+7. **Next: try the new plan**, **Test again**. All three accounts come back.
+8. **Next: check before you sign**, **Check the documents**. One document is refused.
+9. **Say why you accept it**, write a reason, **Accept exception**.
+10. **Sign the handover**, **Sign it**, **See the receipt**, **Check this receipt**.
 
-1. Open the client desk and keep "Keyless mode" ticked in step 2. The AI turns are labelled "recorded" and make no model call.
-2. Step 1: click "Read the outgoing provider's evidence" and choose **Always allow** on the consent card.
-3. Step 2: click "Run the drill on R-07 version 1". The drill fails: record 103 is missing.
-4. Continue through steps 3 to 8. The provider's own window asks before anything is sent. Step 7 refuses one item, and the bank records a named exception. Step 8 approves the handover after a confirm.
-5. Download the receipt and check it offline (see below).
+## What is real and what is made up
 
-**Own-key run (BYOK).** In the AI panel, enter your own key for an OpenAI-compatible router. The key is stored in your browser and sent to the router you select. The default router is Otari (`https://api.otari.ai/api/v1`), a third-party service. In the automated tests, none of the 47 peer requests carried a key. Without a key, the AI features show a setup error and the keyless path still works.
+The test and the signatures are real. The recovery steps in the backup plan (R-07) are adapted from GitLab's public runbook ["PostgreSQL Backups: WAL-G"](https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md) (MIT licence, Copyright GitLab, Inc.).
 
-Status of the own-key path: **not yet tested with a real key.** Every model call in the automated tests used a dev-only mock router. A real-key run is planned before submission.
+The companies (Northgate Savings Bank, Ridgeline IT Services, Keystone Managed Ops), their documents and the three customer accounts are made up. The test results for the payments and logins plans are stored, unsigned demo results. Only the backup plan is tested live.
+
+Without an AI key no model is called. AI replies and document readings are recorded and labelled. The consent cards, test, search, signatures and checks run live.
+
+With your own key (Ask our AI), the key stays in your browser and goes straight to the AI service you choose. The default router is Otari (`https://api.otari.ai/api/v1`), a third-party service. This path was tried once on 17 Dec with a free OpenRouter model, on an earlier design. It has not been tried with a real key on the current design.
+
+## How it works
+
+Each website is a static site with a few Vercel Functions, and its own agent network (Neuro SAN) run in the browser by the agentify runtime.
+
+- **Desk** (`sites/client-desk`). Two agents. It contacts a provider only after a consent card. It holds the customer's private terms, which are compared in code and never sent. `api/sign-approval.js` signs the bank's approval; a second approver key is made in the browser.
+- **Old provider** (`sites/outgoing-provider`). Serves the signed backup plan and documents, takes correction requests, and publishes version two after a confirm. State is one private Vercel Blob object.
+- **New provider** (`sites/incoming-provider`). Runs the test on a fresh in-memory SQLite database (`node:sqlite`) per request. Allow-listed operations only, no raw SQL. It runs a plan only if the old provider's signature verifies.
+
+The providers never call each other. Signatures are Ed25519. The keys are demo trust anchors; private keys are Vercel environment variables.
+
+Trust labels: **Claim** (the provider says it), **Evidence** (a signed, dated document that contains the quoted words), **Verified** (a second source agrees).
 
 ## Verify a receipt offline
 
-The receipt is a JSON file. Verification needs only Node (tested on Node 22.23.5) and this repository. It makes no network calls. The pinned public keys are in the client desk's code.
-
 ```bash
-node tools/verify-receipt.mjs path/to/receipt.json
+node tools/verify-receipt.mjs receipt.json
 ```
 
-Expected output ends with `VALID: <handover id>, 15 checks passed.` and exit code 0. A changed byte fails at least one check and exits with code 1.
+It ends with `VALID: <handover id>, 15 checks passed.` A changed byte makes it fail. No network is used.
 
 ## Run locally
 
-Requires Node 22 or later.
+Node 22 or later.
 
 ```bash
 git clone https://github.com/PRushi00/handover-desk.git
+git clone https://github.com/cognizant-ai-labs/agentic-web.git _vendor/agentic-web
 cd handover-desk
 npm install
-npm run check        # site checks, demo checks, 60 unit tests
+npm run check
 ```
 
-Local servers (each in its own terminal):
+Each server in its own terminal:
 
 ```bash
-npm run serve:outgoing    # http://localhost:8081
-npm run serve:incoming    # http://localhost:8082
-node tools/dev-router.mjs sites/client-desk --port 8080 --open-as localhost
+node tools/dev-router.mjs sites/client-desk --port 8080
+npm run serve:outgoing    # localhost:8081
+npm run serve:incoming    # localhost:8082
 ```
 
-Limits of the local setup:
+Open the desk at `http://127.0.0.1:8080/` (not `localhost`; the providers accept only that local origin). Signing keys exist only on the deployed sites, so the signed test and approval are checked there.
 
-- The local outgoing and incoming servers have **no signing keys**. The drill result and the signatures are produced only on the deployed origins.
-- `npm run serve:client` points to an upstream helper folder (`../_vendor/agentic-web/...`) that is not in this repository. Use the `dev-router` command above for the client desk.
-- The outgoing provider's state is one Vercel Blob object. The local servers use the live store only if `sites/outgoing-provider/.env.local` holds a Blob token (not committed; see `.env.example`).
-- `npm run demo:reset` clears the public demo store and needs `BLOB_READ_WRITE_TOKEN` or `VERCEL_OIDC_TOKEN`. Do not run it against a store you want to keep.
+## Tests
 
-## Architecture
+| Check | Last result (25 Dec) |
+|---|---|
+| `npm test` | 71/71 |
+| `tools/e2e/open-steps.mjs` | 44/44 |
+| `tools/e2e/keyless-ui-pass.mjs` | 42/42 |
+| Gate 1 (`gate1-c43.mjs`, local pages for the failure cases) | 7/7 |
+| Gate 2 (`gate2-flow.mjs`) | 11/11 |
+| Gate 3 (`gate3-receipt.mjs`) | 7/7 |
+| Layout shift checks | 25/25 |
+| Official Stage 1 checker | PASS on all three sites |
 
-Three origins, one scenario. Each origin is a static site with a small set of server functions (Vercel Functions, Node).
+The end-to-end AI turns use a stand-in mock router, not a real model.
 
-- **Client desk** (`sites/client-desk`). The page and its agent runtime run in the visitor's browser. It calls the two providers' networks only after the visitor agrees on a consent card, and it calls no other site. It holds the bank's private context (cutover date, exit terms, access log). That context is compared in code and never goes into a request, a prompt, a URL or a peer call. Its one function (`api/sign-approval.js`) signs the bank's organisational approval event. The approver's own key is generated in the browser (WebCrypto) and signs in that browser only.
-- **Outgoing provider** (`sites/outgoing-provider`). Serves the runbooks and their versions, the signed evidence manifest, and an incoming request channel. Its evidence search ranks passages from the runbook and a separate incident record. Publishing a new version is a separate step behind a confirm. Its state is one private Vercel Blob object, because a static host keeps no visitor state between requests.
-- **Incoming provider** (`sites/incoming-provider`). Runs the recovery drill on a fresh in-memory SQLite database (`node:sqlite`) for each request. Only allow-listed operations run; there is no raw SQL. The drill accepts only a plan for a runbook version whose evidence manifest carries a valid signature from the outgoing provider's registered key. The drill result is signed and bound to the version hash.
+## Limits
 
-Call graph: the client starts every call. The providers never call each other, so there are no cycles.
-
-Trust labels: **Claim** (the provider says it, no proof), **Evidence** (a dated provider record, with a quote checked verbatim in code) and **Verified** (confirmed by an independent second source). A claim alone never passes. Critical items must be Verified.
-
-The receipt holds three separate signed claims: the outgoing provider submitted these versions; the incoming provider's drill passed on the accepted R-07 version in its test environment; the bank accepted the versions. Each item carries its hash and source origin.
-
-Keys are Ed25519 through WebCrypto. They are demo trust anchors, labelled as such. Private keys live in Vercel environment variables and are never printed or placed in browser code.
-
-### Vendored code
-
-`sites/*/runtime/` and `sites/client-desk/bridge/action-bridge.html` are copied from `cognizant-ai-labs/agentic-web` (commit 0fcb116) and are not edited here. They are licensed under the Apache License 2.0 (see `LICENSE.txt` in each runtime folder).
-
-## Limits (say these with any claim)
-
-- An evidence check, not an audit. Not a compliance statement. Not a production-safety certificate.
-- The drill is a controlled recovery drill on a disposable test database, not a production recovery. It runs for R-07 only. R-03 and R-11 use labelled, stored simulated test runs.
-- The receipt's signatures show who signed, not that the signer is trustworthy. Keys are demo trust anchors.
-- The organisations and their own records are fictional; the R07 restore procedure is adapted from GitLab's real public runbook (MIT).
-- Not tested: a real-key own-key (BYOK) run, Safari and WebKit, a real screen reader, and a real key on the public site. The publish confirm in the outgoing provider's operator page is a native browser dialog, and it is not shown in the demo video.
-- AI features are tested only with a dev-only mock router. Which model works well is not measured.
-- Does not handle stressed or insolvency exits.
+- A practice test on a small database, not a production recovery. Only the backup plan is tested.
+- Two example providers. You can type your own names and dates, not add your own documents or providers.
+- Signatures show who signed, not that the signer can be trusted.
+- Not tried: a real AI key on the current design, a real phone, Safari, a screen reader.
 
 ## Licence
 
-Not chosen yet. A licence file will be added when the owner picks one. The vendored runtime folders keep their own Apache 2.0 licence.
+MIT (`LICENSE`). The runtime in `sites/*/runtime/` and `sites/client-desk/bridge/action-bridge.html` is copied unchanged from `cognizant-ai-labs/agentic-web` and stays under Apache 2.0 (`LICENSE-APACHE-2.0`). The GitLab notice is in `THIRD_PARTY_NOTICES.md`.
