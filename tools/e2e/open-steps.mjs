@@ -83,22 +83,36 @@ const hash = (page) => page.evaluate(() => location.hash);
   check("after a step change the top bar cuts no line above the title (BUG-056)", cut.length === 0, cut.join(" | "));
   check("the main button is first and Back never stands alone, at every size (BUG-057)", odd.length === 0, odd.join(" | "));
 }
-// BUG-058: the top bar's button is the home button again, and gives way to the step's own button on the check.
+// BUG-058 and BUG-061: the top bar's button is the home button again. On the check the step has its own, so there it
+// takes no place: the menu ends on the right margin and stays still. The bar is as tall with every label, also beside
+// a real scrollbar, which takes 15 px that a headless browser hides.
 {
   const wrong = [];
-  for (const width of [1024, 1440]) {
+  for (const [width, panel] of [[390], [768], [901], [1024], [1101], [1366], [1440], [1920], [1101, true], [1366, true], [1440, true], [1611, true], [1920, true]]) {
     const page = await visit(1, { width, key: "read" });
-    const bar = (view) => page.evaluate(async (to) => {
+    await page.addStyleTag({ content: "html { padding-right: 15px; }" });
+    if (panel) await page.locator("#ask").click();
+    const bar = (view, label) => page.evaluate(async ([to, text]) => {
       location.hash = to;
-      await new Promise((done) => setTimeout(done, 200));
-      const [button, home] = [document.querySelector(".bar .btn"), document.querySelector("#start")];
-      return { shown: button.checkVisibility({ visibilityProperty: true }), same: button.textContent === home.textContent && button.href === home.href, menu: Math.round(document.querySelector(".bar nav").getBoundingClientRect().left), high: document.querySelector(".bar").offsetHeight };
-    }, view);
-    const [home, check, how] = [await bar("#home"), await bar("#check/1"), await bar("#how")];
-    if (!home.shown || check.shown || !how.shown || ![home, check, how].every((at) => at.same && at.menu === home.menu && at.high === home.high)) wrong.push(`${width}: ${JSON.stringify([home, check, how])}`);
+      await new Promise((done) => setTimeout(done, 100));
+      const [bar, button, home] = [document.querySelector(".bar"), document.querySelector(".bar .btn"), document.querySelector("#start")];
+      const same = button.textContent === home.textContent && button.href === home.href;
+      const own = button.textContent;
+      if (text) button.textContent = text;
+      const margin = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight);
+      const last = [...bar.querySelectorAll(".ask, .btn")].filter((node) => node.checkVisibility()).at(-1);
+      const at = { shown: button.checkVisibility({ visibilityProperty: true }), same, menu: Math.round(document.querySelector(".bar nav").getBoundingClientRect().left), left: Math.round(margin - last.getBoundingClientRect().right), high: bar.offsetHeight };
+      button.textContent = own;
+      return at;
+    }, [view, label]);
+    const steps = [];
+    for (let step = 1; step <= 6; step += 1) steps.push(await bar(`#check/${step}`));
+    const others = [await bar("#home"), await bar("#receipt"), await bar("#how"), await bar("#how", "Continue the check"), await bar("#how", "See the check")];
+    const all = [...steps, ...others];
+    if (steps.some((at) => at.shown || at.menu !== steps[0].menu) || others.some((at) => at.shown !== width > 900) || all.some((at) => !at.same || at.left !== 0 || at.high !== steps[0].high)) wrong.push(`${width}${panel ? " with the panel" : ""}: ${JSON.stringify([steps[0], ...others])}`);
     await page.context().close();
   }
-  check("no Start button in the top bar on the check, and the menu does not move when it goes (BUG-058)", wrong.length === 0, wrong.join(" | "));
+  check("no Start button in the top bar on the check, the bar ends on the right margin on every page and keeps its height (BUG-058, BUG-061)", wrong.length === 0, wrong.join(" | "));
 }
 // 1. From an empty case straight to step 6: three steps run, then it waits for a person at step 4.
 {
