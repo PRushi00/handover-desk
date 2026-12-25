@@ -27,6 +27,22 @@ const lineCut = (page) => page.evaluate(() => {
   const bar = Math.max(0, document.querySelector(".bar").getBoundingClientRect().bottom);
   return top < bar && bottom > bar ? `${Math.round(top)}..${Math.round(bottom)} under a bar that ends at ${Math.round(bar)}` : "";
 });
+/** What is wrong with a step's rows of buttons: the main one is not first, or "Back" stands alone (BUG-057). */
+const oddRows = (page) => page.locator(".stage .go").evaluate((go) => {
+  const rows = [];
+  for (const node of go.querySelectorAll("a, button, summary")) {
+    if (node.closest(".proof-body")) continue;
+    const box = node.getBoundingClientRect();
+    const middle = (box.top + box.bottom) / 2;
+    let row = rows.find((other) => Math.abs(other.middle - middle) < 18);
+    if (!row) rows.push(row = { middle, nodes: [] });
+    row.nodes.push({ left: box.left, main: node.matches(".btn"), text: node.textContent });
+  }
+  rows.sort((a, b) => a.middle - b.middle);
+  for (const row of rows) row.nodes.sort((a, b) => a.left - b.left);
+  const odd = !rows[0].nodes[0].main || rows.some(({ nodes }) => nodes.length === 1 && nodes[0].text === "Back");
+  return odd ? rows.map(({ nodes }) => nodes.map(({ text }) => text).join(", ")).join(" / ") : "";
+});
 const answer = async (page, name) => { const button = page.locator(".ns-consent-actions").getByRole("button", { name, exact: true }).first(); await button.waitFor({ timeout: 60000 }); await button.click(); };
 const saved = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("handover-desk:v1")); return { read: Object.keys(s.fetched).length, drills: Object.keys(s.drills ?? {}), exceptions: s.exceptions.length, receipt: Boolean(s.receipt), sent: s.providerResponses.filter((e) => e.reference).length }; });
 const hash = (page) => page.evaluate(() => location.hash);
@@ -45,6 +61,7 @@ const hash = (page) => page.evaluate(() => location.hash);
   }
   check("the main button of every step is in the first view on a laptop", low.length === 0, low.join(" | "));
   const cut = [];
+  const odd = [];
   for (const [width, height] of [[1366, 768], [1440, 900], [1536, 864], [1600, 900], [1920, 1080], [1024, 768], [768, 1024], [390, 844]]) {
     const page = await visit(1, { width, height, key: "read" });
     for (let step = 1; step <= 6; step += 1) {
@@ -58,10 +75,13 @@ const hash = (page) => page.evaluate(() => location.hash);
       await page.locator(`#step-${step % 6 + 1}`).waitFor();
       const found = await lineCut(page);
       if (found) cut.push(`step ${step % 6 + 1} at ${width}x${height}: ${found}`);
+      const rows = await oddRows(page);
+      if (rows) odd.push(`step ${step % 6 + 1} at ${width}: ${rows}`);
     }
     await page.context().close();
   }
   check("after a step change the top bar cuts no line above the title (BUG-056)", cut.length === 0, cut.join(" | "));
+  check("the main button is first and Back never stands alone, at every size (BUG-057)", odd.length === 0, odd.join(" | "));
 }
 // 1. From an empty case straight to step 6: three steps run, then it waits for a person at step 4.
 {
@@ -105,6 +125,13 @@ const hash = (page) => page.evaluate(() => location.hash);
   await page.keyboard.press("Tab");
   const reached = await page.evaluate(() => document.activeElement.dataset.key);
   check("back from the provider's page, one Tab reaches \"Read version two\" (BUG-048)", reached === "published", reached);
+  const odd = [];
+  for (const width of [390, 768, 1024, 1366, 1536, 1600, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const rows = await oddRows(page);
+    if (rows) odd.push(`${width}: ${rows}`);
+  }
+  check("with four controls in step 4 the main button is first and Back never stands alone (BUG-057)", odd.length === 0, odd.join(" | "));
 
   // BUG-051: Ridgeline does not hold REQ-ABCDEF (the send above was mocked). Every step to ask again, and what must not be lost.
   const shownReference = () => page.locator("#step-4 .ref b").innerText();

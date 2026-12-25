@@ -209,7 +209,10 @@ main .stage .who { margin-bottom: 14px; font-weight: 700; font-size: 18px; }
 .tile.doc span + span { font-size: 15px; }
 .stage .go { gap: 14px 24px; }
 .stage:not(.white) .go .btn { background: var(--paper); color: var(--ink); }
-.stage .go .back { margin-left: auto; }
+.pair { display: flex; flex: 1 1 auto; align-items: center; gap: inherit; }
+.pair .back { margin-left: auto; }
+/* Step 4: "Read version two" comes after the link for the Tab key (BUG-048), and is shown first. */
+.stage .go > .btn { order: -1; }
 main .tip { margin-top: 18px; max-width: 32em; font-weight: 600; }
 main .stand-ins { margin-top: 12px; }
 .message { margin: 18px 0 0; max-width: 40rem; font-weight: 700; scroll-margin-bottom: 12px; }
@@ -251,8 +254,8 @@ main .plain { margin: 18px 0 0; }
 .items li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; font-size: 18px; }
 .items li + li { border-top: 2px solid var(--rule); }
 .items li.no b { color: var(--red); }
-.extras { display: contents; }
 .proof[open] { order: 10; flex-basis: 100%; }
+.pair:has(.proof[open]) { display: contents; }
 .proof summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-decoration: underline; cursor: pointer; list-style: none; }
 .proof summary::-webkit-details-marker { display: none; }
 .proof-body { max-width: 44rem; margin-top: 8px; padding: 16px 20px; border-radius: var(--r-block); background: var(--paper); color: var(--ink); font-size: 16px; }
@@ -519,7 +522,11 @@ dialog .actions { margin: 16px 0 0; }
   .stations a:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
   #step-list { min-height: 560px; }
   main .stage { min-height: 560px; }
-  .stage .go .btn { width: 100%; }
+  .stage .go .btn { flex: 1 1 100%; }
+  /* Beside "Back" the main button takes the rest of the row. */
+  .pair { column-gap: 14px; }
+  .stage .pair .btn { padding-inline: 18px; }
+  .stage .go .pair .btn, .stage .go:has(.proof[open]) .btn { flex: 1 1 60%; }
   .stage .tiles .tile.doc { font-size: 14px; }
   .stage .tiles:has(.doc) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tile.doc span + span { font-size: 13px; }

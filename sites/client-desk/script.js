@@ -814,9 +814,9 @@ const SCREENS = [
         main: keyless.active
           ? button("correction", "Ask for the fix", requestCorrection)
           : button("ask-live", "Ask the live assistant", () => askAssistant(`Send the leaving provider a correction request for the backup restore runbook: ${need}`)),
-        extra: !keyless.active && el("span", { class: "extras" },
+        extra: !keyless.active && [
           button("correction", "Send the recorded request", requestCorrection, { secondary: true }),
-          button("have-reference", "I have a reference", () => { keep({ manual: true }); renderAll(); }, { secondary: true, needsRuntime: false })),
+          button("have-reference", "I have a reference", () => { keep({ manual: true }); renderAll(); }, { secondary: true, needsRuntime: false })],
       };
     }
     if (reference && viewState().gone === reference) {
@@ -845,7 +845,7 @@ const SCREENS = [
       side: waiting(),
       // Always in this order, so the next button is one Tab after the link when the visitor comes back.
       main: open,
-      extra: el("span", { class: "extras" }, read, button("again", "Ask again", askAgain, { secondary: true })),
+      extra: [read, button("again", "Ask again", askAgain, { secondary: true })],
     };
   },
 
@@ -937,7 +937,7 @@ const SCREENS = [
       ],
       side: who,
       main: exception && !stuck.length ? exception : button("check", "Check again", checkReadings),
-      extra: stuck.length && exception ? el("span", { class: "extras" }, exception, more) : more,
+      extra: stuck.length && exception ? [exception, more] : more,
     };
   },
 ];
@@ -1024,6 +1024,8 @@ function renderSteps() {
   }
   const [title, lead, ...rest] = screen.body.filter(Boolean);
   const signed = at.step === 6 && desk.state.receipt ? " signed" : "";
+  const back = el("a", { class: "link back", "data-key": "back", href: at.step === 1 ? "#home" : `#check/${at.step - 1}`, text: "Back" });
+  const controls = [screen.main, screen.extra || [], back].flat();
   $("#step-list").replaceChildren(el("section", { id: `step-${at.step}`, class: `step stage ${STEP_COLOURS[at.step - 1]} ${done[at.step - 1] ? "done" : "current"}${signed}` },
     el("div", { class: "two" },
       el("div", null,
@@ -1033,10 +1035,8 @@ function renderSteps() {
         standIns() || null,
         ...rest,
         screen.picture,
-        el("div", { class: "go" },
-          screen.main,
-          screen.extra || null,
-          el("a", { class: "link back", "data-key": "back", href: at.step === 1 ? "#home" : `#check/${at.step - 1}`, text: "Back" })),
+        // The last two wrap together, so "Back" never stands alone on a row (BUG-057).
+        el("div", { class: "go" }, ...controls.slice(0, -2), el("div", { class: "pair" }, ...controls.slice(-2))),
         screen.tip),
       el("div", { class: "side" }, screen.side))));
 }
