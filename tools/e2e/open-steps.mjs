@@ -1,5 +1,7 @@
 // Every step of the check is open: jump ahead, decline halfway, press twice, leave halfway.
 // Runs on the production origins; HD_LOCAL=1 serves the local pages there (see local.mjs).
+// It never writes to a provider: a request that is not mocked here is stopped and fails the suite.
+import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { serveLocal } from "./local.mjs";
 
@@ -8,11 +10,19 @@ const results = [];
 const check = (name, ok, detail = "") => { results.push(Boolean(ok)); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` :: ${detail}` : ""}`); };
 const browser = await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn"] });
 const errors = [];
+const live = [];
+/** Requests and publishing never reach the live store: a test that needs an answer adds its own route after this one. */
+const guard = (context) => context.route(/\/api\/(requests|publish)\b/, (route) => {
+  if (route.request().method() !== "POST") return route.fallback();
+  live.push(route.request().url());
+  return route.abort();
+});
 
 /** A new visitor on one step, with the assistant ready. saved: a browser that already holds a case. */
 async function visit(step, { width = 1440, height = 900, saved: storageState, key = "run-to" } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, storageState });
   await serveLocal(context);
+  await guard(context);
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${CLIENT}#check/${step}`);
@@ -42,6 +52,18 @@ const oddRows = (page) => page.locator(".stage .go").evaluate((go) => {
   for (const row of rows) row.nodes.sort((a, b) => a.left - b.left);
   const odd = !rows[0].nodes[0].main || rows.some(({ nodes }) => nodes.length === 1 && nodes[0].text === "Back");
   return odd ? rows.map(({ nodes }) => nodes.map(({ text }) => text).join(", ")).join(" / ") : "";
+});
+/**
+ * Where the page puts a step (BUG-062, BUG-064): the page top when the main button has 12 px under it there, else
+ * the stage right under the top bar. at: "" when it is one of the two. seen: the whole main button is in the window.
+ */
+const placed = (page) => page.evaluate(() => {
+  const [bar, stage, button] = [".bar", "#step-list", ".stage .go .btn"].map((name) => document.querySelector(name));
+  const edge = getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().height : 0;
+  const { top, bottom } = button.getBoundingClientRect();
+  const start = stage.getBoundingClientRect().top;
+  const ok = scrollY === 0 ? bottom + 12 <= innerHeight : Math.abs(start - edge) <= 1;
+  return { at: ok ? "" : `stage at ${Math.round(start)}, bar ends at ${Math.round(edge)}`, seen: top >= edge && bottom <= innerHeight, button: `${Math.round(top)}..${Math.round(bottom)} of ${innerHeight}` };
 });
 const answer = async (page, name) => { const button = page.locator(".ns-consent-actions").getByRole("button", { name, exact: true }).first(); await button.waitFor({ timeout: 60000 }); await button.click(); };
 const saved = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("handover-desk:v1")); return { read: Object.keys(s.fetched).length, drills: Object.keys(s.drills ?? {}), exceptions: s.exceptions.length, receipt: Boolean(s.receipt), sent: s.providerResponses.filter((e) => e.reference).length }; });
@@ -82,6 +104,115 @@ const hash = (page) => page.evaluate(() => location.hash);
   }
   check("after a step change the top bar cuts no line above the title (BUG-056)", cut.length === 0, cut.join(" | "));
   check("the main button is first and Back never stands alone, at every size (BUG-057)", odd.length === 0, odd.join(" | "));
+}
+// The whole story to the signing window on answers recorded from the real providers (story-answers.json): nothing is sent.
+{
+  const answers = JSON.parse(readFileSync(new URL("./story-answers.json", import.meta.url)));
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  const [hidden, between, windows] = [[], [], []];
+  // Long results that cannot fit under the title in a window this low: there the title comes first.
+  const tooLong = { "1366x650": ["3 done"], "1280x632": ["3 done"], "390x664": ["3 done", "4 done"], "390x844": ["3 done"] };
+  await Promise.all([[1366, 650], [1280, 632], [1440, 900], [1600, 900], [768, 1024], [390, 844], [390, 664]].map(async ([width, height]) => {
+    const size = `${width}x${height}`;
+    const context = await browser.newContext({ viewport: { width, height } });
+    await serveLocal(context);
+    await guard(context);
+    const turn = {};
+    await context.route((url) => url.pathname.startsWith("/api/"), (route) => {
+      const url = new URL(route.request().url());
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+      const key = `${route.request().method()} ${url.pathname}${url.search}`;
+      const list = answers[key];
+      if (!list) return route.fallback();
+      turn[key] = (turn[key] ?? -1) + 1;
+      return route.fulfill({ headers, json: list[Math.min(turn[key], list.length - 1)] });
+    });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    const act = (key) => page.locator(`[data-key="${key}"]:enabled, a[data-key="${key}"]`).first();
+    const title = (text) => page.locator(".stage h2").filter({ hasText: text }).waitFor({ timeout: 60000 });
+    const look = async (name) => {
+      await page.waitForTimeout(400);
+      const { at, seen, button } = await placed(page);
+      if (at) between.push(`${name} at ${size}: ${at}`);
+      if (!seen && !tooLong[size]?.includes(name)) hidden.push(`${name} at ${size}: ${button}`);
+    };
+    const work = async (key, name, text) => {
+      await act(key).click();
+      await page.locator(".ns-consent-actions").first().waitFor({ timeout: 60000 });
+      if (width > 1100) await look(`${name} with the question`);
+      await answer(page, "Allow");
+      await title(text);
+      await look(`${name} done`);
+    };
+    const next = async (name, text) => { await act("next").click(); await title(text); await look(name); };
+    const dialog = async (key, name) => {
+      await act(key).focus();
+      await page.keyboard.press("Enter");
+      await page.locator("#confirm-dialog[open]").waitFor();
+      const wrong = await page.evaluate(() => {
+        const box = document.querySelector("#confirm-dialog").getBoundingClientRect();
+        const inside = (selector) => { const part = document.querySelector(selector).getBoundingClientRect(); return part.top >= box.top + 4 && part.bottom <= box.bottom - 4; };
+        const list = document.querySelector("#dialog-args");
+        return [box.top < 0 || box.bottom > innerHeight ? "taller than the page" : "", inside("#dialog-title") ? "" : "title cut", inside("#dialog-confirm") && inside("#confirm-dialog .link") ? "" : "button cut",
+          document.activeElement.matches("#dialog-reason, #dialog-confirm") ? "" : "focus moved", list.scrollWidth > list.clientWidth ? "hashes cut" : ""].filter(Boolean).join(", ");
+      });
+      if (wrong) windows.push(`${name} at ${size}: ${wrong}`);
+    };
+    try {
+      await page.goto(CLIENT);
+      await page.locator("#start").click();
+      await act("read").waitFor({ timeout: 60000 });
+      await look("1 from Start the check");
+      await work("read", "1", "Six documents");
+      await next("2", "Does the plan");
+      await work("drill-1", "2", "It failed");
+      await next("3", "Why did 103");
+      await work("explain", "3", "Found the");
+      await next("4", "Send it back");
+      await act("correction").click();
+      const [popup] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: /^Open Ridgeline/ }).last().click()]);
+      await popup.getByLabel("Your name").fill("Demo client service manager");
+      await popup.getByRole("button", { name: "Send the request to the provider" }).click();
+      await title("Now you play");
+      await look("4 sent");
+      // Ridgeline's "Back to Handover Desk" is a link to "#back".
+      await page.goto("about:blank");
+      await page.goto(`${CLIENT}#back`);
+      await act("published").waitFor({ timeout: 60000 });
+      await look("4 on the way back");
+      // A visitor who scrolled is left alone when nothing changed.
+      if (width > 1100) {
+        await page.evaluate(() => scrollBy({ top: 21, behavior: "instant" }));
+        const y = await page.evaluate(() => scrollY);
+        await page.evaluate(() => dispatchEvent(new Event("focus")));
+        await page.waitForTimeout(200);
+        if (await page.evaluate(() => scrollY) !== y) between.push(`moved a visitor who scrolled at ${size}`);
+      }
+      await work("published", "4", "Version two is out");
+      await next("5", "Same test");
+      await work("drill-2", "5", "All three");
+      await next("6", "Check before");
+      await work("check", "6", "One is refused");
+      await dialog("exception-incident-register", "exception");
+      await page.locator("#dialog-reason").fill("Owner named by email, accepted for this demo.");
+      await page.locator("#dialog-confirm").click();
+      await title("Ready to sign");
+      await look("6 ready to sign");
+      await dialog("approve", "approve");
+      // Every hash can be read to its end by keyboard.
+      await page.locator("#dialog-args").focus();
+      await page.keyboard.press("End");
+      await page.waitForTimeout(300);
+      if (await page.locator("#dialog-args").evaluate((list) => list !== document.activeElement || list.scrollHeight - list.clientHeight - list.scrollTop > 1)) windows.push(`the list does not scroll by keyboard at ${size}`);
+    } catch (error) {
+      hidden.push(`${size} stopped: ${error.message.slice(0, 200)}`);
+    }
+    await context.close();
+  }));
+  check("each step opens with its main button in view: from Start, after a result, on the way back (BUG-062)", hidden.length === 0, hidden.join(" | "));
+  check("a step stands at the page top or right under the bar, so a tab is never half visible (BUG-064)", between.length === 0, between.join(" | "));
+  check("the approve and exception windows open whole, and their list scrolls inside (BUG-063)", windows.length === 0, windows.join(" | "));
 }
 // BUG-058 and BUG-061: the top bar's button is the home button again. On the check the step has its own, so there it
 // takes no place: the menu ends on the right margin and stays still. The bar is as tall with every label, also beside
@@ -318,6 +449,7 @@ const hash = (page) => page.evaluate(() => location.hash);
   }
   const context = await browser.newContext({ viewport: { width: 768, height: 1024 } });
   await serveLocal(context);
+  await guard(context);
   for (const site of ["client-desk", "outgoing-provider", "incoming-provider"]) {
     const page = await context.newPage();
     page.on("pageerror", (error) => errors.push(error.message));
@@ -336,6 +468,7 @@ const hash = (page) => page.evaluate(() => location.hash);
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await serveLocal(context);
+  await guard(context);
   await context.route("**/travel.js", (route) => route.abort());
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
@@ -345,6 +478,7 @@ const hash = (page) => page.evaluate(() => location.hash);
   check("without travel.js the desk still opens the check (BUG-037)", await page.locator("#step-1 h2").waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.locator("#lost").count() === 0);
   await context.close();
 }
+check("nothing was sent to the live providers", live.length === 0, live.join(" | "));
 check("no page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
 await browser.close();
 console.log(`Open steps: ${results.filter(Boolean).length}/${results.length} PASS`);

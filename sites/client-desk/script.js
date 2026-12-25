@@ -218,13 +218,17 @@ function setMessage(text, kind = "", where = "", link = null) {
 /** What was just said is on the screen (BUG-052). Nothing moves when it is there already, or hidden. */
 function showMessage() {
   const y = scrollY;
-  messageNode.scrollIntoView({ block: "nearest", behavior: "instant" });
+  const reach = () => messageNode.scrollIntoView({ block: "nearest", behavior: "instant" });
+  reach();
   if (scrollY === y || at.view !== "check") return;
-  // A line above the title that the bar would now cut goes fully under it (BUG-056).
-  for (const line of document.querySelectorAll(".case :is(h1, .lead, span, em), .stage .who")) {
-    const { top, bottom } = line.getBoundingClientRect();
-    const bar = $(".bar").getBoundingClientRect().bottom;
-    if (top < bar && bottom > bar) scrollBy({ top: bottom - bar, behavior: "instant" });
+  // Not in view: the step is placed first, and the page goes on from there only as far as the message needs.
+  showStep();
+  reach();
+  // The bar never cuts the title or the line above it: they go fully under it (BUG-056). The tails of the letters
+  // reach 6 px out of their box.
+  for (const line of document.querySelectorAll(".stage :is(.who, h2)")) {
+    const cut = line.getBoundingClientRect().bottom + 6 - barEdge();
+    if (cut > 0 && cut < line.offsetHeight + 6) scrollBy({ top: cut, behavior: "instant" });
   }
 }
 
@@ -301,11 +305,21 @@ function heading() {
 }
 panel.returnFocus = () => heading()?.focus({ preventScroll: true });
 
-/** Bring the step up when its first line is under the sticky bar (or, after a step change, too low). */
-function showStep(lowest = Infinity) {
-  const { top } = $(`#step-${at.step} .who`).getBoundingClientRect();
-  if (top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || top > lowest) $("#step-list").scrollIntoView({ behavior: "instant" });
+/** Where the page starts under the top bar: 0 where the bar scrolls away. */
+const barEdge = () => (getComputedStyle($(".bar")).position === "sticky" ? $(".bar").getBoundingClientRect().height : 0);
+
+/**
+ * Place the step. There are two positions, so a tab is never half visible (BUG-062, BUG-064): the page top when
+ * the main button (and a message under it) fits there, else the coloured stage right under the top bar.
+ */
+function showStep() {
+  const last = messageNode.hidden ? $(`#step-${at.step} .go .btn`) : messageNode;
+  const fits = last.getBoundingClientRect().bottom + scrollY + 12 <= innerHeight;
+  scrollTo({ top: fits ? 0 : Math.ceil($("#step-list").getBoundingClientRect().top + scrollY - barEdge()), behavior: "instant" });
 }
+
+/** Where the visitor was when they pressed a step's button: a question card closes back to it. */
+let pressed = null;
 
 /** Run one desk call. quiet: keep a "not yet" answer to ourselves. */
 async function run(label, work, { quiet = false } = {}) {
@@ -316,6 +330,7 @@ async function run(label, work, { quiet = false } = {}) {
   message.at = where;
   renderAll();
   showMessage();
+  pressed = { where, y: scrollY };
   try {
     const result = await work();
     if (desk.staleWrite) {
@@ -334,8 +349,8 @@ async function run(label, work, { quiet = false } = {}) {
     } else {
       setMessage(`${label}: done.`, "ok", where);
     }
-    // The new result starts at its title, never under the bar. A refusal shows its message instead.
-    if (result?.ok !== false && at.view === "check" && where === `step-${at.step}`) queueMicrotask(() => showStep());
+    // A new result is placed like a new step. A refusal shows its message instead, and a quiet "not yet" moves nothing.
+    if (!quiet && result?.ok !== false && at.view === "check" && where === `step-${at.step}`) queueMicrotask(() => showStep());
     return result;
   } catch (error) {
     if (!quiet) setMessage(`${label} failed: ${plain(error.message)}`, "error", where);
@@ -462,6 +477,7 @@ async function readPublished({ quiet = false } = {}) {
     return;
   }
   const result = await run("Reading version two", () => (keyless.active ? keyless.readPublished(reference) : desk.fetchEvidence({ ids: ["backup-restore"], reference })), { quiet });
+  if (quiet && fetchedVersion("R-07", 2) && at.view === "check") showStep();
   // The provider answers with its current version when the reference is not published yet.
   if (result?.items && !result.items.some((entry) => entry.version === 2) && !quiet) {
     setMessage(`${shownRef(reference)} has no version two yet. Publish it on the leaving provider’s page first. If that page has no such request, ask again here.`, "error", `step-${at.step}`);
@@ -498,7 +514,7 @@ function runExceptionDialog(id) {
     if (!ok) return;
     await run("Recording the exception", () => desk.addException({ id, reason, status }));
     // When the exception opens approval, that is the next action: focus it (BUG-031).
-    $('[data-key="approve"]:not(:disabled)')?.focus();
+    $('[data-key="approve"]:not(:disabled)')?.focus({ preventScroll: true });
   });
 }
 
@@ -839,7 +855,7 @@ const SCREENS = [
     const link = new URL(desk.state.outgoing.origin);
     if (reference) link.searchParams.set("request", reference);
     const opened = viewState().opened;
-    const open = el("a", { class: opened ? "link touch-link" : "btn touch-link", "data-key": "provider-link", href: link.href, target: "_blank", rel: "noopener", text: "Open the leaving provider’s page", onclick: () => { keep({ opened: true }); setTimeout(renderAll, 0); } });
+    const open = el("a", { class: opened ? "link touch-link" : "btn touch-link", "data-key": "provider-link", href: link.href, target: "_blank", rel: "noopener", text: "Open the leaving provider’s page", onclick: () => { keep({ opened: true }); setTimeout(() => { renderAll(); showStep(); }, 0); } });
     const read = button("published", "Read version two", () => readPublished(), { secondary: !opened });
     return {
       body: [
@@ -1319,10 +1335,8 @@ function route({ moved = true } = {}) {
   keep({ at: view === "check" ? `#check/${step}` : `#${view}` });
   renderAll();
   if (!moved) return;
-  // A new page starts at the top. A new step keeps the stations where they are, unless its own
-  // title would be out of sight.
-  if (newView) window.scrollTo({ top: 0, behavior: "instant" });
-  else if (newStep) showStep(innerHeight * 0.7);
+  if (newStep) showStep();
+  else if (newView) window.scrollTo({ top: 0, behavior: "instant" });
   heading()?.focus({ preventScroll: true });
 }
 
@@ -1488,10 +1502,19 @@ for (const door of document.querySelectorAll(".door")) {
   }
 }
 let asking = false;
+let answering = false;
 new MutationObserver(() => {
   const now = document.documentElement.classList.contains("asking");
   if (now === asking) return;
   asking = now;
+  // A question card narrows the page beside it: the step is placed again, and after the answer it is back where it was.
+  const card = $("#assistant").classList.contains("question");
+  if (at.view === "check" && (card || answering)) {
+    if (!card && pressed?.where === `step-${at.step}`) scrollTo({ top: pressed.y, behavior: "instant" });
+    else showStep();
+    if (!card) showMessage();
+  }
+  answering = card;
   place(true);
 }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
@@ -1499,3 +1522,10 @@ $("#limits-line").textContent = LIMITS_LINE;
 // The demo case is made with a random id on each load until saved: save it, so view state keeps matching.
 if (!localStorage.getItem(STORAGE_KEY)) save();
 route({ moved: false });
+// Opened by a link, for example back from Ridgeline: the step is placed. After a reload or the browser's Back,
+// the browser puts the page where the visitor left it.
+if (at.view === "check" && performance.getEntriesByType("navigation")[0]?.type === "navigate") {
+  showStep();
+  const y = scrollY;
+  document.fonts.ready.then(() => { if (scrollY === y && at.view === "check") showStep(); });
+}

@@ -193,6 +193,8 @@ main .case .lead { max-width: 26em; margin: 0; }
 @keyframes tick { from { opacity: 0; transform: scale(1.6); } }
 .stage-wrap { position: relative; }
 #step-list { min-height: 620px; }
+/* The page moves to the step as it is built: what follows shows with it, so nothing is seen to jump. */
+html[data-view="check"]:has(#step-list:empty) :is(.check-foot, .site-footer) { visibility: hidden; }
 main .wait { position: absolute; z-index: 1; top: 6px; left: var(--pad); margin: 0; padding: 2px 10px; border-radius: var(--r); background: var(--paper); color: var(--ink); font-size: 15px; }
 main .stage { min-height: 620px; padding-top: clamp(38px, 4.4vw, 70px); }
 .stage .two { align-items: start; }
@@ -489,7 +491,16 @@ dialog .actions { margin: 16px 0 0; }
   main .stage .lead { font-size: 19px; }
   .stage .tiles :is(.tile, .hole) { min-height: 112px; }
   .stage .tiles .tile.doc { gap: 6px; padding: 10px 14px; }
-  main .stage :is(.tiles, .go) { margin-top: 18px; }
+  main .stage :is(.tiles, .go) { margin-top: 14px; }
+  /* Long results: less air above the button, so it fits under the title (BUG-062). */
+  main .stage .who { margin-bottom: 8px; }
+  main .stage .lead { margin-bottom: 10px; }
+  .stage .tiles :is(.tile, .hole), html[data-view="check"] #lost.say { padding-block: 12px; }
+  main .stage :is(.bubble, .added, .items, .ref) { margin-top: 14px; }
+  main .stage :is(.bubble + .lead, .plain, .passages) { margin-top: 10px; }
+  .stage :is(.bubble, .added) { padding-block: 10px; }
+  .passage { margin-bottom: 8px; }
+  .items li { padding-block: 6px; }
   /* In the lower tiles 103 stays as large beside 101 and 102 as on a taller screen. */
   html[data-view="check"] #lost.say b { font-size: min(30cqw, 64cqh); }
 }
@@ -554,7 +565,11 @@ dialog .actions { margin: 16px 0 0; }
   .summary { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 
+/* A low phone: the same, with less air above the button (BUG-062). */
 @media (max-width: 900px) and (max-height: 700px) {
+  .stage .tiles .tile.doc { min-height: 0; }
+  main .stage :is(.tiles, .go, .ref, .items) { margin-top: 18px; }
+  .items li { padding-block: 7px; }
   #confirm-dialog { padding: 20px; }
   #confirm-dialog h2 { font-size: 24px; }
 }

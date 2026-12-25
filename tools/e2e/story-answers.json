@@ -1,0 +1,683 @@
+{
+ "GET /api/evidence": [
+  {
+   "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+   "reference": null,
+   "items": [
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "R-07",
+     "version": 1,
+     "publishedOn": "2025-10-02",
+     "document": "Backup restore runbook (R-07), version 1, published 2025-10-02. Owner: Outgoing service lead (demo). Last tested: 2025-10-14. Restore tested on the staging copy; a full restore takes about 4 hours. The steps are adapted from GitLab's public runbook 'PostgreSQL Backups: WAL-G' (gitlab.com/gitlab-com/runbooks, MIT licence, Copyright GitLab, Inc.). Steps: 1. Stop the nightly batch jobs and put the target node into standby with the postgresql-standby Chef recipe. 2. List the full backups with wal-g backup-list and select the latest base backup BK-LATEST. 3. Verify the integrity of that base backup in the wal-g backup-push log before any restore. 4. Restore the base backup snapshot into the PostgreSQL data directory with wal-g backup-fetch. 5. Recovery completion: start PostgreSQL, confirm all 3 account records are present, then restart the batch jobs.",
+     "items": [
+      {
+       "id": "backup-restore",
+       "title": "Backup restore runbook",
+       "owner": "Outgoing service lead (demo)",
+       "lastTestedOn": "2025-10-14",
+       "quote": "Restore tested on the staging copy; a full restore takes about 4 hours."
+      }
+     ],
+     "hash": "b3f53c043fe9289336a88b08140fd01ca4088566aa971e6f2274b02b487040bd",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "R-07",
+       "version": 1,
+       "hash": "b3f53c043fe9289336a88b08140fd01ca4088566aa971e6f2274b02b487040bd",
+       "docHash": "7d609b2ab9370fd9fa3ac7f4251a41ec3a2d828bbec615d86183838d13a50058",
+       "publishedOn": "2025-10-02"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:15.813Z",
+       "payloadHash": "ed92fa95310ecfa0b61b83d05c275fca1635e53a750d920db949d93573337d8e",
+       "value": "UHk458QdI-NX6QI-tt1ylDHNPw_IdwzeQD8rB_tvO9atodeusNRwzjEX4-YFu9z7mUQOGy-osNlssS5f1___BQ"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "R-03",
+     "version": 1,
+     "publishedOn": "2026-03-18",
+     "document": "Payment-run failover runbook (R-03), version 1, published 2026-03-18. Owner: Outgoing payments platform lead (demo). Last tested: 2026-09-30. Failover to the secondary payment gateway tested on 30 Sep 2026; the payment run resumed within 25 minutes. Steps: 1. Pause the payment run. 2. Switch the route to the secondary gateway. 3. Resume the payment run and reconcile the batch totals.",
+     "items": [
+      {
+       "id": "payment-failover",
+       "title": "Payment-run failover runbook",
+       "owner": "Outgoing payments platform lead (demo)",
+       "lastTestedOn": "2026-09-30",
+       "quote": "Failover to the secondary payment gateway tested on 30 Sep 2026; the payment run resumed within 25 minutes."
+      }
+     ],
+     "hash": "2e53b32385d8fef895ce495175334d09b8402968bb92bca52cd4c99c35ba6f7b",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "R-03",
+       "version": 1,
+       "hash": "2e53b32385d8fef895ce495175334d09b8402968bb92bca52cd4c99c35ba6f7b",
+       "docHash": "4df35f6a34229a3b35539c91e062e63a7c5bfe8ecd3760dd634e3b674247f974",
+       "publishedOn": "2026-03-18"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:15.817Z",
+       "payloadHash": "ee885469c11c3638de5b131cb2673523f047470ee74a296750845e4c4185ad7f",
+       "value": "Lzq197zLIe3EliCr0reQXTq1lELKJsAzxZPIR4nHj037G87bUrC72etkXkSOyISgdcWbSWjHo5DjqsTWmJeAAQ"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "R-11",
+     "version": 1,
+     "publishedOn": "2026-05-04",
+     "document": "Identity recovery runbook (R-11), version 1, published 2026-05-04. Owner: Outgoing identity lead (demo). Last tested: 2026-10-07. Directory rebuild from the offline copy tested on 7 Oct 2026; the directory was restored in 2 hours 10 minutes. Steps: 1. Isolate the damaged directory servers. 2. Rebuild from the offline copy. 3. Reset the service account trust and confirm sign-in.",
+     "items": [
+      {
+       "id": "identity-recovery",
+       "title": "Identity recovery runbook",
+       "owner": "Outgoing identity lead (demo)",
+       "lastTestedOn": "2026-10-07",
+       "quote": "Directory rebuild from the offline copy tested on 7 Oct 2026; the directory was restored in 2 hours 10 minutes."
+      }
+     ],
+     "hash": "3610c57244331a97a9d708bfc42d261d2e4878e3bf578866ec59ed213d1d40b2",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "R-11",
+       "version": 1,
+       "hash": "3610c57244331a97a9d708bfc42d261d2e4878e3bf578866ec59ed213d1d40b2",
+       "docHash": "85415c82203888de5f835b5cc7aaa4fb8f91f118c042938b05abb726dc8b42f4",
+       "publishedOn": "2026-05-04"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:15.818Z",
+       "payloadHash": "d0b68102b4963510c133e6e2b70d561c382b35b9f811e8a0d0af3aa3b8502d67",
+       "value": "Rjh9bPDD6Q0ocq4B0r5ftW_sTRp2V7k4BMo6BQRhZZRM001QenZSYpJUfnXuAHFzjHAJr9stEwKFuDwOBlCUDA"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "REC-01",
+     "version": 1,
+     "publishedOn": "2026-12-01",
+     "document": "Access removal record (REC-01), published 2026-12-01. Owner: Outgoing service desk (demo). Recorded: 2026-12-01. All 14 service accounts for the outgoing service were disabled on 1 Dec 2026, per the leaver list held by the outgoing provider. The leaver list was sent to the client on the same day.",
+     "items": [
+      {
+       "id": "access-removal",
+       "title": "Access removal record",
+       "owner": "Outgoing service desk (demo)",
+       "recordedOn": "2026-12-01",
+       "quote": "All 14 service accounts for the outgoing service were disabled on 1 Dec 2026, per the leaver list held by the outgoing provider."
+      }
+     ],
+     "hash": "19c2756fef2f923e790fb6a2693352aba80893841fa72e04192ad94477ec8921",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "REC-01",
+       "version": 1,
+       "hash": "19c2756fef2f923e790fb6a2693352aba80893841fa72e04192ad94477ec8921",
+       "docHash": "89d5319c2027093f38045214b3af7818ff318aea40d550cf34bd3c142a2d5388",
+       "publishedOn": "2026-12-01"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:15.819Z",
+       "payloadHash": "9e07c5f673dc0a73b0e92e69c40268c031a185297f2e7f3a4cecee4e018c5982",
+       "value": "TqYxiB2mxwvmZIm6aHEy-h2NWlJ02WVzxXufwtQ1M3bqpe4rILm9hyVa51ojqKm28NXpdwJ1v39G6IcI59dnBA"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "REC-02",
+     "version": 1,
+     "publishedOn": "2026-11-28",
+     "document": "Credential rotation record (REC-02), published 2026-11-28. Owner: Outgoing security team (demo). Recorded: 2026-11-28. Rotation record only: 9 shared service credentials were rotated on 28 Nov 2026. No credential values are held or shown.",
+     "items": [
+      {
+       "id": "credential-rotation",
+       "title": "Credential rotation record (no values)",
+       "owner": "Outgoing security team (demo)",
+       "recordedOn": "2026-11-28",
+       "quote": "Rotation record only: 9 shared service credentials were rotated on 28 Nov 2026. No credential values are held or shown."
+      }
+     ],
+     "hash": "cec38a0783f74c44521928fb4e00f023be0103a2f3d81957f09e069d38d51193",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "REC-02",
+       "version": 1,
+       "hash": "cec38a0783f74c44521928fb4e00f023be0103a2f3d81957f09e069d38d51193",
+       "docHash": "b5e02d0b4e332c3b3770fb05e817f3cfff64005d24cb5a633f8ab2e07d4df9d8",
+       "publishedOn": "2026-11-28"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:15.819Z",
+       "payloadHash": "5dbe0f721e0635e5869581ee771166378deb278ecbbf485d3a5dc6577423ac70",
+       "value": "GWAtRVPAVfeIFWlm9iJVLwgZTVBB8qHPaBiSvHE6N_yS6LC2osF6-6vSabxd0lMiNI-TOhDtEDzKeZhpQEScDQ"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "REC-03",
+     "version": 1,
+     "publishedOn": "2026-12-05",
+     "document": "Incident register extract (REC-03), published 2026-12-05. Owner: To be confirmed. Recorded: 2026-12-05. 3 incidents recorded in the last 90 days; 0 open at extract date; 1 major (Sev 2) incident closed on 14 Nov 2026. The full register is held by the outgoing provider and is not attached.",
+     "items": [
+      {
+       "id": "incident-register",
+       "title": "Incident register extract",
+       "owner": "To be confirmed",
+       "recordedOn": "2026-12-05",
+       "quote": "3 incidents recorded in the last 90 days; 0 open at extract date; 1 major (Sev 2) incident closed on 14 Nov 2026."
+      }
+     ],
+     "hash": "fa68ee6e024718ae88d7b1a24a4360360b7a144afaad7c009b7b65e4262c2a58",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "REC-03",
+       "version": 1,
+       "hash": "fa68ee6e024718ae88d7b1a24a4360360b7a144afaad7c009b7b65e4262c2a58",
+       "docHash": "d82c4f29eb96d3f984c19ba05ea21706e2aee9abfe0fb5ea3e95bad559c747e4",
+       "publishedOn": "2026-12-05"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:15.820Z",
+       "payloadHash": "99cdc291afbcdde971791ab9a31b7cb4bf63d40172547afaf9219034363c3bca",
+       "value": "ypDHEJ1HIAEVMT8M-iveUpC6xA5ZtntOf5A1wI7kZ3s-WlsbQhtUCTCcmitCMHBP1zEzjt5W8wabJvlTfvnwCA"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "POST /api/drill": [
+  {
+   "kind": "drill-result",
+   "schemaVersion": 1,
+   "label": "Controlled recovery drill on a disposable test database (in-memory SQLite, fresh per request), not a production recovery.",
+   "code": "R-07",
+   "runbookVersion": 1,
+   "versionHash": "b3f53c043fe9289336a88b08140fd01ca4088566aa971e6f2274b02b487040bd",
+   "ranAt": "2026-12-25T03:09:20.571Z",
+   "result": "fail",
+   "failure": {
+    "step": 4,
+    "op": "ASSERT_ROW_COUNT",
+    "reason": "missing_record",
+    "detail": "Expected 3 account records, found 2: record 103 is missing. The plan restores the snapshot but never replays the transaction log."
+   },
+   "log": [
+    {
+     "step": 1,
+     "op": "SELECT_BACKUP",
+     "source": {
+      "start": 467,
+      "end": 556
+     },
+     "ok": true,
+     "rows": 0
+    },
+    {
+     "step": 2,
+     "op": "VERIFY_INTEGRITY",
+     "source": {
+      "start": 560,
+      "end": 649
+     },
+     "ok": true,
+     "rows": 0
+    },
+    {
+     "step": 3,
+     "op": "RESTORE_SNAPSHOT",
+     "source": {
+      "start": 653,
+      "end": 745
+     },
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "step": 4,
+     "op": "ASSERT_ROW_COUNT",
+     "source": {
+      "start": 749,
+      "end": 859
+     },
+     "ok": false,
+     "rows": 2
+    }
+   ],
+   "assertions": [
+    {
+     "step": 4,
+     "expected": 3,
+     "actual": 2,
+     "pass": false
+    }
+   ],
+   "evidenceRequest": {
+    "kind": "evidence-request",
+    "code": "R-07",
+    "runbookVersion": 1,
+    "versionHash": "b3f53c043fe9289336a88b08140fd01ca4088566aa971e6f2274b02b487040bd",
+    "need": "Procedure for transaction-log replay after snapshot restore",
+    "failedOp": "ASSERT_ROW_COUNT"
+   },
+   "signature": {
+    "alg": "Ed25519",
+    "keyId": "incoming-drill-2026-12",
+    "signedAt": "2026-12-25T03:09:20.571Z",
+    "payloadHash": "338d9a869c0d27a39a0383d86e84d33b86f264b3c48dad3d309201e4803d3874",
+    "value": "hNkJJvQkhJqQf4tYx8g3Os2feUnWnqQLroo_rXxj1ihutkRyRdIndlUukgA1ChgBbc6sKtQ_9Unn0E7LH1T6Aw"
+   }
+  },
+  {
+   "kind": "drill-result",
+   "schemaVersion": 1,
+   "label": "Controlled recovery drill on a disposable test database (in-memory SQLite, fresh per request), not a production recovery.",
+   "code": "R-07",
+   "runbookVersion": 2,
+   "versionHash": "2a6fe9f5f9187151a40677ef189cb6d9aecd7411d801f053445d72c91f820fba",
+   "ranAt": "2026-12-25T03:09:41.784Z",
+   "result": "pass",
+   "failure": null,
+   "log": [
+    {
+     "step": 1,
+     "op": "SELECT_BACKUP",
+     "source": {
+      "start": 493,
+      "end": 582
+     },
+     "ok": true,
+     "rows": 0
+    },
+    {
+     "step": 2,
+     "op": "VERIFY_INTEGRITY",
+     "source": {
+      "start": 586,
+      "end": 675
+     },
+     "ok": true,
+     "rows": 0
+    },
+    {
+     "step": 3,
+     "op": "RESTORE_SNAPSHOT",
+     "source": {
+      "start": 679,
+      "end": 771
+     },
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "step": 4,
+     "op": "APPLY_TX_LOG",
+     "source": {
+      "start": 775,
+      "end": 947
+     },
+     "ok": true,
+     "rows": 3
+    },
+    {
+     "step": 5,
+     "op": "ASSERT_ROW_COUNT",
+     "source": {
+      "start": 951,
+      "end": 1099
+     },
+     "ok": true,
+     "rows": 3
+    }
+   ],
+   "assertions": [
+    {
+     "step": 5,
+     "expected": 3,
+     "actual": 3,
+     "pass": true
+    }
+   ],
+   "evidenceRequest": null,
+   "signature": {
+    "alg": "Ed25519",
+    "keyId": "incoming-drill-2026-12",
+    "signedAt": "2026-12-25T03:09:41.784Z",
+    "payloadHash": "58588fd75e26ce84c3654e899268b63601966361688ba502181625c2ee9a6c36",
+    "value": "PVNw1jPspp7mJjgCyped-W5Q2LmEETfUs_dyvGfpR9LmmeFO6Sr_n1aPxASOmcYUnLyA68mD_D9rtAQMF-zWAQ"
+   }
+  }
+ ],
+ "GET /api/evidence/search?q=Procedure+for+transaction-log+replay+after+snapshot+restore": [
+  {
+   "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+   "query": "Procedure for transaction-log replay after snapshot restore",
+   "results": [
+    {
+     "docId": "INC-2026-041",
+     "version": null,
+     "docHash": "63a9871eda4190b7c1d8886aac9dd766596eb81b0ea74fc7f9f311e2eed54cd1",
+     "score": 8.335,
+     "passage": {
+      "start": 366,
+      "end": 515,
+      "text": "Hotfix: after the snapshot restore, replay the transaction log (WAL) from the archive up to the failure point, then confirm the account record count."
+     }
+    },
+    {
+     "docId": "INC-2026-041",
+     "version": null,
+     "docHash": "63a9871eda4190b7c1d8886aac9dd766596eb81b0ea74fc7f9f311e2eed54cd1",
+     "score": 7.179,
+     "passage": {
+      "start": 278,
+      "end": 365,
+      "text": "Root cause: transactions after the snapshot are held only in the transaction log (WAL)."
+     }
+    },
+    {
+     "docId": "INC-2026-041",
+     "version": null,
+     "docHash": "63a9871eda4190b7c1d8886aac9dd766596eb81b0ea74fc7f9f311e2eed54cd1",
+     "score": 4.733,
+     "passage": {
+      "start": 100,
+      "end": 277,
+      "text": "Summary: during a restore on 11 Jun 2026, account record 103 was missing after the snapshot restore, because nightly snapshots are taken before the last transactions of the day."
+     }
+    }
+   ]
+  }
+ ],
+ "POST /api/requests": [
+  {
+   "ok": true,
+   "reference": "REQ-0DC6E3"
+  }
+ ],
+ "GET /api/evidence?reference=REQ-0DC6E3": [
+  {
+   "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+   "reference": "REQ-0DC6E3",
+   "items": [
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": "REQ-0DC6E3",
+     "code": "R-07",
+     "version": 2,
+     "publishedOn": "2026-12-10",
+     "document": "Backup restore runbook (R-07), version 2, published 2026-12-10. Owner: Outgoing service lead (demo). Last tested: 2026-11-20. Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes. The steps are adapted from GitLab's public runbook 'PostgreSQL Backups: WAL-G' (gitlab.com/gitlab-com/runbooks, MIT licence, Copyright GitLab, Inc.). Steps: 1. Stop the nightly batch jobs and put the target node into standby with the postgresql-standby Chef recipe. 2. List the full backups with wal-g backup-list and select the latest base backup BK-LATEST. 3. Verify the integrity of that base backup in the wal-g backup-push log before any restore. 4. Restore the base backup snapshot into the PostgreSQL data directory with wal-g backup-fetch. 5. Set restore_command to wal-g wal-fetch so that PostgreSQL will replay the transaction log (WAL) from the archive up to the failure point, as found in incident INC-2026-041. 6. Recovery completion: start PostgreSQL, confirm all 3 account records are present within 4 hours of the start of step 4, then restart the batch jobs.",
+     "items": [
+      {
+       "id": "backup-restore",
+       "title": "Backup restore runbook",
+       "owner": "Outgoing service lead (demo)",
+       "lastTestedOn": "2026-11-20",
+       "quote": "Restore re-tested on 20 Nov 2026 against the current backup set; completed in 3 hours 40 minutes."
+      }
+     ],
+     "hash": "2a6fe9f5f9187151a40677ef189cb6d9aecd7411d801f053445d72c91f820fba",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "R-07",
+       "version": 2,
+       "hash": "2a6fe9f5f9187151a40677ef189cb6d9aecd7411d801f053445d72c91f820fba",
+       "docHash": "1044c0af69979fb018a2f1164d999a7d57afeadd2aa7687e0c0bd77eddf1dc2d",
+       "publishedOn": "2026-12-10"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:37.774Z",
+       "payloadHash": "9b83b88d49543339369c901fff32c8cbfe1c3108533edf92e72c631ff20bcca5",
+       "value": "4MEVGhQzGk6RSSgqmDnQpFuO3t9kVXWWVC5soGP95JhdlDmkXz9ErPXGpp4XX2_5eS5TeoS9n_Y_a1rZ901sAA"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "R-03",
+     "version": 1,
+     "publishedOn": "2026-03-18",
+     "document": "Payment-run failover runbook (R-03), version 1, published 2026-03-18. Owner: Outgoing payments platform lead (demo). Last tested: 2026-09-30. Failover to the secondary payment gateway tested on 30 Sep 2026; the payment run resumed within 25 minutes. Steps: 1. Pause the payment run. 2. Switch the route to the secondary gateway. 3. Resume the payment run and reconcile the batch totals.",
+     "items": [
+      {
+       "id": "payment-failover",
+       "title": "Payment-run failover runbook",
+       "owner": "Outgoing payments platform lead (demo)",
+       "lastTestedOn": "2026-09-30",
+       "quote": "Failover to the secondary payment gateway tested on 30 Sep 2026; the payment run resumed within 25 minutes."
+      }
+     ],
+     "hash": "2e53b32385d8fef895ce495175334d09b8402968bb92bca52cd4c99c35ba6f7b",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "R-03",
+       "version": 1,
+       "hash": "2e53b32385d8fef895ce495175334d09b8402968bb92bca52cd4c99c35ba6f7b",
+       "docHash": "4df35f6a34229a3b35539c91e062e63a7c5bfe8ecd3760dd634e3b674247f974",
+       "publishedOn": "2026-03-18"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:37.774Z",
+       "payloadHash": "ee885469c11c3638de5b131cb2673523f047470ee74a296750845e4c4185ad7f",
+       "value": "Lzq197zLIe3EliCr0reQXTq1lELKJsAzxZPIR4nHj037G87bUrC72etkXkSOyISgdcWbSWjHo5DjqsTWmJeAAQ"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "R-11",
+     "version": 1,
+     "publishedOn": "2026-05-04",
+     "document": "Identity recovery runbook (R-11), version 1, published 2026-05-04. Owner: Outgoing identity lead (demo). Last tested: 2026-10-07. Directory rebuild from the offline copy tested on 7 Oct 2026; the directory was restored in 2 hours 10 minutes. Steps: 1. Isolate the damaged directory servers. 2. Rebuild from the offline copy. 3. Reset the service account trust and confirm sign-in.",
+     "items": [
+      {
+       "id": "identity-recovery",
+       "title": "Identity recovery runbook",
+       "owner": "Outgoing identity lead (demo)",
+       "lastTestedOn": "2026-10-07",
+       "quote": "Directory rebuild from the offline copy tested on 7 Oct 2026; the directory was restored in 2 hours 10 minutes."
+      }
+     ],
+     "hash": "3610c57244331a97a9d708bfc42d261d2e4878e3bf578866ec59ed213d1d40b2",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "R-11",
+       "version": 1,
+       "hash": "3610c57244331a97a9d708bfc42d261d2e4878e3bf578866ec59ed213d1d40b2",
+       "docHash": "85415c82203888de5f835b5cc7aaa4fb8f91f118c042938b05abb726dc8b42f4",
+       "publishedOn": "2026-05-04"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:37.775Z",
+       "payloadHash": "d0b68102b4963510c133e6e2b70d561c382b35b9f811e8a0d0af3aa3b8502d67",
+       "value": "Rjh9bPDD6Q0ocq4B0r5ftW_sTRp2V7k4BMo6BQRhZZRM001QenZSYpJUfnXuAHFzjHAJr9stEwKFuDwOBlCUDA"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "REC-01",
+     "version": 1,
+     "publishedOn": "2026-12-01",
+     "document": "Access removal record (REC-01), published 2026-12-01. Owner: Outgoing service desk (demo). Recorded: 2026-12-01. All 14 service accounts for the outgoing service were disabled on 1 Dec 2026, per the leaver list held by the outgoing provider. The leaver list was sent to the client on the same day.",
+     "items": [
+      {
+       "id": "access-removal",
+       "title": "Access removal record",
+       "owner": "Outgoing service desk (demo)",
+       "recordedOn": "2026-12-01",
+       "quote": "All 14 service accounts for the outgoing service were disabled on 1 Dec 2026, per the leaver list held by the outgoing provider."
+      }
+     ],
+     "hash": "19c2756fef2f923e790fb6a2693352aba80893841fa72e04192ad94477ec8921",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "REC-01",
+       "version": 1,
+       "hash": "19c2756fef2f923e790fb6a2693352aba80893841fa72e04192ad94477ec8921",
+       "docHash": "89d5319c2027093f38045214b3af7818ff318aea40d550cf34bd3c142a2d5388",
+       "publishedOn": "2026-12-01"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:37.775Z",
+       "payloadHash": "9e07c5f673dc0a73b0e92e69c40268c031a185297f2e7f3a4cecee4e018c5982",
+       "value": "TqYxiB2mxwvmZIm6aHEy-h2NWlJ02WVzxXufwtQ1M3bqpe4rILm9hyVa51ojqKm28NXpdwJ1v39G6IcI59dnBA"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "REC-02",
+     "version": 1,
+     "publishedOn": "2026-11-28",
+     "document": "Credential rotation record (REC-02), published 2026-11-28. Owner: Outgoing security team (demo). Recorded: 2026-11-28. Rotation record only: 9 shared service credentials were rotated on 28 Nov 2026. No credential values are held or shown.",
+     "items": [
+      {
+       "id": "credential-rotation",
+       "title": "Credential rotation record (no values)",
+       "owner": "Outgoing security team (demo)",
+       "recordedOn": "2026-11-28",
+       "quote": "Rotation record only: 9 shared service credentials were rotated on 28 Nov 2026. No credential values are held or shown."
+      }
+     ],
+     "hash": "cec38a0783f74c44521928fb4e00f023be0103a2f3d81957f09e069d38d51193",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "REC-02",
+       "version": 1,
+       "hash": "cec38a0783f74c44521928fb4e00f023be0103a2f3d81957f09e069d38d51193",
+       "docHash": "b5e02d0b4e332c3b3770fb05e817f3cfff64005d24cb5a633f8ab2e07d4df9d8",
+       "publishedOn": "2026-11-28"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:37.775Z",
+       "payloadHash": "5dbe0f721e0635e5869581ee771166378deb278ecbbf485d3a5dc6577423ac70",
+       "value": "GWAtRVPAVfeIFWlm9iJVLwgZTVBB8qHPaBiSvHE6N_yS6LC2osF6-6vSabxd0lMiNI-TOhDtEDzKeZhpQEScDQ"
+      }
+     }
+    },
+    {
+     "label": "Simulated demo data for the Handover Desk scenario. Not a real provider record.",
+     "reference": null,
+     "code": "REC-03",
+     "version": 1,
+     "publishedOn": "2026-12-05",
+     "document": "Incident register extract (REC-03), published 2026-12-05. Owner: To be confirmed. Recorded: 2026-12-05. 3 incidents recorded in the last 90 days; 0 open at extract date; 1 major (Sev 2) incident closed on 14 Nov 2026. The full register is held by the outgoing provider and is not attached.",
+     "items": [
+      {
+       "id": "incident-register",
+       "title": "Incident register extract",
+       "owner": "To be confirmed",
+       "recordedOn": "2026-12-05",
+       "quote": "3 incidents recorded in the last 90 days; 0 open at extract date; 1 major (Sev 2) incident closed on 14 Nov 2026."
+      }
+     ],
+     "hash": "fa68ee6e024718ae88d7b1a24a4360360b7a144afaad7c009b7b65e4262c2a58",
+     "signedManifest": {
+      "manifest": {
+       "kind": "evidence-manifest",
+       "origin": "https://handover-outgoing-provider.vercel.app",
+       "code": "REC-03",
+       "version": 1,
+       "hash": "fa68ee6e024718ae88d7b1a24a4360360b7a144afaad7c009b7b65e4262c2a58",
+       "docHash": "d82c4f29eb96d3f984c19ba05ea21706e2aee9abfe0fb5ea3e95bad559c747e4",
+       "publishedOn": "2026-12-05"
+      },
+      "signature": {
+       "alg": "Ed25519",
+       "keyId": "outgoing-evidence-2026-12",
+       "signedAt": "2026-12-25T03:09:37.776Z",
+       "payloadHash": "99cdc291afbcdde971791ab9a31b7cb4bf63d40172547afaf9219034363c3bca",
+       "value": "ypDHEJ1HIAEVMT8M-iveUpC6xA5ZtntOf5A1wI7kZ3s-WlsbQhtUCTCcmitCMHBP1zEzjt5W8wabJvlTfvnwCA"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "GET /api/test-run?code=R-03&version=1": [
+  {
+   "label": "Simulated demo data for the Handover Desk scenario. Not a real test record.",
+   "code": "R-03",
+   "runbookVersion": 1,
+   "versionHash": "2e53b32385d8fef895ce495175334d09b8402968bb92bca52cd4c99c35ba6f7b",
+   "testedOn": "2026-12-09",
+   "result": "pass",
+   "failedStep": null,
+   "detail": "Failover to the secondary gateway completed within the runbook's stated time."
+  }
+ ],
+ "GET /api/test-run?code=R-11&version=1": [
+  {
+   "label": "Simulated demo data for the Handover Desk scenario. Not a real test record.",
+   "code": "R-11",
+   "runbookVersion": 1,
+   "versionHash": "3610c57244331a97a9d708bfc42d261d2e4878e3bf578866ec59ed213d1d40b2",
+   "testedOn": "2026-12-09",
+   "result": "pass",
+   "failedStep": null,
+   "detail": "Directory rebuild from the offline copy completed within the runbook's stated time."
+  }
+ ]
+}
