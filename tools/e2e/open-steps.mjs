@@ -675,7 +675,7 @@ const hash = (page) => page.evaluate(() => location.hash);
         if (await answer.count() !== 1 || !(await answer.innerText()).startsWith("Ready answer, no AI used") || !(await answer.locator("a").count())) wrong.push(`${at}: answer ${index + 1}`);
       }
       if (!(await page.locator("#ns-input").isVisible()) || !(await page.locator("#ns-key").isVisible())) wrong.push(`${at}: the message box or the key field is hidden`);
-      const folded = await page.evaluate(() => ["#ns-devtoggle", ".ns-agents", "#ns-nodes", "#ns-rows"].filter((name) => !document.querySelector(`#agent-app details.dev:not([open]) ${name}`)));
+      const folded = await page.evaluate(() => ["#ns-devtoggle", ".ns-agents", "#ns-nodes", "#ns-rows", ".ns-action-status"].filter((name) => !document.querySelector(`#agent-app details.dev:not([open]) ${name}`)));
       if (folded.length) wrong.push(`${at}: not folded away: ${folded.join(" ")}`);
       await scan(page, at);
       await page.locator(".dev > summary").click();
@@ -686,8 +686,15 @@ const hash = (page) => page.evaluate(() => location.hash);
         page.removeAllListeners("request");
         await page.locator("#assistant-close").click();
         await page.goto(`${CLIENT}#check/1`);
+        // A card that arrives in the open panel after "New chat" is the only thing in the chat: it still shows.
+        if (width > 1100) {
+          await page.locator("#ask").click();
+          await page.locator("#ns-newchat").click();
+        }
         await page.locator('[data-key="read"]:enabled').click({ timeout: 60000 });
         await page.locator(".ns-consent-actions").first().waitFor({ timeout: 60000 });
+        if (!(await page.locator(".ns-consent-actions").first().isVisible())) wrong.push(`${at}: the card after "New chat" is not seen`);
+        if (width > 1100) { await answer(page, "Decline"); await page.locator("#assistant-close").click(); await page.locator('[data-key="read"]:enabled').click(); await page.locator(".ns-consent-actions").first().waitFor({ timeout: 60000 }); }
         if (await page.locator(".ready, .ask-own, #assistant-status, .dev").evaluateAll((nodes) => nodes.some((node) => node.checkVisibility()))) wrong.push(`${at}: the card is not alone`);
         if ((await page.locator("#assistant-heading").innerText()) !== "One question first") wrong.push(`${at}: the card's title`);
         await page.waitForTimeout(1500); // record 103 is on its way to the step

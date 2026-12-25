@@ -23,6 +23,8 @@ export class AssistantMount {
         ? "To chat, add your key under AI model settings below."
         : "Assistant connected to this page.";
       document.querySelector("#assistant").classList.toggle("keyless", needsKey);
+      // The connected actions are developer material. The runtime holds on to its nodes, so they still update.
+      document.querySelector("#agent-app .dev").append(document.querySelector("#agent-app .ns-action-status"));
       if (!needsKey) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
         if (first) {

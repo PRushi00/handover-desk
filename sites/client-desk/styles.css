@@ -39,6 +39,8 @@ details:has(> summary:focus-visible) { outline: 4px solid var(--ring, var(--blue
 /* No ring for mouse and touch (panel.js). Text fields keep theirs. */
 :root[data-input="pointer"] :is(:focus-visible, details:has(> summary:focus-visible)):not(textarea, select, input:not([type="checkbox"], [type="radio"])) { outline: none !important; }
 details[open] > summary { margin-bottom: 10px; }
+/* A link inside a sentence: a thinner ring close to it, clear of the words around. */
+p a:focus-visible { outline-width: 3px; outline-offset: 0; border-radius: 3px; }
 /* The ring follows the ground the control sits on, not its own text colour. */
 .blue, .red, .green { --ring: var(--yellow); }
 .yellow, .white, .bubble, .added, .items, .proof-body, .stage .message { --ring: var(--blue); }
@@ -86,7 +88,7 @@ html[data-view="check"] .bar .btn { display: none; }
 .cols { display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: 40px; font-size: 17px; }
 .cols b { display: block; font-size: 20px; margin-bottom: 10px; }
 .cols p { margin: 0; max-width: 36em; }
-.cols a { display: flex; align-items: center; min-height: 44px; }
+.cols a { display: flex; align-items: center; width: fit-content; min-height: 44px; }
 .legal { margin: 44px 0 0; font-size: 16px; }
 .wordmark { margin: 34px 0 -.14em -.05em; font-family: var(--head); font-size: 11.62cqi; font-weight: 850; font-stretch: 120%; letter-spacing: -.05em; line-height: 1; white-space: nowrap; }
 
@@ -329,7 +331,7 @@ main .receipt-line { margin: 0; font-weight: 800; font-size: clamp(22px, 2.4vw, 
 .three .hold { width: auto; height: 210px; margin: 0 0 22px; }
 main .three p { margin-top: 10px; }
 main .after { margin-top: 28px; }
-.faq details { margin-inline: -14px; padding: 16px 14px; border-bottom: 3px solid var(--ink); }
+.faq details { margin-inline: -14px; padding: 16px 14px 19px; background: linear-gradient(var(--ink), var(--ink)) bottom / calc(100% - 28px) 3px no-repeat; }
 .faq summary { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 44px; font-weight: 750; font-size: clamp(20px, 1.7vw, 25px); cursor: pointer; list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: "+"; font-weight: 850; font-size: 1.3em; line-height: .9; }
@@ -371,7 +373,7 @@ td summary { cursor: pointer; min-height: 44px; padding-top: 10px; }
 }
 
 .all, .own-case { margin-inline: -14px; padding-inline: 14px; }
-.own-case { margin-top: 48px; border-top: 2px solid var(--ink); }
+.own-case { margin-top: 48px; background: linear-gradient(var(--ink), var(--ink)) top / calc(100% - 28px) 2px no-repeat; }
 .own-case > summary { display: flex; align-items: center; min-height: 56px; font-weight: 700; cursor: pointer; }
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 16px; margin-bottom: 16px; }
 label { display: block; font-weight: 600; min-width: 0; }
@@ -465,9 +467,9 @@ dialog .actions { margin: 16px 0 0; }
 /* Without a key the chat holds only the runtime's setup note, which the lines above already say. A card still shows. */
 .chat.keyless #agent-app .ns-chat { min-height: 0 !important; }
 .chat.keyless #ns-msgs > .ns-msg.bot:first-child:not(.ns-consent) { display: none; }
-.chat.keyless:not(.question) #ns-msgs:not(:has(> :nth-child(2))) { display: none; }
-/* Developer material: the list of actions lies quietly at the chat's end, the rest under "For developers". */
-#agent-app .ns-action-status { order: 9; border-top: 1px solid var(--rule); color: var(--ns-muted); }
+.chat.keyless:not(.question) #ns-msgs:not(:has(> :nth-child(2), > .ns-consent, > .ns-linker)) { display: none; }
+/* Developer material, under "For developers". */
+#agent-app .ns-action-status { color: var(--ns-muted); }
 #agent-app .ns-settings { border: 2px solid var(--rule); border-radius: var(--r); padding: 0 12px; }
 #agent-app .dev { margin-top: 20px; border-top: 2px solid var(--rule); }
 #agent-app .dev > summary { color: var(--ns-muted); font-size: 14px; font-weight: 700; cursor: pointer; }
