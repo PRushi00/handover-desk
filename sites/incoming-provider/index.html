@@ -94,17 +94,18 @@
         <div class="doc2"><h3>Recovery plan for payments</h3><span>Loading the result.</span></div>
         <div class="doc2"><h3>Recovery plan for logins</h3><span>Loading the result.</span></div>
       </div>
-      <details class="card">
+      <details class="card" id="our-keys">
         <summary>Our public keys</summary>
-        <p>The client desk trusts only the key identifiers it pins.</p>
-        <div id="keys"><p>Loading the keys.</p></div>
+        <p>Anyone may see this key. It only checks our signatures and cannot make them. The matching secret key is never published.</p>
+        <div id="keys"><p>Loading the key.</p></div>
+        <p><a class="link" href=".well-known/handover-keys.json">Open the key file (for developers)</a></p>
       </details>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="cols">
-      <div><b>Keystone Managed Ops</b><p>Keystone is a made-up company. Its test runs on a throwaway database with three records, and it signs each result of the real test with <a href=".well-known/handover-keys.json">the public key it publishes</a>.</p></div>
+      <div><b>Keystone Managed Ops</b><p>Keystone is a made-up company. Its test runs on a throwaway database with three records, and it signs each result of the real test with <a href="#our-keys">the public key it publishes</a>.</p></div>
       <div><b>On this site</b><a href="#test">Run the test</a><a href="#checks">What we check</a><a href="#log">Past tests</a></div>
       <div><b>The other websites</b><a href="https://handover-client-desk.vercel.app/#back" data-site="client">Handover Desk, the customer</a><a href="https://handover-outgoing-provider.vercel.app/" data-site="outgoing">Ridgeline, the leaving provider</a><a href="https://github.com/PRushi00/handover-desk">The code on GitHub</a></div>
     </div>

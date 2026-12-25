@@ -57,11 +57,15 @@ async function renderKeys() {
   const body = await response.json();
   document.querySelector("#keys").replaceChildren(
     el("ul", { class: "keys" }, ...body.keys.map((key) => el("li", null,
-      el("strong", { text: keyName(key.keyId) }), `: ${key.alg}, signs ${String(key.use).replace(/-/g, " ")}s, created ${longDate(key.createdOn)}`))),
+      el("strong", { text: keyName(key.keyId) }), `: ${key.alg}, signs ${String(key.use).replace(/-/g, " ")}s, created ${longDate(key.createdOn)}. Key id `, el("code", { text: key.keyId })))),
   );
 }
 
 if (typeof document !== "undefined") {
+  // The footer's "public key" link opens the fold-out it points to; the browser then brings it under the bar.
+  const fold = document.querySelector("#our-keys");
+  document.addEventListener("click", (event) => { if (event.target.closest('a[href="#our-keys"]')) fold.open = true; });
+  if (location.hash === "#our-keys") fold.open = true;
   renderRuns().catch((error) => {
     document.querySelector("#runs").replaceChildren(el("p", { class: "error", text: `Could not load the test runs: ${error.message}` }));
   });

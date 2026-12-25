@@ -268,6 +268,15 @@ async function publishRequest(reference, button) {
   setTimeout(settle, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900);
 }
 
+/** The public key from the file the client desk reads it from, in words. */
+async function renderKey() {
+  const body = await (await fetch(new URL(".well-known/handover-keys.json", import.meta.url))).json();
+  document.querySelector("#keys").replaceChildren(
+    el("ul", { class: "keys" }, ...body.keys.map((key) => el("li", null,
+      el("strong", { text: keyName(key.keyId) }), `: ${key.alg}, signs ${String(key.use).replace(/-/g, " ")}s, created ${longDate(key.createdOn)}. Key id `, el("code", { text: key.keyId })))),
+  );
+}
+
 async function render({ dropped = false } = {}) {
   const reference = linkedReference();
   // With a reference, the API serves the version published for it, or version 1 until there is one.
@@ -299,6 +308,14 @@ if (typeof document !== "undefined") {
     document.querySelector("#task-heading").textContent = `Request ${shownRef(linked)}`;
     document.querySelector("#task-say").textContent = "Loading it.";
   }
+
+  // The footer's "public key" link opens the fold-out it points to; the browser then brings it under the bar.
+  const fold = document.querySelector("#our-keys");
+  document.addEventListener("click", (event) => { if (event.target.closest('a[href="#our-keys"]')) fold.open = true; });
+  if (location.hash === "#our-keys") fold.open = true;
+  renderKey().catch((error) => {
+    document.querySelector("#keys").replaceChildren(el("p", { class: "error", text: `Could not load the key: ${error.message}` }));
+  });
 
   render().catch((error) => {
     document.querySelector("#runbook").replaceChildren(el("p", { class: "error", text: `Could not load the plan: ${error.message}` }));

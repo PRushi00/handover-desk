@@ -90,12 +90,18 @@
         <div class="doc2"><h3>Passwords changed</h3><span>9 changed, none shown</span></div>
         <div class="doc2"><h3>List of past problems</h3><span>No named owner yet</span></div>
       </div>
+      <details class="card" id="our-keys">
+        <summary>Our public key</summary>
+        <p>Anyone may see this key. It only checks our signatures and cannot make them. The matching secret key is never published.</p>
+        <div id="keys"><p>Loading the key.</p></div>
+        <p><a class="link" href=".well-known/handover-keys.json">Open the key file (for developers)</a></p>
+      </details>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="cols">
-      <div><b>Ridgeline IT Services</b><p>Ridgeline is a made-up company. Its restore steps are adapted from GitLab’s public runbook <a href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md">PostgreSQL Backups: WAL-G</a>, MIT licence, Copyright GitLab, Inc. Each version is signed with <a href=".well-known/handover-keys.json">the public key Ridgeline publishes</a>.</p></div>
+      <div><b>Ridgeline IT Services</b><p>Ridgeline is a made-up company. Its restore steps are adapted from GitLab’s public runbook <a href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md">PostgreSQL Backups: WAL-G</a>, MIT licence, Copyright GitLab, Inc. Each version is signed with <a href="#our-keys">the public key Ridgeline publishes</a>.</p></div>
       <div><b>On this site</b><a href="#plan">Our plan</a><a href="#requests">Requests</a><a href="#documents">Documents</a></div>
       <div><b>The other websites</b><a href="https://handover-client-desk.vercel.app/#back" data-site="client">Handover Desk, the customer</a><a href="https://handover-incoming-provider.vercel.app/" data-site="incoming">Keystone, the new provider</a><a href="https://github.com/PRushi00/handover-desk">The code on GitHub</a></div>
     </div>
