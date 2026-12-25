@@ -303,6 +303,9 @@ await receiptLine.evaluate((n) => scrollTo(0, n.getBoundingClientRect().top + sc
 await hold(0.3);
 mark("receipt");
 await hold(3);
+await smooth(client.locator("#receipt-body section.blue h2"), 90);
+mark("tiles");
+await hold(3.5);
 await smooth(client.locator("#receipt-body .doc-cards"), 140);
 mark("accepted");
 await hold(3);

@@ -1,6 +1,6 @@
 # Shot list: second narration (25 December)
 
-Voice 105.6 s, video the same (limit 1:55). Footage is recorded at 1536x749 and shown at 1920x936 above a yellow caption band. Exact cut times are in `fit-plan.json` next to each render.
+Voice 112.0 s, video the same (limit 1:55). Footage is recorded at 1536x749 and shown at 1920x936 above a yellow caption band. Exact cut times are in `fit-plan.json` next to each render.
 
 ## How to rebuild
 1. `python demo/voice-edit.py` edits `demo/narration/Recording (3).m4a` into `voice-2.wav` (both git-ignored) and writes the phrase times. Cuts and pauses are one table at its top.
@@ -15,16 +15,18 @@ Voice 105.6 s, video the same (limit 1:55). Footage is recorded at 1536x749 and 
 | 0.00 to 11.50 | false start and the spoken heading "The problem" |
 | 58.46 to 60.92 | first try at "and we find the missing" |
 | 66.29 to 70.70 | "so you can try it with an AI key" (should have been "without") |
-| between lines | silence reset to 0.35 to 1.8 s |
+| between lines | silence reset to 0.35 to 3.6 s |
 
 ## Shots
 | Words | Picture |
 |---|---|
-| When a company changes its IT provider... But does it work? | title card, 103 out of its place |
+| When a company changes its IT provider | title card, 103 out of its place |
+| the old one leaves a backup plan | old provider site, "We're leaving. Here's our plan." |
+| But does it work? | title card again |
 | If a step is missing... | home: the company that looks after the data, leaving with 103 |
 | Handover Desk finds the problem... | home headline and the three accounts |
-| It's three websites... | desk, old provider site, new provider site |
-| Each has its own AI agent... after you say yes | How it works; Allow is pressed on "yes" |
+| It's three websites... Each has its own AI agent | desk, old provider site, new provider site |
+| and they only contact each other after you say yes | How it works; Allow is pressed on "yes" |
 | Here's how to use it. Press start... | home, Start pressed, documents asked, Allow, all signed |
 | Run the test... One of the three customer accounts is missing | Run the test pressed, Allow, 103 missing |
 | Find out why... missing step in the old provider's files | button pressed, Allow, reply, found line |
