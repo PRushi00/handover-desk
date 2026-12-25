@@ -110,6 +110,7 @@ const hash = (page) => page.evaluate(() => location.hash);
   const answers = JSON.parse(readFileSync(new URL("./story-answers.json", import.meta.url)));
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
   const [hidden, between, windows] = [[], [], []];
+  let afterSending = null;
   // Long results that cannot fit under the title in a window this low: there the title comes first.
   const tooLong = { "1366x650": ["3 done"], "1280x632": ["3 done"], "390x664": ["3 done", "4 done"], "390x844": ["3 done"] };
   await Promise.all([[1366, 650], [1280, 632], [1440, 900], [1600, 900], [768, 1024], [390, 844], [390, 664]].map(async ([width, height]) => {
@@ -181,14 +182,7 @@ const hash = (page) => page.evaluate(() => location.hash);
       await page.goto(`${CLIENT}#back`);
       await act("published").waitFor({ timeout: 60000 });
       await look("4 on the way back");
-      // A visitor who scrolled is left alone when nothing changed.
-      if (width > 1100) {
-        await page.evaluate(() => scrollBy({ top: 21, behavior: "instant" }));
-        const y = await page.evaluate(() => scrollY);
-        await page.evaluate(() => dispatchEvent(new Event("focus")));
-        await page.waitForTimeout(200);
-        if (await page.evaluate(() => scrollY) !== y) between.push(`moved a visitor who scrolled at ${size}`);
-      }
+      if (size === "1366x650") afterSending = await context.storageState();
       await work("published", "4", "Version two is out");
       await next("5", "Same test");
       await work("drill-2", "5", "All three");
@@ -210,6 +204,38 @@ const hash = (page) => page.evaluate(() => location.hash);
     }
     await context.close();
   }));
+  // "Always allow": each return to the tab looks for version two by itself. The page moves only when it is there.
+  {
+    const context = await browser.newContext({ viewport: { width: 1366, height: 650 }, storageState: afterSending });
+    await serveLocal(context);
+    await guard(context);
+    const [before] = answers["GET /api/evidence"];
+    const [after] = Object.entries(answers).find(([key]) => key.startsWith("GET /api/evidence?reference="))[1];
+    let published = false;
+    let reads = 0;
+    await context.route("**/api/evidence?reference=*", (route) => { reads += 1; return route.fulfill({ headers, json: published ? after : before }); });
+    const page = await context.newPage();
+    await page.goto(`${CLIENT}#check/4`);
+    const [provider] = await Promise.all([context.waitForEvent("page"), page.locator('[data-key="provider-link"]').click()]);
+    await provider.close();
+    await page.locator('[data-key="published"]:enabled').click({ timeout: 60000 });
+    await answer(page, "Always allow");
+    await page.locator("#step-4 .message.error").waitFor({ timeout: 30000 });
+    const back = async () => { const had = reads; await page.evaluate(() => dispatchEvent(new Event("focus"))); while (reads === had) await page.waitForTimeout(50); await page.waitForTimeout(500); };
+    await back();
+    await page.evaluate(() => { document.querySelector("#step-list").scrollIntoView({ behavior: "instant" }); scrollBy({ top: -30, behavior: "instant" }); });
+    const y = await page.evaluate(() => scrollY);
+    await back();
+    const still = await page.evaluate(() => scrollY);
+    if (still !== y) between.push(`looking for version two moved a visitor who scrolled: ${y} to ${still}`);
+    published = true;
+    await back();
+    await page.locator(".stage h2").filter({ hasText: "Version two is out" }).waitFor({ timeout: 10000 });
+    const { at, seen, button } = await placed(page);
+    if (at) between.push(`version two read by itself: ${at}`);
+    if (!seen) hidden.push(`version two read by itself: ${button}`);
+    await context.close();
+  }
   check("each step opens with its main button in view: from Start, after a result, on the way back (BUG-062)", hidden.length === 0, hidden.join(" | "));
   check("a step stands at the page top or right under the bar, so a tab is never half visible (BUG-064)", between.length === 0, between.join(" | "));
   check("the approve and exception windows open whole, and their list scrolls inside (BUG-063)", windows.length === 0, windows.join(" | "));

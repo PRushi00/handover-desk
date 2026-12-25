@@ -329,7 +329,7 @@ async function run(label, work, { quiet = false } = {}) {
   desk.staleWrite = false;
   message.at = where;
   renderAll();
-  showMessage();
+  if (!quiet) showMessage();
   pressed = { where, y: scrollY };
   try {
     const result = await work();
@@ -855,7 +855,7 @@ const SCREENS = [
     const link = new URL(desk.state.outgoing.origin);
     if (reference) link.searchParams.set("request", reference);
     const opened = viewState().opened;
-    const open = el("a", { class: opened ? "link touch-link" : "btn touch-link", "data-key": "provider-link", href: link.href, target: "_blank", rel: "noopener", text: "Open the leaving provider’s page", onclick: () => { keep({ opened: true }); setTimeout(() => { renderAll(); showStep(); }, 0); } });
+    const open = el("a", { class: opened ? "link touch-link" : "btn touch-link", "data-key": "provider-link", href: link.href, target: "_blank", rel: "noopener", text: "Open the leaving provider’s page", onclick: () => { keep({ opened: true }); setTimeout(() => { renderAll(); if (!opened) showStep(); }, 0); } });
     const read = button("published", "Read version two", () => readPublished(), { secondary: !opened });
     return {
       body: [
