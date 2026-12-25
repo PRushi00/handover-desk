@@ -35,21 +35,21 @@ const title = sheet(`
 ${tile(96, 520, "Came back", "101")}${tile(680, 520, "Came back", "102")}
 <div class="tile gap" style="left:1264px;top:520px"></div>
 ${tile(1290, 630, "Missing", "103", "fallen")}
-<p class="abs" style="left:96px;top:856px;font-size:30px;font-weight:600">The example companies and accounts are made up.</p>`);
+<p class="abs" style="left:96px;top:850px;font-size:46px;font-weight:650">The example companies and accounts are made up.</p>`);
 
 // The story's happy end: all three accounts back.
 const end = sheet(`
 <div class="abs logo head" style="left:96px;top:56px;font-size:76px;gap:30px">${logo.replaceAll('"60"', '"96"')}Handover Desk</div>
 <h1 class="abs" style="left:92px;top:200px;font-size:88px;width:1760px">Test the plan before you sign.</h1>
-<p class="abs head" style="left:92px;top:340px;font-size:60px;white-space:nowrap">handover-client-desk.vercel.app</p>
-${tile(96, 480, "Came back", "101")}${tile(680, 480, "Came back", "102")}${tile(1264, 480, "Came back", "103")}
-<p class="abs" style="left:96px;top:800px;width:1728px;font-size:32px;line-height:1.5;font-weight:600">Recovery steps adapted from the plan GitLab publishes for its own databases (MIT licence, Copyright GitLab, Inc.).<br>The companies and accounts are made up.</p>`);
+<p class="abs head" style="left:92px;top:340px;font-size:60px;white-space:nowrap;margin-top:-16px">handover-client-desk.vercel.app</p>
+${tile(96, 430, "Came back", "101")}${tile(680, 430, "Came back", "102")}${tile(1264, 430, "Came back", "103")}
+<p class="abs" style="left:96px;top:708px;width:1728px;font-size:44px;line-height:1.4;font-weight:600">Recovery steps adapted from the plan GitLab publishes for its own databases (MIT licence, Copyright GitLab, Inc.).<br>The companies and accounts are made up.</p>`);
 
 /** Words for the yellow band at the bottom (y 936 to 1080). `chip` sits in the band above the caption line, `note` top right. */
-const caption = (text, kind) => sheet(kind === "note"
+const caption = (text, kind, top = 858) => sheet(kind === "note"
   ? `<p class="abs" style="right:24px;top:80px;background:#d3230f;color:#fff;font-size:30px;font-weight:700;padding:10px 18px;border-radius:6px">${escape(text)}</p>`
   : kind === "chip"
-    ? `<p class="abs" style="left:50%;top:896px;transform:translateX(-50%);white-space:nowrap;background:#14130f;color:#fff;font-size:30px;font-weight:700;padding:6px 18px;border-radius:6px">${escape(text)}</p>`
+    ? `<p class="abs" style="left:50%;top:${top}px;transform:translateX(-50%);white-space:nowrap;background:#14130f;color:#fff;font-size:44px;font-weight:700;padding:8px 22px;border-radius:6px">${escape(text)}</p>`
     : `<div class="abs" style="left:0;bottom:0;width:1920px;height:144px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 60px;font-size:54px;line-height:1.14;font-weight:750;text-wrap:balance">${escape(text)}</div>`, "transparent");
 
 /** Draws pictures with one browser: await draw(html, file). */
@@ -65,7 +65,14 @@ export async function painter() {
     close: () => browser.close(),
   };
 }
-export { title, end, caption };
+// YouTube thumbnail, drawn at 1920x1080 and scaled to 1280x720.
+const thumb = sheet(`
+<div class="abs logo head" style="left:96px;top:56px;font-size:64px">${logo}Handover Desk</div>
+<h1 class="abs" style="left:88px;top:196px;font-size:164px;width:1800px">Test the plan<br>before you sign.</h1>
+${tile(96, 640, "Came back", "101")}${tile(680, 640, "Came back", "102")}
+<div class="tile gap" style="left:1264px;top:640px"></div>
+${tile(1290, 750, "Missing", "103", "fallen")}`);
+export { title, end, caption, thumb };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const dir = path.resolve(process.argv[2] ?? "tools/.tmp/video/cards");
@@ -73,6 +80,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const p = await painter();
   await p.draw(title, path.join(dir, "title.png"));
   await p.draw(end, path.join(dir, "end.png"));
+  await p.draw(thumb, path.join(dir, "thumbnail-1080.png")); // scale to 1280x720 for YouTube
   await p.close();
   console.log(`cards in ${dir}`);
 }

@@ -16,11 +16,11 @@ What is here (text and scripts are committed; videos, recordings and screenshots
 
 ## Make the video (after the deploy)
 
-1. `python demo/voice-edit.py`, then `node demo/record.mjs` (dry run) and `node demo/fit-voice.mjs` for a rough cut.
+1. `node demo/record.mjs` (dry run) and `node demo/fit-voice.mjs` for a rough cut. The edited voice is final: run `python demo/voice-edit.py` only to change it.
 2. `node demo/record.mjs --live`, then `npm run demo:daily`.
 3. `HD_RAW=demo/out/raw2 node demo/fit-voice.mjs --out demo/out/final2`. Output: `handover-desk-final.mp4`, `captions.srt`, `fit-plan.json`.
 
-Screenshots: `node demo/screenshots.mjs 1920 --live`, then `390 --live`.
+Screenshots: `node demo/screenshots.mjs 1920 --live`, then `390 --live`; `1536 --live` gives 3:2 for Devpost. Thumbnail: `node demo/cards.mjs <folder>` draws `thumbnail-1080.png`; scale it to 1280x720.
 
 ## Limits (say these when you show the cut)
 

@@ -77,7 +77,7 @@ const smooth = async (locator, gap = 90) => {
 };
 /** Scroll the target into view if needed, move the pointer there, then press: mark `name` is the press. */
 /** Step screens sit with their first line just under the menu, so no heading is cut. */
-const frame = (n) => smooth(client.locator(`#step-${n} .who`), 76);
+const frame = (n) => smooth(client.locator(`#step-${n} .who`), 92);
 const press = async (locator, name, pageName = "client") => {
   const target = locator.first();
   await target.waitFor({ timeout: 120000 });
@@ -102,9 +102,10 @@ const act = (key) => client.locator(`[data-key="${key}"]`);
 const step = (n) => client.locator(`#step-${n}`);
 const card = () => client.locator('button[data-d="allow"]:visible').first();
 // "Allow", never "Always allow": every contact then asks again.
-const allowIfAsked = async (name) => {
+const allowIfAsked = async (name, settle) => {
   if (!(await card().waitFor({ timeout: 4000 }).then(() => true, () => false))) return;
   if (!name) return card().click();
+  await settle?.(); // the step stays on screen beside the card
   mark(`${name}.card`);
   await hold(1.2);
   await press(card(), `${name}.allow`);
@@ -145,8 +146,8 @@ await press(client.locator("#v-how .gate-button"), "how.allow");
 await hold(3);
 await client.locator('a[href="#home"]').first().click();
 await client.locator("#start").waitFor();
-await client.evaluate(() => scrollTo(0, 0));
-await hold(1.5);
+await smooth(client.locator("#home-heading"), 72);
+await hold(0.8);
 mark("start.ready");
 await press(client.locator("#start"), "start");
 
@@ -195,10 +196,9 @@ if (!(await found.waitFor({ timeout: 4000 }).then(() => true, () => false))) {
   await allowIfAsked();
   await found.waitFor({ timeout: 60000 });
 }
+await frame(3); // the whole screen: heading, the labelled reply and the found step
 mark("find");
-await smooth(found, 260);
 await hold(4);
-await smooth(reply, 120);
 mark("reply.again");
 await hold(4);
 
@@ -251,6 +251,8 @@ await client.bringToFront();
 if (await act("published").count()) await act("published").click().catch(() => {}); // the desk may read it by itself
 await allowIfAsked();
 await step(4).locator('[data-key="next"]').waitFor({ timeout: 120000 });
+await frame(4);
+await hold(2.5); // "Version two is out" gets read
 
 // ---- step 5: all three come back ----
 await press(act("next"), "to5");
@@ -271,7 +273,7 @@ await hold(0.8);
 await frame(6);
 mark("s6");
 await press(act("check"), "check");
-await allowIfAsked("check");
+await allowIfAsked("check", () => frame(6));
 await allowIfAsked();
 const except = act("exception-incident-register");
 await except.waitFor({ timeout: 60000 });
@@ -296,21 +298,22 @@ mark("approve.dialog");
 await hold(1.5);
 await press(client.locator("#dialog-confirm"), "sign");
 const receiptLine = client.locator("#receipt-body .receipt-line").first();
-if (!(await receiptLine.waitFor({ timeout: 8000 }).then(() => true, () => false))) {
-  await act("next").click({ timeout: 120000 }); // "See the receipt"
-}
+// The desk may move to the receipt by itself, or stay on "Signed." with a "See the receipt" link.
+const see = client.locator('#step-6 [data-key="next"]:visible');
+await client.locator('#receipt-body .receipt-line:visible, #step-6 [data-key="next"]:visible').first().waitFor({ timeout: 120000 });
+if (await see.count()) await see.click();
 await receiptLine.waitFor({ timeout: 120000 });
-await receiptLine.evaluate((n) => scrollTo(0, n.getBoundingClientRect().top + scrollY - 110));
+await receiptLine.evaluate((n) => scrollTo(0, n.getBoundingClientRect().top + scrollY - 300));
 await hold(0.3);
 mark("receipt");
 await hold(3);
 await smooth(client.locator("#receipt-body section.blue h2"), 90);
 mark("tiles");
 await hold(3.5);
-await smooth(client.locator("#receipt-body .doc-cards"), 140);
+await smooth(client.locator("#receipt-body .doc-cards"), 250); // heading and all six cards
 mark("accepted");
 await hold(3);
-await smooth(receiptLine, 110);
+await smooth(receiptLine, 300);
 await press(act("verify"), "verify");
 await client.locator(".verify").waitFor({ timeout: 30000 });
 await smooth(client.locator(".verify"), 120);

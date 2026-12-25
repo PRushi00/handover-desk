@@ -17,8 +17,8 @@ import path from "node:path";
 import { publishVersionTwo, serveLocal } from "../tools/e2e/local.mjs";
 
 const width = Number(process.argv[2] ?? 1920);
-const height = { 1920: 1080, 1440: 900, 768: 1024, 390: 844 }[width];
-if (!height) throw new Error("width must be 1920, 1440, 768 or 390");
+const height = { 1920: 1080, 1440: 900, 768: 1024, 390: 844, 1536: 1024 }[width];
+if (!height) throw new Error("width must be 1920, 1536 (3:2, no full pages), 1440, 768 or 390");
 const ROOT = process.cwd();
 const LIVE = process.argv.includes("--live");
 const flat = process.env.SHOTS_DIR;
@@ -66,7 +66,7 @@ const shot = async (name, { target = page, full = false } = {}) => {
     return out;
   });
   problems.push(...found.map((p) => `${name}: ${p}`));
-  await target.screenshot({ path: path.join(OUT, `${flat ? `${width}-` : ""}${name}.png`), fullPage: full });
+  await target.screenshot({ path: path.join(OUT, `${flat ? `${width}-` : ""}${name}.png`), fullPage: full && width !== 1536 });
   console.log(`saved ${name}`);
 };
 const act = (key) => page.locator(`[data-key="${key}"]`);

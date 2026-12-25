@@ -1,9 +1,9 @@
 # Shot list: second narration (25 December)
 
-Voice 112.0 s, video the same (limit 1:55). Footage is recorded at 1536x749 and shown at 1920x936 above a yellow caption band. Exact cut times are in `fit-plan.json` next to each render.
+Voice 112.0 s, video 111.2 s (the quiet at the end is cut; limit 1:55). Footage is recorded at 1536x749 and shown at 1920x936 above a yellow caption band. Exact cut times are in `fit-plan.json` next to each render.
 
 ## How to rebuild
-1. `python demo/voice-edit.py` edits `demo/narration/Recording (3).m4a` into `voice-2.wav` (both git-ignored) and writes the phrase times. Cuts and pauses are one table at its top.
+1. Only if the voice must change: `python demo/voice-edit.py` edits `demo/narration/Recording (3).m4a` into `voice-2.wav` (both git-ignored) and writes the phrase times. Cuts and pauses are one table at its top.
 2. `node demo/record.mjs` (dry run) or `node demo/record.mjs --live` (after the deploy; resets the public demo, then run `npm run demo:daily`).
 3. `node demo/fit-voice.mjs` (rough) or `HD_RAW=demo/out/raw2 node demo/fit-voice.mjs --out demo/out/final2`.
 

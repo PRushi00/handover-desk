@@ -23,6 +23,8 @@ const VOICE = path.resolve(ROOT, opt("--voice", "demo/narration/voice-2.wav"));
 const { total, phrases } = JSON.parse(readFileSync(path.resolve(ROOT, opt("--timeline", "tools/.tmp/video2/timeline.json")), "utf8"));
 const { live, marks, sizes, pageColours, videos } = JSON.parse(readFileSync(path.join(RAW, "marks.json"), "utf8"));
 const LIMIT = 115;
+// The voice file has 2 s of quiet at its end: stop the video 1.2 s after the last word.
+const length = Math.min(total, phrases.at(-1).end + 1.2);
 if (total >= LIMIT) throw new Error(`voice is ${total} s, limit ${LIMIT}`);
 
 // ---- original-recording time -> video time ----
@@ -40,8 +42,8 @@ const SHOTS = [
   { t: 0, card: title },
   at(T(14.08) - 0.1, "outgoing", 0.3),
   { t: P.p2.start - 0.2, card: title },
-  at(T(17.76) - 0.3, "doors", 0.3),
-  at(T(24.52) - 0.3, "home", 0.3, 5), // capped before the recording scrolls on to the doors
+  { ...at(T(17.76) - 0.3, "doors", 0.3), push: true },
+  { ...at(T(24.52) - 0.3, "home", 0.3, 5), push: true }, // capped before the recording scrolls on to the doors
   at(T(30.26) - 0.1, "outgoing"),
   at(T(31.46) - 0.1, "incoming"),
   on(T(34.38) - 0.1, "how.allow", T(36.64)),
@@ -59,7 +61,7 @@ const SHOTS = [
   on(T(55.45), "explain", T(55.95)),
   at(P.p12.start - 0.1, "explain.card", 0, 1), // the reply and the card to search the old files
   on(P.p13.start - 0.7, "explain.allow", P.p13.start + 0.1),
-  at(P.p13.start + 0.6, "reply", 0.5),
+  at(P.p13.start + 0.75, "find", 0), // the found step lands on "we find the missing step"
   at(P.p14.start - 0.3, "reply.again", 0.1),
   on(P.p15.start - 0.6, "to4", P.p15.start - 0.15),
   on(P.p15.start, "ask", T(71.15)),
@@ -82,7 +84,7 @@ const SHOTS = [
   at(P.p20.end + 0.1, "ready", 0.1, 1),
   on(P.p20.end + 1.6, "approve", P.p20.end + 2.1),
   on(P.p21.start - 0.05, "sign", T(89.45)),
-  at(T(90.15), "receipt"),
+  at(T(90.15) - 0.3, "receipt"), // the signing line is not held
   at(T(91.0), "tiles", 0.1),
   at(T(92.1), "accepted", 0.8),
   on(P.p22.start - 0.4, "verify", T(93.9)),
@@ -124,7 +126,7 @@ const CUES = [
 ];
 const CHIPS = [
   [P.p14.start, P.p14.end + 0.9, "Recorded reply. No AI key needed."],
-  [P.p25.start, P.p26.end + 0.5, "Recovery steps: GitLab’s runbook. MIT licence, Copyright GitLab, Inc."],
+  [P.p25.start, P.p26.end + 0.5, "Recovery steps: GitLab’s runbook. MIT licence, Copyright GitLab, Inc.", 768], // above the next section's heading
 ];
 const cues = CUES.map(([src, text], i) => {
   const p = [...phrases].reverse().find((x) => src >= x.src[0] - 0.4);
@@ -145,7 +147,7 @@ mkdirSync(SEG, { recursive: true });
 const paint = await painter();
 const parts = [];
 const plan = [];
-const frames = [...SHOTS.map((s) => Math.round(s.t * 30)), Math.round(total * 30)];
+const frames = [...SHOTS.map((s) => Math.round(s.t * 30)), Math.round(length * 30)];
 for (const [i, shot] of SHOTS.entries()) {
   const n = frames[i + 1] - frames[i];
   if (n <= 0) throw new Error(`shot ${i} (${shot.mark}) has no time: ${shot.t.toFixed(2)}`);
@@ -165,7 +167,9 @@ for (const [i, shot] of SHOTS.entries()) {
       : "scale=1920:936:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:936:0:0";
     // setpts then fps before the clone-pad: a slot longer than the footage holds the last frame.
     const length = Math.min(n / 30, shot.play, probe(src) - from);
-    run(["-ss", from.toFixed(3), "-t", length.toFixed(3), "-i", src, "-vf", `${fit},${band},tpad=stop=-1:stop_mode=clone`, ...enc]);
+    // A slow push-in (4%) so a long still page is not a frozen picture.
+    const push = shot.push ? `,scale=w='2*trunc(960*(1+0.04*t/${(n / 30).toFixed(2)}))':h=-2:eval=frame:flags=lanczos,crop=1920:936:(iw-1920)/2:0` : "";
+    run(["-ss", from.toFixed(3), "-t", length.toFixed(3), "-i", src, "-vf", `${fit},fps=30,tpad=stop=-1:stop_mode=clone${push},${band}`, ...enc]);
   }
   parts.push(out);
   plan.push({ shot: i, start: +shot.t.toFixed(2), seconds: +(n / 30).toFixed(2), show: shot.card ? "card" : shot.mark });
@@ -177,7 +181,7 @@ run(["-f", "concat", "-safe", "0", "-i", list, "-c", "copy", picture]);
 
 const marksOnTop = [
   ...cues.map((c) => ({ ...c, html: caption(c.text) })),
-  ...CHIPS.map(([start, end_, text]) => ({ start, end: end_, html: caption(text, "chip") })),
+  ...CHIPS.map(([start, end_, text, top]) => ({ start, end: end_, html: caption(text, "chip", top) })),
   ...(live ? [] : [{ start: 0, end: total, html: caption("ROUGH CUT: stand-in pictures", "note") }]),
 ];
 for (const [k, m] of marksOnTop.entries()) {
@@ -189,12 +193,12 @@ const graph = path.join(SEG, "overlay.txt");
 writeFileSync(graph, marksOnTop.map((m, k) => `[${k ? `v${k}` : "0:v"}][${k + 1}:v]overlay=enable='between(t,${m.start.toFixed(3)},${m.end.toFixed(3)})'[v${k + 1}]`).join(";\n"));
 const finalMp4 = path.join(OUT, live ? "handover-desk-final.mp4" : "handover-desk-rough.mp4");
 run(["-reinit_filter", "0", "-i", picture, ...marksOnTop.flatMap((m) => ["-i", m.png]), "-i", VOICE, "-/filter_complex", graph,
-  "-map", `[v${marksOnTop.length}]`, "-map", `${marksOnTop.length + 1}:a`, "-t", total.toFixed(3),
+  "-map", `[v${marksOnTop.length}]`, "-map", `${marksOnTop.length + 1}:a`, "-t", length.toFixed(3),
   "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
   "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", finalMp4]);
 
 const ts = (s) => new Date(Math.round(s * 1000)).toISOString().slice(11, 23).replace(".", ",");
 writeFileSync(path.join(OUT, "captions.srt"), cues.map((c, i) => `${i + 1}\n${ts(c.start)} --> ${ts(c.end)}\n${c.text}\n`).join("\n"));
-writeFileSync(path.join(OUT, "fit-plan.json"), JSON.stringify({ live, total, shots: plan }, null, 2));
+writeFileSync(path.join(OUT, "fit-plan.json"), JSON.stringify({ live, total: length, shots: plan }, null, 2));
 const lufs = spawnSync("ffmpeg", ["-hide_banner", "-i", finalMp4, "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr;
 console.log(`${finalMp4}\n${probe(finalMp4)} s, ${plan.length} shots, ${cues.length} cues, ${[...lufs.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].pop()?.[1]} LUFS, true peak ${[...lufs.matchAll(/Peak:\s+(-?[\d.]+) dBFS/g)].pop()?.[1]} dBFS`);
