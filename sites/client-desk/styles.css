@@ -325,7 +325,7 @@ main .receipt-line { margin: 0; font-weight: 800; font-size: clamp(22px, 2.4vw, 
 .receipt-table td:last-child { overflow-wrap: anywhere; }
 /* Phones: each accepted version is a small block, so nothing hides behind a sideways scroll. */
 @media (max-width: 560px) {
-  /* "Step 4 of 6. Asks ..." stays on one line, and as tall as before. */
+  /* "Step 4 of 6. Asks ..." is smaller here so most steps keep one line; each line is as tall as before. */
   main .stage .who { font-size: 14px; line-height: 26px; }
   .receipt-table { min-width: 0; }
   .receipt-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

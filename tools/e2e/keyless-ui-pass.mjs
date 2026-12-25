@@ -138,6 +138,7 @@ check("step-4 provider link is at least 44 px tall (BUG-029)", linkH >= 44, `${l
 // The operator publishes v2 on the provider's own page, reached by the link with the reference.
 const [provider] = await Promise.all([context.waitForEvent("page"), act("provider-link").click()]);
 await provider.getByRole("button", { name: /^Publish (runbook )?version (2|two)/ }).click();
+await provider.locator("#publish-dialog[open]").getByRole("button", { name: "Publish it", exact: true }).click();
 await provider.waitForTimeout(4000);
 await provider.close();
 await page.bringToFront();

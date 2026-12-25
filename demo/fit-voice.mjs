@@ -64,9 +64,9 @@ const SHOTS = [
   on(P.p15.start - 0.6, "to4", P.p15.start - 0.15),
   on(P.p15.start, "ask", T(71.15)),
   on(T(71.9), "send", P.p15.end + 1.1),
-  on(P.p16.start - 0.35, "publish", T(73.36) + 0.1),
-  on(T(73.36) + 0.4, "publish.ok", T(74.15)), // "Publish it", in the page's own window
-  at(T(74.15) + 0.3, "published"),
+  on(P.p16.start - 0.35, "publish", T(73.36) - 0.4),
+  on(T(73.36) + 0.1, "publish.ok", T(73.36) + 1.3), // "Publish it": the window and the pointer moving to it are seen
+  at(T(73.36) + 1.6, "published"),
   on(P.p16.end + 0.9, "to5", P.p16.end + 2.9), // "Version two is out" gets read
   on(P.p17.start - 0.4, "drill2", T(76.2)),
   on(T(76.35), "drill2.allow", P.p17.end + 0.4),

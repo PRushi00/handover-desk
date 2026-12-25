@@ -48,7 +48,7 @@ Not in the script on purpose: any statistic, any compliance claim, the DORA arti
 
 ## Known gaps in the cut (say nothing that hides them)
 
-1. **The provider's native confirm() for publishing is not on camera.** Playwright cannot record a native dialog. A desktop grab of the window was tried and came out black; it was discarded. The publish beat (0:48.8 to 0:56.8) shows the operator page only. The caption does not claim the dialog is shown. Fix later: a headed recording on a machine where the window grab works, or a sign-off from the user that the gap stays.
+1. **The publish question is on camera.** Ridgeline's page asks in its own window and the recording presses "Publish it" (demo/record.mjs, mark publish.ok).
 2. **Dense page at 1080p.** The desk is a long page. Text is small at phone size; the captions carry the story (C-rule, phone-readable captions). A tighter zoomed cut is a possible next round.
 3. **Popup is letterboxed.** The provider's write window is a smaller window; it sits on a dark-grey band. Acceptable, not a fault.
 4. **No music.** None is needed; no code-made track was added.

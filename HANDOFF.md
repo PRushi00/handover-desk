@@ -108,7 +108,7 @@ After a deploy: confirm the three URLs return 200, run the Stage 1 checker, Ligh
 - **`../_vendor/agentic-web` is outside the repo.** `serve:client`, `tools/dev-router.mjs`, `tools/e2e/gate1-c43.mjs` and the Stage 1 checker expect it beside the repo folder.
 - **Blob token is short-lived.** `npm run demo:reset` fails with "No blob credentials found" when it expires. Fix: `cd sites/outgoing-provider && vercel env pull .env.local --yes --scope sussy3` (needs CLI login; never print the file). A stale token can also make provider reads fail mid-test (that was the likely trigger of the rare BUG-R20 readiness stall).
 - **The voice file and all video media are gitignored** (`demo/narration/voice.*`, `demo/out/`, `demo/screenshots/`). In a cloud session, upload the voice file into `demo/narration/` directly. Do not commit it: once the repo goes public, history would expose it.
-- **Native dialogs**: the Claude browser pane can't answer `confirm()` (publish, start over); use Playwright for those flows.
+- **Dialogs**: publish (on Ridgeline) and start over ask in the page's own window, not `confirm()`.
 - **Runtime limits**: one message has a 90-second deadline in the vendored runtime; slow free models can run out before a cross-site handoff (it happens on the next message). Don't edit `sites/*/runtime/`.
 - **Test text**: visible references show without the hyphen ("REQ8A6FD8"); scripts match `REQ-?…`. Keep any new test matching both.
 - **Layout-shift reservations**: provider pages reserve space for late content (`#runbook`, `#runs`, `#keys` min-heights measured on production). Re-measure if their content changes.
