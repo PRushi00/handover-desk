@@ -66,9 +66,9 @@ const SHOTS = [
   on(P.p15.start - 0.6, "to4", P.p15.start - 0.15),
   on(P.p15.start, "ask", T(71.15)),
   on(T(71.9), "send", P.p15.end + 1.1),
-  on(P.p16.start - 0.35, "publish", T(73.36) - 0.4),
-  on(T(73.36) + 0.1, "publish.ok", T(73.36) + 1.3), // "Publish it": the window and the pointer moving to it are seen
-  at(T(73.36) + 1.6, "published"),
+  { ...on(P.p16.start - 0.35, "publish", T(73.36) - 0.4), zoom: 1.1 },
+  { ...on(T(73.36) + 0.1, "publish.ok", T(73.36) + 1.3), zoom: 1.1 }, // "Publish it": the window and the pointer moving to it are seen
+  { ...at(T(73.36) + 1.6, "published"), zoom: 1.07 },
   on(P.p16.end + 0.9, "to5", P.p16.end + 2.9), // "Version two is out" gets read
   on(P.p17.start - 0.4, "drill2", T(76.2)),
   on(T(76.35), "drill2.allow", P.p17.end + 0.4),
@@ -89,7 +89,7 @@ const SHOTS = [
   at(T(92.1), "accepted", 0.8),
   on(P.p22.start - 0.4, "verify", T(93.9)),
   at(T(94.4), "verified"),
-  at(P.p23.start - 0.3, "real", 0.1),
+  { ...at(P.p23.start - 0.3, "real", 0.1), zoom: 1.09 },
   { t: P.p27.start - 0.35, card: end },
 ].filter((s) => s.card || marks[s.mark] || (console.log(`no mark "${s.mark}": shot skipped`), false));
 
@@ -126,7 +126,7 @@ const CUES = [
 ];
 const CHIPS = [
   [P.p14.start, P.p14.end + 0.9, "Recorded reply. No AI key needed."],
-  [P.p25.start, P.p26.end + 0.5, "Recovery steps: GitLab’s runbook. MIT licence, Copyright GitLab, Inc.", 768], // above the next section's heading
+  [P.p25.start, P.p26.end + 0.5, "Recovery steps: GitLab’s runbook. MIT licence, Copyright GitLab, Inc.", 850], // on the white strip under the green section
 ];
 const cues = CUES.map(([src, text], i) => {
   const p = [...phrases].reverse().find((x) => src >= x.src[0] - 0.4);
@@ -163,13 +163,15 @@ for (const [i, shot] of SHOTS.entries()) {
     const from = Math.max(0, mark.t - shot.pre);
     const popup = mark.page === "popup";
     const fit = popup
-      ? `crop=${sizes.popup.join(":")}:0:0,scale=1920:936:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:936:(ow-iw)/2:0:color=${hex(pageColours.popup)}`
+      ? `crop=${sizes.popup[0]}:${Math.round(sizes.popup[1] * 0.946)}:0:${Math.round(sizes.popup[1] * 0.054)},scale=1920:936:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:936:(ow-iw)/2:0:color=${hex(pageColours.popup)}`
       : "scale=1920:936:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:936:0:0";
     // setpts then fps before the clone-pad: a slot longer than the footage holds the last frame.
     const length = Math.min(n / 30, shot.play, probe(src) - from);
-    // A slow push-in (4%) so a long still page is not a frozen picture.
-    const push = shot.push ? `,scale=w='2*trunc(960*(1+0.04*t/${(n / 30).toFixed(2)}))':h=-2:eval=frame:flags=lanczos,crop=1920:936:(iw-1920)/2:0` : "";
-    run(["-ss", from.toFixed(3), "-t", length.toFixed(3), "-i", src, "-vf", `${fit},fps=30,tpad=stop=-1:stop_mode=clone${push},${band}`, ...enc]);
+    // A slow push-in (2%, anchored at the bottom) so a long still page is not a frozen picture.
+    const push = shot.push ? `,scale=w='2*trunc(960*(1+0.02*t/${(n / 30).toFixed(2)}))':h=-2:eval=frame:flags=lanczos,crop=1920:936:(iw-1920)/2:ih-936` : "";
+    // A still zoom from the top: keeps a line sliced by the page fold out of the picture.
+    const zoom = shot.zoom ? `,scale=${2 * Math.round(960 * shot.zoom)}:-2:flags=lanczos,crop=1920:936:(iw-1920)/2:0` : "";
+    run(["-ss", from.toFixed(3), "-t", length.toFixed(3), "-i", src, "-vf", `${fit},fps=30,tpad=stop=-1:stop_mode=clone${push}${zoom},${band}`, ...enc]);
   }
   parts.push(out);
   plan.push({ shot: i, start: +shot.t.toFixed(2), seconds: +(n / 30).toFixed(2), show: shot.card ? "card" : shot.mark });
