@@ -2,7 +2,7 @@
 
 A new upload gets a new link. The old video (https://youtu.be/uYBiDMuaCl8) cannot be replaced in place.
 
-File: `demo/out/final2/handover-desk-final.mp4` (made by the demo agent; not there yet when this was written). Captions: `demo/out/final2/captions.srt`. Length about 1:52, the owner's own voice, no music.
+File: `demo/out/final2/handover-desk-final.mp4` (final, 1:51). Captions: `demo/out/final2/captions.srt`. Thumbnail: `demo/out/final2/thumbnail.png`. Length 1:51, the owner's own voice, no music.
 
 ## Settings
 
@@ -21,7 +21,7 @@ Handover Desk: test the old IT provider's backup plan before you sign
 
 ## Description
 
-Check the chapter times against the final captions before saving. They come from the rough cut.
+Chapter times checked against the final captions.
 
 ```
 When a company changes its IT provider, the old one leaves a backup plan. But does it work? Handover Desk makes the new provider try it on a practice copy before you sign.

@@ -165,10 +165,10 @@ https://github.com/PRushi00/handover-desk
 VIDEO_LINK
 ```
 
-## Images (retake first, see devpost-steps.md)
+## Images
 
-Thumbnail: demo/screenshots/1920/01-home.png. It is a full page shot: crop the top to 3:2.
-Gallery: 06-step2-failed.png, 16-step5-passed.png, 22-receipt.png (tall: crop the top).
+In demo/screenshots/new/, all 3:2, captions in captions.txt.
+Thumbnail: 1-home.png. Gallery: 2-step2-failed.png, 3-step3-found.png, 4-step5-passed.png, 5-step6-refused.png, 6-receipt-verified.png.
 
 ## Additional info
 
@@ -178,7 +178,7 @@ Website URL:
 https://handover-client-desk.vercel.app/
 ```
 
-Screenshots: 06-step2-failed.png and 16-step5-passed.png.
+Screenshots: 2-step2-failed.png and 4-step5-passed.png.
 
 Tools note (if the form asks which tools were used):
 
