@@ -1210,6 +1210,7 @@ function renderReceipt() {
     el("h2", { text: "Signatures" }),
     el("ul", { class: "signatures" }, ...signatureLines(receipt)),
     el("p", { class: "limits", text: receipt.limits }),
+    el("p", { text: $("#limits-plain").textContent }),
     el("p", { class: "fine", text: `${caseLabel(receipt.handoverId)}. All companies and accounts are made up.` }));
   const accepted = el("section", { class: "blue seen" },
     el("h2", { text: "All three came back" }),
