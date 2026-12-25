@@ -270,6 +270,8 @@ function confirmDialog({ title, body, args = "", confirmLabel, reason = false })
   // Escape closes without a new returnValue; an earlier "confirm" must never carry over.
   dialog.returnValue = "";
   dialog.showModal();
+  // The list scrolls, so it takes keyboard focus too: the first focus stays where the visitor acts (BUG-063).
+  (reason ? reasonInput : $("#dialog-confirm")).focus();
   return new Promise((resolve) => {
     dialog.addEventListener("close", () => {
       resolve({ ok: dialog.returnValue === "confirm", reason: reasonInput.value.trim() });
