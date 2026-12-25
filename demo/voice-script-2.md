@@ -1,17 +1,25 @@
-# Voice script for the new video (25 December 2026)
+# Voice script for the new video (25 December 2026, second version)
 
-Recorded by the entrant in their own voice. 13 lines, about 200 words, about 1:45 with pauses. Limit 2:00. One second of silence between lines, so each line can be matched to its picture.
+Recorded by the entrant in their own voice. 14 lines. Limit 2:00. One second of silence between lines, so each line can be matched to its picture.
 
-1. You're changing your IT company. The old one says its backup plan works. Did anyone test it?
-2. Handover Desk tests it before you sign. It's three websites: yours, the old company's, and the new company's.
-3. Each one has its own AI agent. They ask each other for facts, but only after you say yes.
-4. First, we get the old company's plan, digitally signed.
-5. The new company tries it on a practice copy with three customer accounts. One doesn't come back.
-6. Its agent says what's missing. This reply is recorded, so you need no AI key.
-7. We find the missing step in the old company's own files.
-8. So we ask for a fix. Nothing is sent until you confirm.
-9. The old company publishes version two. Same test again, and all three accounts come back.
-10. Then fixed rules, not AI, decide if each document passes. One is refused, so you must give a reason to accept it.
-11. No AI can sign. Only you can. And you get a receipt anyone can check.
-12. The test and the signatures are real. The recovery steps are adapted from GitLab's public plan. The companies and accounts are made up.
-13. Handover Desk. Test the plan before you sign.
+The problem
+1. When a company changes its IT provider, the old one leaves a backup plan. But does it work?
+2. If a step is missing, you might only find out after a crash, when the old team is gone.
+
+What it is
+3. Handover Desk finds the problem before you sign.
+4. It's three websites: yours, the old provider's, and the new provider's. Each has its own AI agent, and they only contact each other after you say yes.
+
+How to use it
+5. Here's how it works. Press start, and get the old provider's documents, all digitally signed.
+6. Run the test. The new provider tries the plan on a practice copy. One of three customer accounts is missing.
+7. Find out why. Its agent says what it needs, and we find the missing step in the old provider's files.
+8. That reply is recorded, so you can try it without an AI key.
+9. Ask for the fix. The old provider publishes version two.
+10. Test again. All three accounts come back.
+11. Now fixed rules, not AI, check every document. One is refused, so to go on, you must write down why you accept it.
+12. Only you can sign. Your receipt shows what was tested and what you accepted, and anyone can check it.
+
+What is real
+13. The test and the signatures are real. The recovery steps are adapted from GitLab's public plan. The companies and accounts are made up.
+14. Handover Desk. Test the plan before you sign.
