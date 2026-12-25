@@ -484,6 +484,8 @@ dialog .actions { margin: 16px 0 0; }
   .stage .tiles :is(.tile, .hole) { min-height: 112px; }
   .stage .tiles .tile.doc { gap: 6px; padding: 10px 14px; }
   main .stage :is(.tiles, .go) { margin-top: 18px; }
+  /* In the lower tiles 103 stays as large beside 101 and 102 as on a taller screen. */
+  html[data-view="check"] #lost.say b { font-size: min(30cqw, 64cqh); }
 }
 
 /* ---------- tablet and phone ---------- */
