@@ -3,7 +3,7 @@
 // download. Screenshots and the downloaded receipt go to tools/.tmp/evidence/integration/.
 // HD_LOCAL=1: see local.mjs.
 import { chromium } from "playwright";
-import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { serveLocal } from "./local.mjs";
 import os from "node:os";
 import path from "node:path";
@@ -244,6 +244,27 @@ const [download] = await Promise.all([page.waitForEvent("download"), act("downlo
 const file = path.join(OUT, "receipt-ui-download.json");
 await download.saveAs(file);
 check("receipt downloaded", true, path.relative(process.cwd(), file));
+
+// BUG-060: the same receipt where it is already tomorrow and where it is still yesterday (at any hour one of the two is not the UTC date).
+{
+  const { signedAt } = JSON.parse(readFileSync(file, "utf8")).signatures.bankOrganisation.signature;
+  const other = await chromium.launch();
+  const read = [];
+  for (const timezoneId of ["Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
+    const elsewhere = await other.newContext({ storageState: await context.storageState(), timezoneId });
+    await serveLocal(elsewhere);
+    const there = await elsewhere.newPage();
+    await there.goto(`${CLIENT}#receipt`);
+    const date = new Date(signedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: timezoneId });
+    const line = await there.locator(".receipt-line").innerText();
+    const signature = await there.locator(".signatures li").filter({ hasText: "approval signed by" }).innerText();
+    await there.locator('[data-key="verify"]').click();
+    const accepted = await there.locator(".verify li").filter({ hasText: " accepted at " }).innerText();
+    read.push({ ok: line.endsWith(` on ${date}.`) && signature.endsWith(` on ${date}.`) && accepted.includes(`${signedAt} (UTC)`), line: line.slice(-24), signature: signature.slice(-24), date });
+  }
+  await other.close();
+  check("the receipt shows the visitor's own date, and labels the raw signed time UTC (BUG-060)", read.every(({ ok }) => ok), JSON.stringify(read));
+}
 
 // BUG-021: at phone and tablet widths the six items have no sideways scroller and the quote sits inside its panel.
 await page.goto(`${CLIENT}#how`);

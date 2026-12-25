@@ -586,10 +586,10 @@ function startOver() {
 
 // ---------- rendering helpers ----------
 
-/** Display only: "HD-20261217-54E0" reads as "Case 54E0 · opened 17 December 2026"; the stored id is unchanged. */
+/** Display only: "HD-20261217-54E0" reads as "Case 54E0, opened 17 December 2026 (UTC)": the stored id holds the UTC day and no time. */
 function caseLabel(id) {
   const m = /^HD-(\d{4})(\d{2})(\d{2})-([0-9A-Z]+)$/.exec(id || "");
-  return m ? `Case ${m[4]}, opened ${longDate(`${m[1]}-${m[2]}-${m[3]}`)}` : (id || "Handover case");
+  return m ? `Case ${m[4]}, opened ${longDate(`${m[1]}-${m[2]}-${m[3]}`)} (UTC)` : (id || "Handover case");
 }
 
 /** Display only: "R-07" reads "R07". Stored codes, the receipt JSON and signed data are unchanged. */
@@ -614,6 +614,9 @@ function longDate(iso) {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`) : null;
   return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (iso || "");
 }
+
+/** Display only: the visitor's own date for a full signed time (BUG-060). */
+const ownDate = (time) => new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 // ---------- pictures: record tiles, document tiles and the pictogram figure ----------
 
@@ -1105,7 +1108,7 @@ function renderReceipt() {
     cards(receipt.items.map((entry) => [PLAIN[entry.id], entry.exception ? `Named exception: ${entry.exception}` : `Version ${entry.version}. ${entry.status}.`, Boolean(entry.exception)])));
   body.replaceChildren(
     el("section", { class: "white" },
-      el("p", { class: "receipt-line", text: `${plainName(desk.state.bank)} approved the handover of “${receipt.service}” on ${longDate(receipt.decision.decidedAt.slice(0, 10))}.` }),
+      el("p", { class: "receipt-line", text: `${plainName(desk.state.bank)} approved the handover of “${receipt.service}” on ${ownDate(receipt.decision.decidedAt)}.` }),
       el("div", { class: "actions no-print" },
         button("download", "Download the receipt", download, { needsRuntime: false }),
         button("verify", "Verify this receipt", verifyStoredReceipt, { needsRuntime: false, secondary: true }),
@@ -1125,7 +1128,7 @@ function signatureLines(receipt) {
     ? `Incoming provider: drill on ${dc(sig.incoming.result.code)} version ${sig.incoming.result.runbookVersion} ${sig.incoming.result.result}, signed by ${keyName(sig.incoming.result.signature.keyId)} (demo trust anchor).`
     : "Incoming provider: no signed drill result.");
   lines.push(sig.bankOrganisation
-    ? `Bank organisation: approval signed by ${keyName(sig.bankOrganisation.signature.keyId)} on ${longDate(String(sig.bankOrganisation.signature.signedAt).slice(0, 10))}.`
+    ? `Bank organisation: approval signed by ${keyName(sig.bankOrganisation.signature.keyId)} on ${ownDate(sig.bankOrganisation.signature.signedAt)}.`
     : "Bank organisation: not signed.");
   lines.push(sig.approver
     ? `Approver: ${sig.approver.label}, key ${sig.approver.event.approverKeyId} (proves this browser only).`
@@ -1138,7 +1141,7 @@ function renderVerification(result) {
   const passed = result.checks.filter((check) => check.ok).length;
   return el("div", { class: "verify" },
     el("h2", { text: result.ok ? `Receipt is valid: ${passed} of ${result.checks.length} checks pass` : "Receipt check: not valid" }),
-    el("ul", null, ...result.checks.map((check) => el("li", { class: check.ok ? "pass" : "fail", text: `${check.ok ? "Pass" : "Fail"}, ${check.check}: ${check.reason}` }))));
+    el("ul", null, ...result.checks.map((check) => el("li", { class: check.ok ? "pass" : "fail", text: `${check.ok ? "Pass" : "Fail"}, ${check.check}: ${check.reason.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "$& (UTC)")}` }))));
 }
 
 // ---------- How it works: the six items in full, and the visitor's own case ----------
