@@ -1,14 +1,14 @@
-// Records the screen footage for the video: one clip per spoken line (demo/shot-list.md), keyless,
-// 1440x810 so the text stays readable on a phone, popup blocking ON.
+// Records the screen footage for the video, keyless, popup blocking ON. It does not try to match the
+// voice: it walks the check once and notes the time of every press and result (marks.json).
+// demo/fit-voice.mjs cuts from mark to mark on the spoken words (demo/shot-list.md).
 //
 //   node demo/record.mjs            DRY RUN: offline (demo/local-api.mjs), nothing reaches the live API,
-//                                   output in tools/.tmp/video/raw/. Checks every selector.
+//                                   output in tools/.tmp/video2/raw/. Checks every selector.
 //   node demo/record.mjs --live     the real recording, after the deploy. Resets the public demo state,
-//                                   sends one request and publishes version two; output in demo/out/raw/.
+//                                   sends one request and publishes version two; output in demo/out/raw2/.
 //
 // Base URLs: HD_CLIENT, HD_OUTGOING, HD_INCOMING (default: the public sites). HD_RAW: output folder.
-// Writes video/<page>.webm, beats.json (where each line starts, and the moment that must land on the
-// words: demo/fit-voice.mjs cuts on these), receipt.json and verify-output.txt.
+// Selectors are data-key, ids and structure, so changed wording does not break them.
 // Never types credentials. No AI key is used.
 import { chromium } from "playwright";
 import { spawnSync } from "node:child_process";
@@ -21,22 +21,22 @@ const slash = (u) => u.replace(/\/?$/, "/");
 const CLIENT = slash(process.env.HD_CLIENT ?? "https://handover-client-desk.vercel.app/");
 const PROVIDER = slash(process.env.HD_OUTGOING ?? "https://handover-outgoing-provider.vercel.app/");
 const INCOMING = slash(process.env.HD_INCOMING ?? "https://handover-incoming-provider.vercel.app/");
-const RAW = path.resolve(ROOT, process.env.HD_RAW ?? (LIVE ? "demo/out/raw" : "tools/.tmp/video/raw"));
+const RAW = path.resolve(ROOT, process.env.HD_RAW ?? (LIVE ? "demo/out/raw2" : "tools/.tmp/video2/raw"));
 const VID = path.join(RAW, "video");
-const SIZE = { width: 1440, height: 810 };
+// 1536x749 is the picture above the caption band (1920x936) divided by 1.25.
+const SIZE = { width: 1536, height: 749 };
 rmSync(RAW, { recursive: true, force: true });
 mkdirSync(VID, { recursive: true });
 
 const T0 = Date.now();
 const now = () => +((Date.now() - T0) / 1000).toFixed(2);
 const hold = (s) => new Promise((r) => setTimeout(r, s * 1000));
-const lines = {};
+const marks = {};
 const pageStarts = {};
+const pageColours = {};
+const sizes = {};
 const videos = {};
 const pageErrors = [];
-const line = (n, page = "client") => { lines[n] = { page, from: now() }; console.log(`[${now()}s] line ${n}`); };
-const hit = (n) => { lines[n].hit = now(); };
-const lineEnd = async (n, s) => { await hold(s); lines[n].to = now(); };
 
 if (LIVE) {
   // A clean start (no requests, version one only). The reset script checks the public state itself.
@@ -50,6 +50,19 @@ const context = await browser.newContext({ viewport: SIZE, acceptDownloads: true
 if (!LIVE) await (await import("./local-api.mjs")).offline(context);
 // Keyless mode on the client desk only (the flag the page reads); no key, no router.
 await context.addInitScript((host) => { if (location.host === host) localStorage.setItem("handover-desk:keyless", "on"); }, new URL(CLIENT).host);
+// A drawn pointer with a ring on press: recordings have no cursor of their own.
+await context.addInitScript(() => {
+  addEventListener("DOMContentLoaded", () => {
+    const dot = document.createElement("div");
+    dot.style.cssText = "position:fixed;left:-99px;top:-99px;width:26px;height:26px;margin:-13px;border-radius:50%;background:#14130f99;border:3px solid #fff;pointer-events:none;z-index:2147483647;transition:transform .12s,box-shadow .2s";
+    const show = () => dot.isConnected || document.documentElement.append(dot);
+    addEventListener("mousemove", (e) => { show(); dot.style.left = `${e.clientX}px`; dot.style.top = `${e.clientY}px`; }, true);
+    // A modal dialog sits above everything else, so the pointer moves into it.
+    addEventListener("mouseover", (e) => (e.target.closest?.("dialog[open]") ?? document.documentElement).append(dot), true);
+    addEventListener("mousedown", () => { dot.style.transform = "scale(.7)"; dot.style.boxShadow = "0 0 0 16px #d3230f66"; }, true);
+    addEventListener("mouseup", () => setTimeout(() => { dot.style.transform = ""; dot.style.boxShadow = ""; }, 350), true);
+  });
+});
 
 const watch = (name, page) => {
   videos[name] = page;
@@ -58,190 +71,266 @@ const watch = (name, page) => {
   page.on("dialog", (d) => d.accept()); // the provider's publish confirm; it is not on camera
   return page;
 };
+const mark = (name, page = "client") => { marks[name] = { page, t: +(now() - pageStarts[page]).toFixed(2) }; console.log(`[${now()}s] ${name}`); };
+const smooth = async (locator, gap = 90) => {
+  await locator.first().evaluate((node, gap) => scrollTo({ top: node.getBoundingClientRect().top + scrollY - gap, behavior: "smooth" }), gap);
+  await hold(0.9);
+};
+/** Scroll the target into view if needed, move the pointer there, then press: mark `name` is the press. */
+/** Step screens sit with their first line just under the menu, so no heading is cut. */
+const frame = (n) => smooth(client.locator(`#step-${n} .who`), 76);
+const press = async (locator, name, pageName = "client") => {
+  const target = locator.first();
+  await target.waitFor({ timeout: 120000 });
+  const page = target.page();
+  let box = await target.boundingBox();
+  if (box.y < 70 || box.y + box.height > (page.viewportSize()?.height ?? SIZE.height) - 40) {
+    await target.evaluate((n) => n.scrollIntoView({ behavior: "smooth", block: "center" }));
+    await hold(1);
+  }
+  await target.click({ trial: true }); // waits until enabled and still
+  box = await target.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 18 });
+  await hold(0.9);
+  mark(name, pageName);
+  await page.mouse.down();
+  await hold(0.3);
+  await page.mouse.up();
+};
+
 const client = watch("client", await context.newPage());
 const act = (key) => client.locator(`[data-key="${key}"]`);
-const heading = (name) => client.getByRole("heading", { name }).first().waitFor({ timeout: 120000 });
-const smooth = (locator, gap = 90) => locator.first().evaluate((node, gap) => scrollTo({ top: node.getBoundingClientRect().top + scrollY - gap, behavior: "smooth" }), gap);
-const card = () => client.getByRole("button", { name: "Allow", exact: true }).first();
-// "Allow", never "Always allow": every contact then asks again, as line 13 says.
-const allow = async (read = 1.2) => { await card().waitFor({ timeout: 60000 }); await hold(read); await card().click(); };
-const allowIfAsked = async () => { if (await card().waitFor({ timeout: 3000 }).then(() => true, () => false)) await allow(); };
-const goStep = async (n) => { await act(`rail-${n}`).click(); await client.locator(`#step-${n} h2`).waitFor(); };
+const step = (n) => client.locator(`#step-${n}`);
+const card = () => client.locator('button[data-d="allow"]:visible').first();
+// "Allow", never "Always allow": every contact then asks again.
+const allowIfAsked = async (name) => {
+  if (!(await card().waitFor({ timeout: 4000 }).then(() => true, () => false))) return;
+  if (!name) return card().click();
+  mark(`${name}.card`);
+  await hold(1.2);
+  await press(card(), `${name}.allow`);
+};
 
-await client.goto(`${CLIENT}#check/1`, { waitUntil: "load" });
-await client.locator('[data-key="read"]:not([disabled])').waitFor({ timeout: 60000 });
+// ---- the home page: the problem, then the three websites ----
+await client.goto(CLIENT, { waitUntil: "load" });
+await client.locator("#home-heading").waitFor();
+await smooth(client.locator("#home-heading"), 72);
+await hold(0.5);
+mark("home");
+await hold(5);
+await smooth(client.locator("#v-home .doors"), 56);
+mark("doors");
+await hold(7);
 
-// Line 2: the three websites, on a page of its own so the desk keeps its state.
-const tour = watch("tour", await context.newPage());
-await tour.goto(CLIENT, { waitUntil: "load" });
-await tour.locator("#home-heading").waitFor();
-await hold(2);
-line(2, "tour");
-await hold(3);
-hit(2);
-await tour.locator('nav.sites [data-site="outgoing"]').click();
-await tour.waitForURL(`${PROVIDER}**`);
-await hold(1.3);
-await tour.locator('a[data-site="incoming"]').first().click();
-await tour.waitForURL(`${INCOMING}**`);
-await lineEnd(2, 5);
-await tour.close();
+// "Three websites": one tab each, so no page loads on camera.
+const site = async (name, url) => {
+  const page = watch(name, await context.newPage());
+  await page.goto(url, { waitUntil: "load" });
+  await hold(1.5);
+  mark(name, name);
+  await hold(4);
+  await page.close();
+};
+await site("outgoing", PROVIDER);
+await site("incoming", INCOMING);
 
-// Line 3: step 1. The card is read, then the documents arrive as the voice says "reads".
 await client.bringToFront();
-line(3);
+await client.locator('.bar nav a[href="#how"]').click();
+await client.locator("#how-heading").waitFor();
+await hold(1.5);
+mark("how");
+await hold(3);
+await smooth(client.locator("#v-how .gate-button"), 420);
+await hold(1);
+await press(client.locator("#v-how .gate-button"), "how.allow");
+await hold(3);
+await client.locator('a[href="#home"]').first().click();
+await client.locator("#start").waitFor();
+await client.evaluate(() => scrollTo(0, 0));
+await hold(1.5);
+mark("start.ready");
+await press(client.locator("#start"), "start");
+
+// ---- step 1 ----
+await act("read").and(client.locator(":not([disabled])")).waitFor({ timeout: 60000 });
 await hold(0.8);
-await act("read").click();
-await card().waitFor({ timeout: 60000 });
-await hold(3.2);
-await card().click();
-await heading(/Six documents, all signed/);
-hit(3);
-await lineEnd(3, 7.5);
+await frame(1);
+mark("s1");
+await press(act("read"), "read");
+await allowIfAsked("read");
+await step(1).locator('[data-key="next"]').waitFor({ timeout: 120000 });
+await frame(1);
+mark("read.done");
+await hold(4);
 
-// Line 4: the new provider's drill fails.
-await goStep(2);
-line(4);
-await hold(2.4);
-await act("drill-1").click();
-await allow(2);
-await heading(/It failed/);
-hit(4);
-await smooth(client.locator("#step-2 h2"), 130);
-await lineEnd(4, 6);
-
-// Lines 5 and 6: one button shows the new provider's recorded reply, then asks to search the old one.
-await goStep(3);
-await smooth(client.locator("#step-3 h2"), 130);
-line(5);
-await hold(1.4);
-await act("explain").click();
-await client.locator("#step-3 .recorded-output").waitFor({ timeout: 60000 });
-hit(5);
-await card().waitFor({ timeout: 60000 }); // the card for searching the leaving provider
-await lineEnd(5, 8);
-line(6);
+// ---- step 2: the test fails ----
+await press(act("next"), "to2");
+await act("drill-1").waitFor();
 await hold(0.8);
-await card().click();
-await client.locator("#step-3 .passage").first().waitFor({ timeout: 60000 });
-hit(6);
-await hold(0.6);
-await lineEnd(6, 7);
+await frame(2);
+mark("s2");
+await press(act("drill-1"), "drill1");
+await allowIfAsked("drill1");
+await step(2).locator('[data-key="next"]').waitFor({ timeout: 120000 });
+await frame(2);
+mark("drill1.done");
+await hold(5);
 
-// Step 4: ask for the fix. The provider's own window asks; line 7 is filmed in that window.
-await goStep(4);
-await act("correction").click();
-await allowIfAsked();
-const openButton = client.getByRole("button", { name: /^Open Ridgeline/ }).first();
+// ---- step 3: why ----
+await press(act("next"), "to3");
+await act("explain").waitFor();
+await hold(0.8);
+await frame(3);
+mark("s3");
+await press(act("explain"), "explain");
+await allowIfAsked("explain");
+const reply = client.locator("#step-3 .recorded-output");
+await reply.waitFor({ timeout: 60000 });
+await frame(3);
+mark("reply");
+await hold(5);
+// The search of the old provider's files follows by itself; a card or the step's button if it does not.
+const found = client.locator("#step-3 .passage").first();
+if (!(await found.waitFor({ timeout: 4000 }).then(() => true, () => false))) {
+  if (await act("passage").count()) await press(act("passage"), "passage");
+  await allowIfAsked();
+  await found.waitFor({ timeout: 60000 });
+}
+mark("find");
+await smooth(found, 260);
+await hold(4);
+await smooth(reply, 120);
+mark("reply.again");
+await hold(4);
+
+// ---- step 4: ask for the fix, then answer as the old provider ----
+await press(act("next"), "to4");
+await act("correction").waitFor();
+await hold(0.8);
+await frame(4);
+mark("s4");
+await press(act("correction"), "ask");
+await allowIfAsked("ask");
+// The runtime's card with the button that opens the provider's own window.
+const openButton = client.locator('button:visible', { hasText: /^Open / }).filter({ hasNot: client.locator("[data-key]") }).last();
 await openButton.waitFor({ timeout: 120000 });
 await hold(1);
 const [popup] = await Promise.all([context.waitForEvent("page", { timeout: 60000 }), openButton.click()]);
 watch("popup", popup);
-await popup.getByLabel("Your name").waitFor({ timeout: 30000 });
-const popupSize = await popup.evaluate(() => [innerWidth, innerHeight]);
+const submit = popup.locator('button[type="submit"], form button:not([type="button"])').first();
+await submit.waitFor({ timeout: 30000 });
+sizes.popup = await popup.evaluate(() => [innerWidth, innerHeight]);
+pageColours.popup = await popup.evaluate(() => getComputedStyle(document.body).backgroundColor);
 await popup.evaluate(() => { document.activeElement?.blur(); scrollTo(0, 0); });
-line(7, "popup");
-await hold(3);
-await popup.getByLabel("Your name").evaluate((n) => n.scrollIntoView({ behavior: "smooth", block: "center" }));
-await hold(1);
-await popup.getByLabel("Your name").pressSequentially("Demo client service manager", { delay: 45 });
-await lineEnd(7, 4);
-await popup.getByRole("button", { name: "Send the request to the provider" }).click();
+await hold(1.2);
+mark("popup", "popup");
+await popup.locator("input:visible").first().pressSequentially("Demo client service manager", { delay: 25 });
+await press(submit, "send", "popup");
 await popup.waitForEvent("close", { timeout: 30000 }).catch(() => {});
-
-// Line 8: the leaving provider's own page, opened from the desk; its operator publishes.
 await act("provider-link").waitFor({ timeout: 60000 });
+await frame(4);
+mark("sent");
+await hold(2);
+
 const [operator] = await Promise.all([context.waitForEvent("page", { timeout: 60000 }), act("provider-link").click()]);
 watch("operator", operator);
-const publish = operator.getByRole("button", { name: "Publish version two", exact: true });
+const publish = operator.locator("#task-action button.btn");
 await publish.waitFor({ timeout: 60000 });
-line(8, "operator");
-await hold(2.4);
-await publish.click();
-await operator.getByRole("heading", { name: "Version two is published." }).waitFor({ timeout: 60000 });
-hit(8);
-await lineEnd(8, 5);
+await hold(1.2);
+mark("operator", "operator");
+await hold(1.5);
+await press(publish, "publish", "operator");
+await publish.waitFor({ state: "detached", timeout: 60000 });
+await hold(0.6);
+mark("published", "operator");
+await hold(4);
 await operator.close();
 
-// Line 9: version two is read, and the same drill passes.
 await client.bringToFront();
 if (await act("published").count()) await act("published").click().catch(() => {}); // the desk may read it by itself
 await allowIfAsked();
-await heading(/Version two is out/);
-await goStep(5);
-await smooth(client.locator("#step-5 h2"), 130);
-line(9);
-await hold(1.6);
-await act("drill-2").click();
-await allow(0.3);
-await heading(/All three came back/);
-hit(9);
-await lineEnd(9, 6);
+await step(4).locator('[data-key="next"]').waitFor({ timeout: 120000 });
 
-// Line 10: one item is refused; a named exception is recorded.
-await goStep(6);
-await act("check").click();
-await allowIfAsked();
+// ---- step 5: all three come back ----
+await press(act("next"), "to5");
+await act("drill-2").waitFor();
+await frame(5);
+mark("s5");
+await press(act("drill-2"), "drill2");
+await allowIfAsked("drill2");
+await step(5).locator('[data-key="next"]').waitFor({ timeout: 120000 });
+await frame(5);
+mark("drill2.done");
+await hold(5);
+
+// ---- step 6: rules check, one refused, a written reason, sign ----
+await press(act("next"), "to6");
+await act("check").waitFor();
+await hold(0.8);
+await frame(6);
+mark("s6");
+await press(act("check"), "check");
+await allowIfAsked("check");
 await allowIfAsked();
 const except = act("exception-incident-register");
 await except.waitFor({ timeout: 60000 });
-await smooth(client.locator("#step-6 h2"), 130);
-await hold(1);
-line(10);
-await hold(2.2);
-await except.click();
-await client.locator("#dialog-title").filter({ hasText: "REC03" }).waitFor({ timeout: 10000 });
-hit(10);
-await hold(0.5);
-await client.locator("#dialog-reason").pressSequentially("The list has no named owner. We accept it for now.", { delay: 30 });
-await hold(0.5);
-await client.locator("#dialog-confirm").click();
-await heading(/Ready to sign/);
-await lineEnd(10, 2.5);
-
-// Line 11: approval asks once more, then the receipt.
-line(11);
-await hold(0.5);
-await act("approve").click();
-await client.locator("#dialog-title").filter({ hasText: "Approve the handover" }).waitFor({ timeout: 10000 });
-await hold(3.6);
-await client.locator("#dialog-confirm").click();
-await client.locator("#receipt-body .receipt-line").first().waitFor({ timeout: 120000 });
-await client.locator("#receipt-body .receipt-line").first().evaluate((n) => scrollTo(0, n.getBoundingClientRect().top + scrollY - 110));
-hit(11);
-await hold(1.8);
-await smooth(client.getByRole("heading", { name: "Accepted versions" }));
-await lineEnd(11, 3.5);
-
-await act("verify").click();
+await frame(6);
+mark("check.done");
+await hold(3);
+await press(except, "except");
+await client.locator("#dialog-reason").waitFor({ state: "visible", timeout: 10000 });
+await hold(0.4);
+mark("reason");
+await client.locator("#dialog-reason").pressSequentially("The list has no named owner. We accept it for now.", { delay: 35 });
+await hold(0.8);
+await press(client.locator("#dialog-confirm"), "except.ok");
+await act("approve").waitFor({ timeout: 60000 });
+await frame(6);
+mark("ready");
+await hold(2);
+await press(act("approve"), "approve");
+await client.locator("#dialog-confirm").waitFor({ state: "visible", timeout: 10000 });
+await hold(0.3);
+mark("approve.dialog");
+await hold(1.5);
+await press(client.locator("#dialog-confirm"), "sign");
+const receiptLine = client.locator("#receipt-body .receipt-line").first();
+if (!(await receiptLine.waitFor({ timeout: 8000 }).then(() => true, () => false))) {
+  await act("next").click({ timeout: 120000 }); // "See the receipt"
+}
+await receiptLine.waitFor({ timeout: 120000 });
+await receiptLine.evaluate((n) => scrollTo(0, n.getBoundingClientRect().top + scrollY - 110));
+await hold(0.3);
+mark("receipt");
+await hold(3);
+await smooth(client.locator("#receipt-body .doc-cards"), 140);
+mark("accepted");
+await hold(3);
+await smooth(receiptLine, 110);
+await press(act("verify"), "verify");
 await client.locator(".verify").waitFor({ timeout: 30000 });
+await smooth(client.locator(".verify"), 120);
+mark("verified");
+await hold(4);
 const [download] = await Promise.all([client.waitForEvent("download"), act("download").click()]);
 await download.saveAs(path.join(RAW, "receipt.json"));
 
-// Line 13: How it works, "You say yes first", then the key.
+// ---- what is real ----
 await client.locator('.bar nav a[href="#how"]').click();
-await client.locator("#how-heading").waitFor();
-await smooth(client.locator("#card-heading"), 140);
-await hold(1.5);
-line(13);
-await hold(0.8);
-await client.locator("#v-how .gate-button").click();
-await hold(1.7);
-hit(13);
-await smooth(client.getByRole("heading", { name: "Your AI key never touches our servers" }), 240);
-await lineEnd(13, 6);
+await client.locator("#real-heading").waitFor();
+await smooth(client.locator("#real-heading"), 120);
+mark("real");
+await hold(12);
 
 await context.close();
 await browser.close();
 
 // The CLI trusts only the deployed public keys, so it can only check a live receipt.
-let verifyText = "DRY RUN: throwaway keys, so the offline check was not run.";
 if (LIVE) {
   const verify = spawnSync(process.execPath, ["tools/verify-receipt.mjs", path.join(RAW, "receipt.json")], { cwd: ROOT, encoding: "utf8" });
-  verifyText = verify.stdout + verify.stderr;
-  if (verify.status !== 0) throw new Error(`Offline verify did not pass:\n${verifyText}`);
+  writeFileSync(path.join(RAW, "verify-output.txt"), verify.stdout + verify.stderr);
+  if (verify.status !== 0) throw new Error(`Offline verify did not pass:\n${verify.stdout}${verify.stderr}`);
 }
-writeFileSync(path.join(RAW, "verify-output.txt"), verifyText);
 
 const videoFiles = {};
 for (const [name, page] of Object.entries(videos)) {
@@ -249,6 +338,6 @@ for (const [name, page] of Object.entries(videos)) {
   copyFileSync(await page.video().path(), dst);
   videoFiles[name] = path.relative(ROOT, dst);
 }
-writeFileSync(path.join(RAW, "beats.json"), JSON.stringify({ live: LIVE, pageStarts, lines, popupSize, videos: videoFiles, pageErrors, recordedAt: new Date().toISOString() }, null, 2));
-console.log(`done (${LIVE ? "LIVE" : "dry run"}): ${Object.keys(lines).length} line clips, page errors: ${pageErrors.length} ${pageErrors.join(" | ")}`);
+writeFileSync(path.join(RAW, "marks.json"), JSON.stringify({ live: LIVE, marks, sizes, pageColours, videos: videoFiles, pageErrors, recordedAt: new Date().toISOString() }, null, 2));
+console.log(`done (${LIVE ? "LIVE" : "dry run"}): ${Object.keys(marks).length} marks, page errors: ${pageErrors.length} ${pageErrors.join(" | ")}`);
 if (LIVE) console.log("Now run: npm run demo:daily");

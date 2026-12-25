@@ -1,5 +1,5 @@
 // The video's own pictures, in the sites' safety-sign look and their own font (Archivo, OFL):
-// title card, end card, offline-check card and one transparent caption picture per cue.
+// title card, end card and one transparent caption picture per cue.
 //
 //   node demo/cards.mjs [folder]      draws the two cards there (default tools/.tmp/video/cards) to look at
 import { chromium } from "playwright";
@@ -35,30 +35,22 @@ const title = sheet(`
 ${tile(96, 520, "Came back", "101")}${tile(680, 520, "Came back", "102")}
 <div class="tile gap" style="left:1264px;top:520px"></div>
 ${tile(1290, 630, "Missing", "103", "fallen")}
-<p class="abs" style="left:96px;top:856px;font-size:30px;font-weight:600">The example companies and records are made up.</p>`);
+<p class="abs" style="left:96px;top:856px;font-size:30px;font-weight:600">The example companies and accounts are made up.</p>`);
 
+// The story's happy end: all three accounts back.
 const end = sheet(`
-<div class="abs logo head" style="left:96px;top:60px;font-size:104px;gap:36px">${logo.replaceAll('"60"', '"128"')}Handover Desk</div>
-<p class="abs head" style="left:96px;top:238px;font-size:52px">Test the handover before you sign it.</p>
-<p class="abs" style="left:96px;top:370px;font-size:34px;font-weight:650">Try the live demo</p>
-<p class="abs head" style="left:92px;top:420px;font-size:66px;white-space:nowrap">handover-client-desk.vercel.app</p>
-<div class="abs" style="left:96px;top:560px;width:1728px;background:#fff;border-radius:14px;padding:34px 40px;font-size:34px;line-height:1.5;font-weight:500">
-<p><b>Recovery steps:</b> from the plan GitLab publishes for its own databases (MIT licence, Copyright GitLab, Inc.).</p>
-<p style="margin-top:18px">The companies and the three records are made up. An evidence check, not an audit.</p></div>`);
+<div class="abs logo head" style="left:96px;top:56px;font-size:76px;gap:30px">${logo.replaceAll('"60"', '"96"')}Handover Desk</div>
+<h1 class="abs" style="left:92px;top:200px;font-size:88px;width:1760px">Test the plan before you sign.</h1>
+<p class="abs head" style="left:92px;top:340px;font-size:60px;white-space:nowrap">handover-client-desk.vercel.app</p>
+${tile(96, 480, "Came back", "101")}${tile(680, 480, "Came back", "102")}${tile(1264, 480, "Came back", "103")}
+<p class="abs" style="left:96px;top:800px;width:1728px;font-size:32px;line-height:1.5;font-weight:600">Recovery steps adapted from the plan GitLab publishes for its own databases (MIT licence, Copyright GitLab, Inc.).<br>The companies and accounts are made up.</p>`);
 
-/** The real output of tools/verify-receipt.mjs, with its own count as the headline. */
-const verify = (output) => {
-  const count = /(\d+) checks passed/.exec(output)?.[1];
-  return sheet(`
-<h2 class="abs" style="left:96px;top:56px;font-size:88px">${count ? `Offline: ${count} of ${count} checks pass` : "Offline check: not run"}</h2>
-<p class="abs" style="left:96px;top:186px;font-size:34px;font-weight:600">node tools/verify-receipt.mjs receipt.json, with no network</p>
-<pre class="abs" style="left:96px;top:256px;width:1728px;height:650px;overflow:hidden;background:#fff;border-radius:14px;padding:30px 36px;font:24px/1.42 Consolas,monospace;white-space:pre-wrap">${escape(output.trim())}</pre>`);
-};
-
-/** Ink words for the yellow band at the bottom (y 936 to 1080); `note` sits top right. */
-const caption = (text, note) => sheet(note
-  ? `<p class="abs" style="right:24px;top:20px;background:#d3230f;color:#fff;font-size:30px;font-weight:700;padding:10px 18px;border-radius:6px">${escape(text)}</p>`
-  : `<div class="abs" style="left:0;bottom:0;width:1920px;height:144px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 60px;font-size:54px;line-height:1.14;font-weight:750;text-wrap:balance">${escape(text)}</div>`, "transparent");
+/** Words for the yellow band at the bottom (y 936 to 1080). `chip` sits in the band above the caption line, `note` top right. */
+const caption = (text, kind) => sheet(kind === "note"
+  ? `<p class="abs" style="right:24px;top:80px;background:#d3230f;color:#fff;font-size:30px;font-weight:700;padding:10px 18px;border-radius:6px">${escape(text)}</p>`
+  : kind === "chip"
+    ? `<p class="abs" style="left:50%;top:896px;transform:translateX(-50%);white-space:nowrap;background:#14130f;color:#fff;font-size:30px;font-weight:700;padding:6px 18px;border-radius:6px">${escape(text)}</p>`
+    : `<div class="abs" style="left:0;bottom:0;width:1920px;height:144px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 60px;font-size:54px;line-height:1.14;font-weight:750;text-wrap:balance">${escape(text)}</div>`, "transparent");
 
 /** Draws pictures with one browser: await draw(html, file). */
 export async function painter() {
@@ -73,7 +65,7 @@ export async function painter() {
     close: () => browser.close(),
   };
 }
-export { title, end, verify, caption };
+export { title, end, caption };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const dir = path.resolve(process.argv[2] ?? "tools/.tmp/video/cards");
