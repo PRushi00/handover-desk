@@ -215,6 +215,16 @@ main .stage .who { margin-bottom: 14px; font-weight: 700; font-size: 18px; }
 .stage:not(.white) .go .btn { background: var(--paper); color: var(--ink); }
 .pair { display: flex; flex: 1 1 auto; align-items: center; gap: inherit; }
 .pair .back { margin-left: auto; }
+/* "Use your own documents" sits beside the main button. Where the row is too narrow for it, and after the documents
+   are in, it hangs under the row in the space that is there already, so nothing moves. A message there gets room. */
+.stage .go { container-type: inline-size; }
+.pair { position: relative; }
+.pair:has(.proof) .own { position: absolute; top: 100%; left: 0; }
+.go:has(+ .message:not([hidden])) .pair:has(.proof):has(.own) { margin-bottom: 44px; }
+@container (max-width: 599px) {
+  .pair .own { position: absolute; top: 100%; left: 0; }
+  .go:has(+ .message:not([hidden])) .pair:has(.own) { margin-bottom: 44px; }
+}
 /* Step 4: "Read version two" comes after the link for the Tab key (BUG-048), and is shown first. */
 .stage .go > .btn { order: -1; }
 main .tip { margin-top: 18px; max-width: 32em; font-weight: 600; }

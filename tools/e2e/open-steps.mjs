@@ -490,6 +490,104 @@ const hash = (page) => page.evaluate(() => location.hash);
   await context.close();
   check("Tab stays out of the page behind a full-screen panel, on all three sites, and focus comes back (BUG-053)", lost.length === 0, lost.join(" | "));
 }
+// "Use your own documents": a window that says this is a demo. It picks, reads and sends nothing.
+{
+  // Where the main button stood before the link came (top..bottom).
+  const BUTTON = { "1366x650": "481..537", "1440x900": "773..829", "390x844": "667..723" };
+  const AXE = process.env.AXE_JS && readFileSync(process.env.AXE_JS, "utf8"); // axe-core is not a dependency here
+  const [moved, cut, wrong, sent, violations] = [[], [], [], [], []];
+  for (const [width, height] of [[390, 664], [390, 844], [1280, 632], [1366, 650], [1440, 900]]) {
+    const size = `${width}x${height}`;
+    const page = await visit(1, { width, height, key: "read" });
+    await page.waitForLoadState("networkidle");
+    page.on("request", (request) => { if (!/\.woff2$/.test(request.url())) sent.push(`${request.method()} ${request.url()}`); });
+    const main = await page.locator('[data-key="read"]').boundingBox();
+    const at = `${Math.round(main.y)}..${Math.round(main.y + main.height)}`;
+    if (BUTTON[size] && at !== BUTTON[size]) moved.push(`${size}: ${at}, was ${BUTTON[size]}`);
+    const link = page.locator('[data-key="own-docs"]');
+    const open = page.locator("#demo-dialog[open]");
+    const shut = async (how, from) => {
+      await open.waitFor({ state: "detached" });
+      // "close" comes a moment after the window is gone.
+      await page.waitForFunction((key) => document.activeElement.dataset.key === key, from, { timeout: 3000 }).catch(() => wrong.push(`${how} at ${size}: focus not on ${from}`));
+    };
+    if (!(await inView(link)).ok) cut.push(`the link at ${size}: ${(await inView(link)).at}`);
+    // Mouse.
+    await link.click();
+    await open.waitFor();
+    for (const part of ["#demo-title", "#demo-dialog .btn", "#demo-dialog .link"]) {
+      const whole = await page.locator(part).evaluate((node) => { const box = node.getBoundingClientRect(); const frame = node.closest("dialog").getBoundingClientRect(); return box.top >= frame.top && box.bottom <= frame.bottom && frame.top >= 0 && frame.bottom <= innerHeight; });
+      if (!whole) cut.push(`${part} at ${size}`);
+    }
+    if (AXE) {
+      await page.addScriptTag({ content: AXE });
+      violations.push(...await page.evaluate(async () => (await globalThis.axe.run(document)).violations.map((v) => `${v.id}: ${v.nodes[0].target}`)));
+    }
+    await page.locator("#demo-dialog .btn").click();
+    await shut("the main button", "own-docs");
+    // Keyboard: Enter opens and closes, Escape closes, also after the page was drawn again behind the window.
+    await page.keyboard.press("Enter");
+    await open.waitFor();
+    await page.keyboard.press("Enter");
+    await shut("Enter", "own-docs");
+    await page.keyboard.press("Enter");
+    await open.waitFor();
+    await page.evaluate(() => dispatchEvent(new StorageEvent("storage", { key: "handover-desk:keyless" })));
+    await page.keyboard.press("Escape");
+    await shut("Escape", "own-docs");
+    // The other link goes to the form; a later Escape must not go there again.
+    const toForm = async (from) => {
+      await page.locator("#demo-dialog .link").click();
+      const bank = page.locator('#create-form [name="bank"]');
+      await bank.and(page.locator(":focus")).waitFor({ timeout: 5000 }).catch(() => wrong.push(`${from} at ${size}: the company field has no focus`));
+      const box = await bank.boundingBox();
+      const edge = await page.evaluate(() => Math.max(0, document.querySelector(".bar").getBoundingClientRect().bottom));
+      if (!box || box.y < edge || box.y + box.height > height) wrong.push(`${from} at ${size}: the company field is not in view`);
+      if (await hash(page) !== "#how") wrong.push(`${from} at ${size}: on ${await hash(page)}`);
+    };
+    await link.click();
+    await toForm("from step 1");
+    await page.goBack();
+    await link.waitFor();
+    await link.click();
+    await page.keyboard.press("Escape");
+    await shut("Escape after the form", "own-docs");
+    if (await hash(page) !== "#check/1") wrong.push(`Escape at ${size} went to ${await hash(page)}`);
+    // The answer on How it works.
+    await page.evaluate(() => { location.hash = "#how"; });
+    await page.getByText("Can I use it with my own providers today?").click();
+    const faq = page.locator('[data-key="own-docs-faq"]');
+    await faq.focus();
+    await page.keyboard.press("Enter");
+    await open.waitFor();
+    await page.keyboard.press("Escape");
+    await shut("Escape on How it works", "own-docs-faq");
+    await faq.click();
+    await toForm("from How it works");
+    // What the window says about the form is true: the company's name and dates are taken.
+    await page.locator('#create-form [name="bank"]').fill("Example Clinic");
+    await page.locator("#create-form [data-date=month]").selectOption("12");
+    await page.locator("#create-form [data-date=day]").selectOption("31");
+    await page.locator('#create-form button[type="submit"]').click();
+    await page.locator("#case-summary dd").filter({ hasText: "Example Clinic" }).waitFor({ state: "attached", timeout: 5000 }).catch(() => wrong.push(`${size}: the typed company is not on the case`));
+    if (!/31 December/.test(await page.locator("#case-summary").textContent())) wrong.push(`${size}: the typed date is not on the case`);
+    // A line said under the row never covers the link, and the link never covers it.
+    await page.locator('[data-key="read"]:enabled').click();
+    await answer(page, "Decline");
+    if (width < 1101 && await page.locator("#assistant").isVisible()) await page.locator("#assistant-close").click();
+    const said = page.locator("#step-1 .message.error");
+    await said.waitFor({ timeout: 10000 });
+    const [line, under] = [await said.boundingBox(), await link.boundingBox()];
+    if (under.y < line.y + line.height && line.y < under.y + under.height && under.x < line.x + line.width && line.x < under.x + under.width) cut.push(`the line under the row covers the link at ${size}`);
+    await page.context().close();
+  }
+  check("\"Use your own documents\" moves no main button", moved.length === 0, moved.join(" | "));
+  check("the link is in view and the demo window opens whole", cut.length === 0, cut.join(" | "));
+  check("the demo window closes by mouse, Enter and Escape, focus returns, and the company form works from both links", wrong.length === 0, wrong.join(" | "));
+  check("the demo window and the form send no request", sent.length === 0, sent.slice(0, 3).join(" | "));
+  if (AXE) check("axe finds nothing with the demo window open", violations.length === 0, violations.slice(0, 3).join(" | "));
+  else console.log("SKIP axe with the demo window open: set AXE_JS to an axe.min.js");
+}
 // 4. travel.js (the travelling 103) is decoration: without it the desk still works (BUG-037).
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });

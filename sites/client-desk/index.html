@@ -159,7 +159,7 @@
         <div class="two"><div><h2 id="real-heading">What is real here</h2><p class="lead">The recovery steps come from the plan GitLab publishes for its own databases (MIT licence, Copyright GitLab, Inc.). The test really runs, and the signatures are real. The companies and the three records are made up, because no company would hand us its files.</p><div class="go"><a class="btn w" href="https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/patroni/postgresql-backups-wale-walg.md" rel="noopener" target="_blank">Read GitLab’s plan</a></div></div><div class="hold" data-fig="empty"><span class="stop" style="left:53.3%;top:13.6%;width:21.8%" ></span></div></div>
       </section>
       <section class="white" aria-labelledby="faq-heading">
-        <div class="two flip start"><h2 id="faq-heading">Good questions</h2><div class="faq"><details open><summary>Is it only for banks?</summary><p>No. The check looks at documents, signatures and records, so it fits any company that changes IT provider. A bank is just our example.</p></details><details><summary>Can I use it with my own providers today?</summary><p>Not yet. You can type in your own company’s name and dates, but this demo only connects to our two example providers. For real use, each provider would run a site like theirs, and your desk would link to it.</p></details><details><summary>Is a passed check a guarantee?</summary><p>No. It is an evidence check, not an audit or a compliance statement. It shows which version was tested and what came back.</p></details><details><summary>Who decides in the end?</summary><p>You do. Fixed rules in the code check the results, and no AI can approve anything.</p></details></div></div>
+        <div class="two flip start"><h2 id="faq-heading">Good questions</h2><div class="faq"><details open><summary>Is it only for banks?</summary><p>No. The check looks at documents, signatures and records, so it fits any company that changes IT provider. A bank is just our example.</p></details><details><summary>Can I use it with my own providers today?</summary><p>Not yet. You can type in your own company’s name and dates, but this demo only connects to our two example providers. For real use, each provider would run a site like theirs, and your desk would link to it.</p><button type="button" class="link" data-key="own-docs-faq">Use your own documents</button></details><details><summary>Is a passed check a guarantee?</summary><p>No. It is an evidence check, not an audit or a compliance statement. It shows which version was tested and what came back.</p></details><details><summary>Who decides in the end?</summary><p>You do. Fixed rules in the code check the results, and no AI can approve anything.</p></details></div></div>
       </section>
       <section class="white dense" id="checklist" aria-labelledby="checklist-heading">
         <h2 id="checklist-heading">The six items in full</h2>
@@ -255,6 +255,18 @@
       <div data-ns-slot="settings"></div>
     </div>
   </aside>
+
+  <dialog id="demo-dialog" aria-labelledby="demo-title">
+    <form method="dialog">
+      <h2 id="demo-title">This is a demo.</h2>
+      <p>You can’t add your own documents or providers here. Real handover files are confidential, and contracts often don’t allow sharing them. So this demo uses example documents from two made-up providers.</p>
+      <p>You can still type in your own company’s name and dates.</p>
+      <div class="actions">
+        <button value="example" class="btn">Use the example documents</button>
+        <button value="details" class="link">Change the company details</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="confirm-dialog" aria-labelledby="dialog-title">
     <form method="dialog" id="confirm-form">

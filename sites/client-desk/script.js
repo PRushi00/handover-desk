@@ -297,6 +297,30 @@ $("#dialog-confirm").addEventListener("click", (event) => {
   input.focus();
 });
 
+// ---------- "use your own documents": this is a demo (nothing is picked, read or sent) ----------
+
+const demoDialog = $("#demo-dialog");
+let demoOpener = "";
+function openDemoDialog(key) {
+  demoOpener = key;
+  demoDialog.returnValue = ""; // Escape keeps the last value: an earlier "details" must not carry over.
+  demoDialog.showModal();
+}
+demoDialog.addEventListener("close", () => {
+  // Looked up again: a re-render behind the window replaces the step's link.
+  if (demoDialog.returnValue !== "details") return $(`[data-key="${demoOpener}"]`)?.focus({ preventScroll: true });
+  // route() runs here and not on "hashchange", which would come later and take the focus to the heading.
+  if (at.view !== "how") {
+    history.pushState(null, "", "#how");
+    route();
+  }
+  const own = $(".own-case");
+  own.open = true;
+  own.scrollIntoView({ block: "start", behavior: "instant" });
+  $("#create-form").elements.bank.focus({ preventScroll: true });
+});
+$('[data-key="own-docs-faq"]').addEventListener("click", () => openDemoDialog("own-docs-faq"));
+
 // ---------- actions (each calls one desk method, then the page re-renders) ----------
 
 /** The heading of the screen the visitor is on: where focus goes when its control is gone. */
@@ -723,6 +747,7 @@ const SCREENS = [
       picture: docs(done, done ? fresh("r1") : {}),
       side: figure("reach"),
       main: done ? next(2, "Test the plan") : button("read", "Ask for the documents", readEvidence),
+      own: el("button", { type: "button", class: "link own", "data-key": "own-docs", onclick: () => openDemoDialog("own-docs"), text: "Use your own documents" }),
       extra: done && proof(1, el("ul", null, ...served.map((entry) => el("li", null, `${dc(entry.code)} version ${entry.version} `, el("code", { text: short(entry.hash) }), entry.signedManifest ? " signed" : "")))),
     };
   },
@@ -1051,6 +1076,8 @@ function renderSteps() {
   const signed = at.step === 6 && desk.state.receipt ? " signed" : "";
   const back = el("a", { class: "link back", "data-key": "back", href: at.step === 1 ? "#home" : `#check/${at.step - 1}`, text: "Back" });
   const controls = [screen.main, screen.extra || [], back].flat();
+  const last = controls.slice(-2);
+  if (screen.own) last.splice(1, 0, screen.own);
   $("#step-list").replaceChildren(el("section", { id: `step-${at.step}`, class: `step stage ${STEP_COLOURS[at.step - 1]} ${done[at.step - 1] ? "done" : "current"}${signed}` },
     el("div", { class: "two" },
       el("div", null,
@@ -1061,7 +1088,7 @@ function renderSteps() {
         ...rest,
         screen.picture,
         // The last two wrap together, so "Back" never stands alone on a row (BUG-057).
-        el("div", { class: "go" }, ...controls.slice(0, -2), el("div", { class: "pair" }, ...controls.slice(-2))),
+        el("div", { class: "go" }, ...controls.slice(0, -2), el("div", { class: "pair" }, ...last)),
         screen.tip),
       el("div", { class: "side" }, screen.side))));
 }
