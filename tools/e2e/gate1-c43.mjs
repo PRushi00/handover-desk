@@ -195,7 +195,7 @@ async function main() {
     await send(page, "Hello");
     await page.waitForTimeout(3000);
     const noKeyBadge = await page.getByText("API key required").first().isVisible().catch(() => false);
-    const setupError = await page.getByText("To start, connect an AI provider").first().isVisible().catch(() => false);
+    const setupError = await page.getByText("To start, connect an AI provider").filter({ visible: true }).first().isVisible().catch(() => false);
     await shot("2a-no-key-setup-error.png");
     const noKeyCalls = since(before).filter((r) => r.url.startsWith(ROUTER) || r.url.includes("api.otari.ai"));
     let ok2 = check("no key: setup error shown, no model request sent", setupError && noKeyCalls.length === 0, `setup error visible: ${setupError}; badge "API key required" visible: ${noKeyBadge}; router requests: ${noKeyCalls.length}`);
