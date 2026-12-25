@@ -268,7 +268,7 @@ check("receipt downloaded", true, path.relative(process.cwd(), file));
 
 // BUG-021: at phone and tablet widths the six items have no sideways scroller and the quote sits inside its panel.
 await page.goto(`${CLIENT}#how`);
-await page.getByText("Show all six items in full", { exact: true }).click();
+await page.getByText("Show all six documents in full", { exact: true }).click();
 for (const width of [390, 768, 1024]) {
   await page.setViewportSize({ width, height: 900 });
   const t = await page.evaluate(() => { const wrap = document.querySelector("#checklist .table-wrap"); const panel = document.querySelector("#checklist").getBoundingClientRect(); const q = document.querySelector("#items-table .quote").getBoundingClientRect(); return { client: wrap.clientWidth, scroll: wrap.scrollWidth, quoteInside: q.left >= panel.left && q.right <= panel.right, page: document.documentElement.scrollWidth <= innerWidth }; });

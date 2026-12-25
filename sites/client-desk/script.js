@@ -387,7 +387,7 @@ const runDrill = (version) => run("Running the test", () => desk.runDrill({ code
 /** Step 3: the recorded reply of the new provider's agent, cross-checked in code against the signed request. */
 const explainFailure = () => run("Asking why", () => keyless.explainDrill(1));
 /** Step 4: the correction request, sent through the leaving provider's own window. */
-const requestCorrection = () => run("Sending your request. Confirm it in the other window", () => keyless.requestCorrection(1));
+const requestCorrection = () => run(`Your request goes out when you confirm it in ${firstName(desk.state.outgoing.name)}’s window`, () => keyless.requestCorrection(1));
 
 /**
  * Step 4 once more (BUG-051). First look whether the old request was answered after all: a published
@@ -766,7 +766,7 @@ const SCREENS = [
       ],
       picture: records(failed ? 2 : 3, fresh("r2")),
       side: figure("empty"),
-      main: next(3, "Next: find out why"),
+      main: next(3, "Next: see what went wrong"),
       extra: proof(2,
         d1.failure ? el("p", { text: `The test failed at step ${d1.failure.step}, the ${opWords(d1.failure.op)}: ${reasonWords(d1.failure.reason)}. ${d1.failure.detail}` }) : null,
         el("p", null, "Backup plan version ", String(d1.runbookVersion), ", fingerprint ", el("code", { text: short(d1.versionHash) })),
@@ -795,7 +795,7 @@ const SCREENS = [
     const came = fresh(passages.length ? "r3" : "reply");
     const reply = d1.incomingRequestMode === "recorded"
       ? el("figure", { class: `bubble new recorded-output ${came.class ?? ""}`, style: came.style },
-          el("figcaption", { text: "Recorded reply from the new provider’s assistant (no AI key, no AI used)" }),
+          el("figcaption", { text: "Recorded reply from the new provider’s assistant (no AI key, no live AI call)" }),
           el("blockquote", { text: `I need: ${RECORDED_INCOMING_REPLY.need}.` }))
       : el("figure", { class: `bubble new ${came.class ?? ""}`, style: came.style },
           el("figcaption", { text: "From the new provider’s assistant" }),
@@ -818,11 +818,11 @@ const SCREENS = [
       body: [h2(3, "Found the missing step."),
         say(/transaction-log replay/i.test(need) ? WHY_103 : "The missing step was found."), reply,
         el("div", { class: `passages ${came.class ?? ""}`, style: came.style },
-          el("p", { class: "from" }, leaving(), /replay the transaction log/i.test(first.passage.text) ? "’s own files already had it: after putting the backup back, add the later changes." : "’s own files already had it:"),
+          el("p", { class: "from" }, leaving(), "’s own files already had it:"),
           quoted(first))],
-      picture: planTiles("The end of the backup plan, with the step found", tile("+", first.docId.startsWith("INC") ? "Add back later changes, from an old problem report" : REPLAY), came),
+      picture: planTiles("The end of the backup plan, with the step found", tile("+", first.docId.startsWith("INC") ? "Add back later changes" : REPLAY), came),
       side: lens(true),
-      main: next(4, "Next: ask for the fix"),
+      main: next(4, "Next: get the plan corrected"),
       extra: proof(3,
         ...passages.map((result) => el("p", { text: `${result.docId}${result.version ? ` version ${result.version}` : ""}, characters ${result.passage.start} to ${result.passage.end}, document fingerprint ${short(result.docHash)}` })),
         ...rest.map(quoted),
@@ -844,7 +844,7 @@ const SCREENS = [
           // The new plan's own words for the added step.
           replay.length && el("div", { class: "added" }, ...replay.map((line) => el("p", null, "Added in version two: ", el("ins", { text: line }))), inPlain("add back the changes made since the backup."))),
         side: figure("letter"),
-        main: next(5, "Next: test it again"),
+        main: next(5, "Next: try the new plan"),
         extra: v1 && proof(4, el("p", null, "Fingerprints: version 1 ", el("code", { text: short(v1.hash) }), ", version 2 ", el("code", { text: short(v2.hash) })), others.length ? lineList("Also changed in version 2:", "ins", others) : null, changed.removed.length ? lineList("Replaced from version 1:", "del", changed.removed) : null),
       };
     }
