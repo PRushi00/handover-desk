@@ -433,12 +433,12 @@ dialog .actions { margin: 16px 0 0; }
   html.asking .stage .side { display: none; }
   html.asking main h1 { font-size: clamp(42px, 4.6vw, 84px); }
   html.asking main h2 { font-size: clamp(34px, 3.6vw, 64px); }
-  html.asking .stations a { padding: 10px 8px; font-size: 14px; }
+  html.asking .stations a { padding-inline: 8px; font-size: 14px; }
 }
 /* The page beside the panel is narrow while the window is not: a compact header, */
 @media screen and (min-width: 1101px) and (max-width: 1610px) {
   html.asking { --pad: 40px; }
-  html.asking .bar { gap: 8px 14px; font-size: 17px; }
+  html.asking .bar { min-height: 82px; gap: 8px 14px; font-size: 17px; } /* as tall as without the panel */
   html.asking .bar nav { gap: 14px; }
   html.asking .logo { gap: 8px; font-size: 19px; }
   html.asking .bar .btn { font-size: 16px; padding-inline: 14px; }
