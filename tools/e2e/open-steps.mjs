@@ -21,6 +21,12 @@ async function visit(step, { width = 1440, height = 900, saved: storageState, ke
 }
 /** Where a box is, and whether all of it can be seen. */
 const inView = async (locator) => { const box = await locator.boundingBox(); const { height } = locator.page().viewportSize(); return { ok: Boolean(box) && box.y >= 0 && box.y + box.height <= height, at: box ? `${Math.round(box.y)}..${Math.round(box.y + box.height)} of ${height}` : "not shown" }; };
+/** The small line above the step's title is whole and clear of the top bar, or fully out of sight (BUG-056). */
+const lineCut = (page) => page.evaluate(() => {
+  const { top, bottom } = document.querySelector(".stage .who").getBoundingClientRect();
+  const bar = Math.max(0, document.querySelector(".bar").getBoundingClientRect().bottom);
+  return top < bar && bottom > bar ? `${Math.round(top)}..${Math.round(bottom)} under a bar that ends at ${Math.round(bar)}` : "";
+});
 const answer = async (page, name) => { const button = page.locator(".ns-consent-actions").getByRole("button", { name, exact: true }).first(); await button.waitFor({ timeout: 60000 }); await button.click(); };
 const saved = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("handover-desk:v1")); return { read: Object.keys(s.fetched).length, drills: Object.keys(s.drills ?? {}), exceptions: s.exceptions.length, receipt: Boolean(s.receipt), sent: s.providerResponses.filter((e) => e.reference).length }; });
 const hash = (page) => page.evaluate(() => location.hash);
@@ -38,6 +44,24 @@ const hash = (page) => page.evaluate(() => location.hash);
     await page.context().close();
   }
   check("the main button of every step is in the first view on a laptop", low.length === 0, low.join(" | "));
+  const cut = [];
+  for (const [width, height] of [[1366, 768], [1440, 900], [1536, 864], [1600, 900], [1920, 1080], [1024, 768], [768, 1024], [390, 844]]) {
+    const page = await visit(1, { width, height, key: "read" });
+    for (let step = 1; step <= 6; step += 1) {
+      // The visitor scrolled the line half under the bar, then goes to the next step.
+      await page.evaluate((n) => {
+        const { top } = document.querySelector(".stage .who").getBoundingClientRect();
+        const bar = document.querySelector(".bar");
+        scrollBy({ top: top - (getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + 10, behavior: "instant" });
+        location.hash = `#check/${n}`;
+      }, step % 6 + 1);
+      await page.locator(`#step-${step % 6 + 1}`).waitFor();
+      const found = await lineCut(page);
+      if (found) cut.push(`step ${step % 6 + 1} at ${width}x${height}: ${found}`);
+    }
+    await page.context().close();
+  }
+  check("after a step change the top bar cuts no line above the title (BUG-056)", cut.length === 0, cut.join(" | "));
 }
 // 1. From an empty case straight to step 6: three steps run, then it waits for a person at step 4.
 {
@@ -162,6 +186,7 @@ const hash = (page) => page.evaluate(() => location.hash);
     await answer(story, "Decline");
     await said.waitFor({ timeout: 10000 });
     const still = await story.evaluate(() => scrollY) === y;
+    const cut = [await lineCut(story)];
     // The work itself, held open for a moment, then failing.
     let fail = null;
     await story.context().route("**/api/evidence/search*", (route) => { fail = () => route.abort(); });
@@ -169,10 +194,13 @@ const hash = (page) => page.evaluate(() => location.hash);
     await answer(story, "Allow");
     while (!fail) await story.waitForTimeout(50);
     const working = await inView(story.locator("#step-3 .message.busy"));
+    cut.push(await lineCut(story));
     await fail();
     await said.filter({ hasText: "failed" }).waitFor({ timeout: 10000 });
     const failed = await inView(said);
+    cut.push(await lineCut(story));
     check(`at ${width} a decline, the work and an error are said in view, and the page keeps still when they are (BUG-052)`, declined.ok && working.ok && failed.ok && still, `declined ${declined.at}, working ${working.at}, failed ${failed.at}, still ${still}`);
+    check(`at ${width} the top bar cuts no line above the title on the way (BUG-056)`, !cut.some(Boolean), cut.filter(Boolean).join(" | "));
     await story.context().close();
   }
 }

@@ -463,7 +463,6 @@ dialog .actions { margin: 16px 0 0; }
   .stations a { height: 90px; padding: 12px 14px; }
   main .stage { padding-top: 38px; }
   main .stage h2 { margin-bottom: 14px; font-size: clamp(38px, 3.9vw, 66px); }
-  main .stage .who { margin-bottom: 10px; }
   main .stage .tiles { margin-top: 22px; }
   .stage .tiles .tile.doc { min-height: 0; padding: 12px 16px; }
   .stage .go { margin-top: 22px; }
@@ -474,7 +473,6 @@ dialog .actions { margin: 16px 0 0; }
   .stations li, .stations a:hover, .stations a[aria-current] { height: 94px; }
   .stations a { height: 82px; padding-block: 10px; font-size: 17px; }
   main .stage { padding-top: 34px; }
-  main .stage .who { margin-bottom: 8px; }
   main .stage h2 { margin-bottom: 10px; font-size: clamp(36px, 3.4vw, 60px); }
   main .stage .lead { font-size: 19px; }
   .stage .tiles :is(.tile, .hole) { min-height: 112px; }

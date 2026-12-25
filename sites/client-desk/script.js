@@ -216,7 +216,17 @@ function setMessage(text, kind = "", where = "", link = null) {
 }
 
 /** What was just said is on the screen (BUG-052). Nothing moves when it is there already, or hidden. */
-const showMessage = () => messageNode.scrollIntoView({ block: "nearest", behavior: "instant" });
+function showMessage() {
+  const y = scrollY;
+  messageNode.scrollIntoView({ block: "nearest", behavior: "instant" });
+  if (scrollY === y || at.view !== "check") return;
+  // A line above the title that the bar would now cut goes fully under it (BUG-056).
+  for (const line of document.querySelectorAll(".case :is(h1, .lead, span, em), .stage .who")) {
+    const { top, bottom } = line.getBoundingClientRect();
+    const bar = $(".bar").getBoundingClientRect().bottom;
+    if (top < bar && bottom > bar) scrollBy({ top: bottom - bar, behavior: "instant" });
+  }
+}
 
 function renderMessage() {
   const text = busy ? `Working: ${busy}` : message.text;
@@ -285,9 +295,9 @@ function heading() {
 }
 panel.returnFocus = () => heading()?.focus({ preventScroll: true });
 
-/** Bring the step up when its title is under the sticky bar (or, after a step change, too low). */
+/** Bring the step up when its first line is under the sticky bar (or, after a step change, too low). */
 function showStep(lowest = Infinity) {
-  const { top } = heading().getBoundingClientRect();
+  const { top } = $(`#step-${at.step} .who`).getBoundingClientRect();
   if (top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || top > lowest) $("#step-list").scrollIntoView({ behavior: "instant" });
 }
 
