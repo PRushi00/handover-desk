@@ -69,6 +69,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bar nav { display: flex; gap: clamp(12px, 1.8vw, 28px); }
 .bar nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
 .bar nav a:hover, .bar nav a[aria-current] { border-bottom-color: currentColor; }
+/* As wide as its longest label, and on the check, where the step has its own button, only its place is kept: the menu never moves (BUG-058). */
+.bar .btn { min-width: 12.4em; }
+html[data-view="check"] .bar .btn { visibility: hidden; }
 /* A container, so the name below is sized to the column it sits in, not to the window. */
 .site-footer { container-type: inline-size; padding: 64px var(--pad) 0; overflow: hidden; background: var(--yellow-lo); }
 .cols { display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: 40px; font-size: 17px; }
@@ -484,6 +487,13 @@ dialog .actions { margin: 16px 0 0; }
 }
 
 /* ---------- tablet and phone ---------- */
+/* One row, with room for the button's longest label. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .bar { gap: 8px 12px; font-size: 17px; }
+  .bar nav { gap: 12px; }
+  .bar .btn { min-width: 11.6em; font-size: 16px; padding-inline: 10px; }
+  .logo { gap: 8px; font-size: 19px; }
+}
 @media (max-width: 1100px) {
   .stations a { padding: 12px 10px; font-size: 16px; }
 }

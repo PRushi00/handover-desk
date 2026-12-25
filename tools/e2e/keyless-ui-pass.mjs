@@ -224,6 +224,8 @@ const live = await page.evaluate(() => { const probe = window.__live ?? { node: 
 check("one live region, never detached or hidden, its text changes with each step (BUG-024)", live.same && live.connected && !live.hidden && live.detached === 0 && live.texts.some((t) => t.startsWith("Working: ")) && live.texts.includes("Approving the handover: done."), JSON.stringify({ ...live, texts: live.texts.length }));
 await page.locator("#receipt").scrollIntoViewIfNeeded();
 await shot("ui-03-receipt.png");
+const starts = await page.evaluate(() => [...document.querySelectorAll(".bar .btn, #start")].map((link) => `${link.textContent} ${link.getAttribute("href")}`));
+check("after signing the top bar's button says what the home button says (BUG-058)", starts.length === 2 && starts.every((said) => said === "See the check #check"), starts.join(" | "));
 const sigText = await page.locator("#receipt-body .signatures").first().textContent();
 check("receipt names bank and approver signatures", /Bank organisation: approval signed by/.test(sigText) && /Approver: /.test(sigText), sigText.slice(0, 160));
 

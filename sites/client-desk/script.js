@@ -1263,7 +1263,7 @@ function renderAll() {
   $("#keyless-banner").hidden = !keyless.active;
   $("#steps-wait").hidden = assistant !== "loading";
   const begun = doneSteps()[0];
-  $("#start").textContent = desk.state.receipt ? "See the check" : begun ? "Continue the check" : "Start the check";
+  for (const link of document.querySelectorAll("[data-start]")) link.textContent = desk.state.receipt ? "See the check" : begun ? "Continue the check" : "Start the check";
   renderOwnCase();
   if (at.view === "check") renderSteps();
   renderChecklist();

@@ -83,6 +83,23 @@ const hash = (page) => page.evaluate(() => location.hash);
   check("after a step change the top bar cuts no line above the title (BUG-056)", cut.length === 0, cut.join(" | "));
   check("the main button is first and Back never stands alone, at every size (BUG-057)", odd.length === 0, odd.join(" | "));
 }
+// BUG-058: the top bar's button is the home button again, and gives way to the step's own button on the check.
+{
+  const wrong = [];
+  for (const width of [1024, 1440]) {
+    const page = await visit(1, { width, key: "read" });
+    const bar = (view) => page.evaluate(async (to) => {
+      location.hash = to;
+      await new Promise((done) => setTimeout(done, 200));
+      const [button, home] = [document.querySelector(".bar .btn"), document.querySelector("#start")];
+      return { shown: button.checkVisibility({ visibilityProperty: true }), same: button.textContent === home.textContent && button.href === home.href, menu: Math.round(document.querySelector(".bar nav").getBoundingClientRect().left), high: document.querySelector(".bar").offsetHeight };
+    }, view);
+    const [home, check, how] = [await bar("#home"), await bar("#check/1"), await bar("#how")];
+    if (!home.shown || check.shown || !how.shown || ![home, check, how].every((at) => at.same && at.menu === home.menu && at.high === home.high)) wrong.push(`${width}: ${JSON.stringify([home, check, how])}`);
+    await page.context().close();
+  }
+  check("no Start button in the top bar on the check, and the menu does not move when it goes (BUG-058)", wrong.length === 0, wrong.join(" | "));
+}
 // 1. From an empty case straight to step 6: three steps run, then it waits for a person at step 4.
 {
   const page = await visit(6);
