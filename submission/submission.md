@@ -60,7 +60,7 @@ Try it in 2 minutes, with no AI key and no login
 2. Press Ask for the documents. A card asks you first. Press Always allow, and do the same whenever a card asks.
 3. Press Next: test the plan, then Run the test. Account 103 is missing.
 4. Press Next: see what went wrong, then Find out why.
-5. Press Next: get the plan corrected, then Ask for the fix. A small Ridgeline window opens. If you see a button to open it, press that. Type any name and press Send the request to the provider.
+5. Press Next: get the plan corrected, then Ask for the fix. A small Ridgeline window opens. If a button starting Open Ridgeline appears, press it. Type any name and press Send the request to the provider.
 6. Now you play Ridgeline. Press Open Ridgeline's website, then Publish version two, then Publish it. Go back to the desk. If it shows Read version two, press it.
 7. Press Next: try the new plan, then Test again. All three accounts come back.
 8. Press Next: check before you sign, then Check the documents. One document is refused: the list of past problems has nobody in charge.
@@ -71,7 +71,7 @@ The three AI agents
 
 Each website has its own agent network, built with Neuro SAN and run in your browser by the official agentify runtime. The desk's agent has a second helper that reads documents. The desk can ask either provider. The providers never contact each other.
 
-You can use it without an AI key. Then no AI model is called: the AI replies you see in the check are recorded ones, and labelled. The consent cards, the backup plan test, the search, the signatures and the checks still run live.
+You can use it without an AI key. Then no AI model is called: the AI replies and the document readings in the check are recorded ones, and labelled. The consent cards, the backup plan test, the search, the signatures and the checks still run live.
 
 You can also add your own AI key and ask the agents questions. The key is kept in your browser and goes straight to the AI service you choose, never to our servers. The default service is Otari. We tried the own key path on 17 December with a free OpenRouter model, on an earlier version of the screens. It has not been tried with a real key on the current design.
 
@@ -115,7 +115,7 @@ How the project follows the specifications
 
 Technological Implementation
 
-Three static sites with small server functions on Vercel. Each signs what it says with Ed25519 keys. The test runs on a new in-memory SQLite database for every request and accepts no raw SQL. It only runs a plan whose signature it can verify. Automated tests cover consent, injected text in a document, changed files, and that private terms stay in the browser.
+Three static sites with small server functions on Vercel. Each signs its own part of the record with Ed25519 keys. The test runs on a new in-memory SQLite database for every request and accepts no raw SQL. It only runs a plan whose signature it can verify. Automated tests cover consent, injected text in a document, changed files, and that private terms stay in the browser.
 
 Design
 
@@ -123,7 +123,7 @@ One idea you can see at once: three customer accounts, and one is missing. Each 
 
 Potential Impact
 
-For the person who manages IT suppliers, in any company. Today a plan marked as tested is often just a sentence in a document. Here the company taking over has to run it first, and the receipt names the exact version. In the EU, DORA Article 28(8) also asks financial firms for exit plans for important IT services. This is an evidence check, not an audit or a legal statement.
+For the person who manages IT suppliers, in any company. A plan marked as tested can be just a sentence in a document. Here the company taking over has to run it first, and the receipt names the exact version. In the EU, DORA Article 28(8) also asks financial firms for exit plans for important IT services. This is an evidence check, not an audit or a legal statement. The code and the offline receipt checker are public under the MIT licence, for anyone to reuse.
 
 Quality of the Idea
 
@@ -167,8 +167,8 @@ VIDEO_LINK
 
 ## Images (retake first, see devpost-steps.md)
 
-Thumbnail: demo/screenshots/1920/01-home.png, cropped to 3:2.
-Gallery: 06-step2-failed.png, 16-step5-passed.png, 22-receipt.png, and submission/architecture.svg if the form takes it.
+Thumbnail: demo/screenshots/1920/01-home.png. It is a full page shot: crop the top to 3:2.
+Gallery: 06-step2-failed.png, 16-step5-passed.png, 22-receipt.png (tall: crop the top).
 
 ## Additional info
 
@@ -178,7 +178,7 @@ Website URL:
 https://handover-client-desk.vercel.app/
 ```
 
-Screenshots: 01-home.png and 16-step5-passed.png.
+Screenshots: 06-step2-failed.png and 16-step5-passed.png.
 
 Tools note (if the form asks which tools were used):
 
@@ -186,6 +186,6 @@ Tools note (if the form asks which tools were used):
 Neuro SAN agent networks run in the browser with the official agentify runtime. Vercel hosting and functions, and Vercel Blob for the old provider's demo requests. Node's built-in SQLite for the test. WebCrypto Ed25519 signatures. Playwright for automated tests. AI coding assistants were used to build it. The default AI router is Otari, and you can choose another. The recovery steps are adapted from GitLab's public runbook (MIT licence, Copyright GitLab, Inc.).
 ```
 
-Otari email and problem fields: leave empty. The demo does not rely on an Otari account.
+Otari email and problem fields: leave them as they are.
 
 Employee of Cognizant, Mozilla or AWS box: leave it as it is.

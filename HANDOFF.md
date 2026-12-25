@@ -5,7 +5,7 @@ Updated 25 Dec 2026. `README.md` says what the project is, how to run it and the
 ## State
 
 - Entry for the Open Agentic Web Challenge (https://cognizant-agenticweb.devpost.com/). Submitted on Devpost, project 1357800 (https://devpost.com/software/1602288). Editable until **11 Jan 2027, 21:30 IST**.
-- New front end ("safety sign": yellow desk, blue old provider, green new provider, three customer accounts with 103 missing; separate views, six steps) is live at commit 48b7bed. Branch `restart-ui`.
+- New front end ("safety sign": yellow desk, blue old provider, green new provider, three customer accounts with 103 missing; separate views, six steps) is live at commit 48b7bed. `master` on GitHub is at that commit. Later document commits are only on the local branch `restart-ui`.
 - Public repo: https://github.com/PRushi00/handover-desk (MIT).
 
 ## Left to do
