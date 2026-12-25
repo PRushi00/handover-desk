@@ -25,6 +25,5 @@ Screenshots: `node demo/screenshots.mjs 1920 --live`, then `390 --live`.
 ## Limits (say these when you show the cut)
 
 - Keyless path only; every recorded AI reply is labelled on screen.
-- The provider's native publish confirm is not on camera (Playwright cannot record native dialogs; a window grab came out black).
 - The companies and the three records are made up; the recovery steps come from the plan GitLab publishes (MIT licence).
 - The receipt verifies with `tools/verify-receipt.mjs`: an evidence check, not an audit.

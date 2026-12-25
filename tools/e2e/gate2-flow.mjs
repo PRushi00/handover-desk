@@ -411,12 +411,12 @@ async function main() {
     log("\n== 6. The outgoing operator approves publishing R-07 v2 (human confirm on the outgoing site); v2 is signed");
     const provider = await context.newPage();
     const opDialogs = [];
-    provider.on("dialog", async (d) => { opDialogs.push(d.message()); await d.accept(); });
-    await publishVersionTwo(provider, `${OUTGOING}/`, reference);
+    provider.on("dialog", async (d) => { opDialogs.push(d.message()); await d.dismiss(); });
+    const asked = await publishVersionTwo(provider, `${OUTGOING}/`, reference);
     await shot(provider, "6-operator-published-v2.png");
     const v2served = await (await fetch(`${OUTGOING}/api/evidence?id=backup-restore&version=2&reference=${reference}`, { headers: { Origin: CLIENT_ORIGIN } })).json();
     const sig6 = await verifyPayload(OUTGOING_PINS, v2served.signedManifest.manifest, v2served.signedManifest.signature);
-    let ok6 = check("the operator saw and accepted a confirm on the outgoing origin", opDialogs.length === 1 && /Publish recovery plan version two/.test(opDialogs[0]) && opDialogs[0].includes(String(reference).replace("-", "")), opDialogs[0]);
+    let ok6 = check("the operator saw and accepted a confirm on the outgoing origin", opDialogs.length === 0 && /Publish version two\?/.test(asked) && /can’t be undone/.test(asked) && asked.includes(String(reference).replace("-", "")), asked);
     ok6 = check("v2 is served under the reference with a manifest signed by the pinned outgoing key", v2served.version === 2 && sig6.ok && v2served.signedManifest.manifest.hash === v2served.hash, `v2 hash ${v2served.hash.slice(0, 12)}`) && ok6;
     await provider.close();
     stepOk[6] = ok6;

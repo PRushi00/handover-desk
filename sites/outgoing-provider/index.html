@@ -23,7 +23,7 @@
 <body>
   <a class="skip-link" href="#main">Skip to the content</a>
   <nav class="sitebar" aria-label="The three websites">
-    <span class="sitebar-label">Three websites</span>
+    <span class="sitebar-label">This demo is three websites</span>
     <a href="https://handover-client-desk.vercel.app/#back" data-site="client"><i style="background:#ffc814"></i>The customer</a>
     <span aria-current="page"><i style="background:#2b8ae0"></i>Old provider</span>
     <a href="https://handover-incoming-provider.vercel.app/" data-site="incoming"><i style="background:#1fae70"></i>New provider</a>
@@ -98,6 +98,18 @@
       </details>
     </section>
   </main>
+
+  <dialog id="publish-dialog" aria-labelledby="publish-title" aria-describedby="publish-words">
+    <form method="dialog">
+      <h2 id="publish-title">Publish version two?</h2>
+      <p id="publish-words">Ridgeline signs it and the customer can read it. This can’t be undone.</p>
+      <p>Request <b id="publish-ref"></b></p>
+      <div class="actions">
+        <button id="publish-yes" class="btn" value="publish">Publish it</button>
+        <button class="link" value="no">Not now</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer class="site-footer">
     <div class="cols">

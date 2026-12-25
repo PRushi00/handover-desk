@@ -31,7 +31,7 @@ Voice 112.0 s, video the same (limit 1:55). Footage is recorded at 1536x749 and 
 | Run the test... One of the three customer accounts is missing | Run the test pressed, Allow, 103 missing |
 | Find out why... missing step in the old provider's files | button pressed, Allow, reply, found line |
 | The reply is recorded. | the reply, with the note "Recorded reply. No AI key needed." |
-| Ask for the fix. The old provider publishes version two. | ask, the provider's window, Send, Publish version two |
+| Ask for the fix. The old provider publishes version two. | ask, the provider's window, Send, Publish version two, Publish it |
 | Test again. All three accounts come back. | Test again, Allow, 101, 102, 103 |
 | Now fixed rules... write down why you accept it | check, five pass and one refused, the reason typed |
 | Only you can sign... anyone can check it | approve, sign, receipt, what was accepted, 15 of 15 checks |

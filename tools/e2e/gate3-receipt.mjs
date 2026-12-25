@@ -141,7 +141,6 @@ async function partA() {
 
     // 6: the outgoing operator publishes v2 on its own site (human click).
     const provider = await context.newPage();
-    provider.on("dialog", (d) => d.accept());
     await publishVersionTwo(provider, `${OUTGOING}/`, sent.reference);
     await provider.close();
     const v2 = await keyless(page, "readPublished", sent.reference);

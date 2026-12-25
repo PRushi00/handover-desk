@@ -31,11 +31,15 @@ export async function openAssistant(page) {
 }
 
 /**
- * The leaving provider's operator publishes version two for one request, on its own site. The page
- * asks with a native confirm: the caller's dialog handler answers it.
+ * The leaving provider's operator publishes version two for one request, on its own site: the page
+ * asks in its own window, and "Publish it" answers. Returns what that window said.
  */
 export async function publishVersionTwo(page, provider, reference) {
   await page.goto(new URL(`?request=${reference}`, provider).href);
   await page.getByRole("button", { name: "Publish version two", exact: true }).click();
+  const dialog = page.locator("#publish-dialog[open]");
+  const asked = (await dialog.innerText()).replace(/\s+/g, " ").trim();
+  await dialog.getByRole("button", { name: "Publish it", exact: true }).click();
   await page.getByRole("heading", { name: "Version two is published." }).waitFor({ timeout: 30000 });
+  return asked;
 }

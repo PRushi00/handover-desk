@@ -328,7 +328,7 @@ const hash = (page) => page.evaluate(() => location.hash);
   await answer(page, "Allow");
   await sent.waitFor({ timeout: 30000 });
   const offered = await askAgain.count() === 1 && await askAgain.evaluate((node) => node.className === "link");
-  check("with a request recorded and no version two, step 4 quietly offers to ask again (BUG-051)", offered && /ask again/i.test(await sent.innerText()), await sent.innerText());
+  check("with a request recorded and no version two, step 4 quietly offers a new request (BUG-051)", offered && /send a new request/i.test(await sent.innerText()), await sent.innerText());
   if (offered) {
     let posts = 0;
     await page.context().route("**/api/requests", (route) => { if (route.request().method() !== "POST") return route.fallback(); posts += 1; return route.fulfill({ json: { ok: true, reference: "REQ-FEDCBA" } }); });
@@ -354,7 +354,7 @@ const hash = (page) => page.evaluate(() => location.hash);
     await ridge.goto("https://handover-outgoing-provider.vercel.app/?request=REQ-FEDCBA");
     await ridge.locator("#task-action a").click({ timeout: 30000 });
     await ridge.locator('[data-key="again"]:enabled').waitFor({ timeout: 60000 });
-    check("sent back by Ridgeline's page: the desk says the request is gone, and Ask again is the main button (BUG-051)", await ridge.locator('#step-4 .go .btn[data-key="again"]').count() === 1 && /no request REQFEDCBA/.test(await ridge.locator("#step-4").innerText()) && await hash(ridge) === "#check/4", await ridge.locator("#step-4 h2").innerText());
+    check("sent back by Ridgeline's page: the desk says the request is gone, and Send a new request is the main button (BUG-051)", await ridge.locator('#step-4 .go .btn[data-key="again"]').count() === 1 && /no request REQFEDCBA/.test(await ridge.locator("#step-4").innerText()) && await hash(ridge) === "#check/4", await ridge.locator("#step-4 h2").innerText());
     await ridge.close();
     // Version two was published for the reference after all: asking again takes it, and sends nothing.
     await page.context().route("**/api/evidence?reference=REQ-FEDCBA", async (route) => {
@@ -707,6 +707,64 @@ const hash = (page) => page.evaluate(() => location.hash);
   check("three ready answers on each site without a key, each marked as no AI, and they send no request", wrong.length === 0 && sent.length === 0, [...wrong, ...sent].slice(0, 4).join(" | "));
   if (AXE) check("axe finds nothing with the panel open: answers, developers, the card", violations.length === 0, violations.slice(0, 3).join(" | "));
   else console.log("SKIP axe with the panel open: set AXE_JS to an axe.min.js");
+}
+// Ridgeline asks on its own page before publishing, with no dialog handler here; only "Publish it" sends, once.
+{
+  const wrong = [];
+  const asked = { reference: "REQ-ABCDEF", itemId: "backup-restore", note: "Evidence request from the incoming drill: Procedure for transaction-log replay after snapshot restore", createdOn: "2026-12-24", status: "open" };
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    await serveLocal(context);
+    await guard(context);
+    let posts = 0;
+    await context.route("**/api/requests", (route) => route.fulfill({ json: { requests: [posts ? { ...asked, status: "published", publishedVersion: 2 } : asked] } }));
+    await context.route("**/api/publish", (route) => { posts += 1; return route.fulfill({ json: { ok: true } }); });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("https://handover-outgoing-provider.vercel.app/?request=REQ-ABCDEF");
+    const button = page.getByRole("button", { name: "Publish version two", exact: true });
+    const dialog = page.locator("#publish-dialog[open]");
+    const expect = async (ok, what) => { if (!ok) wrong.push(`${what} at ${width}`); };
+    const notYet = async (how) => {
+      await dialog.waitFor({ state: "detached" });
+      await page.locator("#publish-status").filter({ hasText: "Not published yet. Press Publish version two when you are ready." }).waitFor({ timeout: 5000 }).catch(() => wrong.push(`${how}: no "Not published yet" at ${width}`));
+      await expect(posts === 0, `${how} sent ${posts}`);
+    };
+    await button.click();
+    await dialog.waitFor();
+    await expect(/Publish version two\?.*can’t be undone.*REQABCDEF/s.test(await dialog.innerText()) && await page.evaluate(() => document.activeElement.id === "publish-yes"), "the question or its focus");
+    await dialog.getByRole("button", { name: "Not now", exact: true }).click();
+    await notYet("Not now");
+    await expect(await button.evaluate((node) => node === document.activeElement), "focus not back on the button");
+    await button.click();
+    await page.keyboard.press("Escape");
+    await notYet("Escape");
+    await button.dblclick();
+    await page.waitForTimeout(400);
+    await expect(await dialog.count() === 1 && posts === 0, `a double click on the button answered the question (${posts} sent)`);
+    await dialog.getByRole("button", { name: "Publish it", exact: true }).dblclick();
+    await page.getByRole("heading", { name: "Version two is published." }).waitFor({ timeout: 30000 }).catch(() => wrong.push(`not published at ${width}`));
+    await expect(posts === 1 && await dialog.count() === 0, `${posts} sent for one decision`);
+    await context.close();
+  }
+  check("Ridgeline asks on its own page: Not now and Escape send nothing, Publish it sends exactly one", wrong.length === 0, wrong.join(" | "));
+}
+// "Start over" asks in the desk's own window: Cancel keeps the case, "Start over" clears it.
+{
+  const page = await visit(1, { key: "read" });
+  await page.locator('[data-key="read"]').click();
+  await answer(page, "Allow");
+  await page.locator("#step-1 h2").filter({ hasText: "Six documents" }).waitFor({ timeout: 60000 });
+  const dialog = page.locator("#confirm-dialog[open]");
+  await page.locator("#reset").click();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  const kept = (await saved(page)).read;
+  await page.locator("#reset").click();
+  await dialog.getByRole("button", { name: "Start over", exact: true }).click();
+  await page.locator("#step-1 h2").filter({ hasText: "Get the paperwork" }).waitFor({ timeout: 10000 }).catch(() => {});
+  const left = (await saved(page)).read;
+  check("Start over asks on the page: Cancel keeps the case, Start over clears it", kept === 6 && left === 0, `${kept} then ${left}`);
+  await page.context().close();
 }
 check("nothing was sent to the live providers", live.length === 0, live.join(" | "));
 check("no page errors", errors.length === 0, errors.slice(0, 2).join(" | "));

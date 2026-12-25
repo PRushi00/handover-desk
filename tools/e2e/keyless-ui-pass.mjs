@@ -32,7 +32,6 @@ const failedUrls = [];
 page.on("response", (r) => { if (r.status() >= 400 && r.url() !== MOCK_PROBE) failedUrls.push(`${r.status()} ${r.url()}`); });
 page.on("requestfailed", (r) => { if (r.url() !== MOCK_PROBE) failedUrls.push(`failed ${r.url()}`); });
 page.on("console", (m) => { if (m.type() === "error" && !/status of 404/.test(m.text())) errors.push(m.text()); });
-page.on("dialog", (d) => d.accept()); // only the provider's own publish confirm; the desk's dialogs are HTML
 
 await page.addInitScript(() => localStorage.setItem("handover-desk:keyless", "on"));
 await page.goto(CLIENT);
@@ -138,7 +137,6 @@ check("step-4 provider link is at least 44 px tall (BUG-029)", linkH >= 44, `${l
 
 // The operator publishes v2 on the provider's own page, reached by the link with the reference.
 const [provider] = await Promise.all([context.waitForEvent("page"), act("provider-link").click()]);
-provider.on("dialog", (d) => d.accept()); // the provider operator confirm (its own site)
 await provider.getByRole("button", { name: /^Publish (runbook )?version (2|two)/ }).click();
 await provider.waitForTimeout(4000);
 await provider.close();

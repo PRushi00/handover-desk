@@ -249,6 +249,7 @@ main .stage .who { margin-bottom: 14px; font-weight: 700; font-size: 18px; }
 main .tip { margin-top: 18px; max-width: 32em; font-weight: 600; }
 main .stand-ins { margin-top: 12px; }
 main .both { margin-bottom: 0; font-weight: 750; }
+.stage .go > .message { width: 100%; max-width: none; margin: 0; }
 .message { margin: 18px 0 0; max-width: 40rem; font-weight: 700; scroll-margin-bottom: 12px; }
 .stage :is(.message.error, .message.busy) { padding: 12px 16px; border-radius: var(--r); background: var(--paper); color: var(--ink); }
 .message.error { color: var(--red); }
@@ -271,11 +272,11 @@ main .both { margin-bottom: 0; font-weight: 750; }
 @keyframes sign { from { stroke-dashoffset: 420; } }
 .bubble { max-width: 40rem; margin: 24px 0 0; padding: 16px 20px; border-radius: var(--r-block); background: var(--paper); color: var(--ink); }
 .bubble figcaption { margin-bottom: 6px; font-weight: 600; font-size: 15px; }
-.bubble blockquote { margin: 0; font-weight: 600; font-size: 21px; }
+.bubble blockquote { margin: 0; font-weight: 500; font-size: 16px; }
 .passages { max-width: 40rem; margin-top: 10px; }
 main .passages .from { margin-bottom: 6px; font-weight: 700; font-size: 16px; line-height: 1.35; }
 .passage { margin: 0 0 12px; }
-.passage blockquote { margin: 0; font-size: 17px; }
+.passage blockquote { margin: 0; font-size: 15px; }
 .passage mark { padding: 0 .1em; background: var(--yellow); color: var(--ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .added { max-width: 40rem; margin: 20px 0 0; padding: 14px 18px; border-radius: var(--r-block); background: var(--paper); color: var(--ink); }
 main .added p { margin: 0; font-size: 18px; }
@@ -324,6 +325,8 @@ main .receipt-line { margin: 0; font-weight: 800; font-size: clamp(22px, 2.4vw, 
 .receipt-table td:last-child { overflow-wrap: anywhere; }
 /* Phones: each accepted version is a small block, so nothing hides behind a sideways scroll. */
 @media (max-width: 560px) {
+  /* "Step 4 of 6. Asks ..." stays on one line, and as tall as before. */
+  main .stage .who { font-size: 14px; line-height: 26px; }
   .receipt-table { min-width: 0; }
   .receipt-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .receipt-table, .receipt-table tbody { display: block; }

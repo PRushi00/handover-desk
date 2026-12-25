@@ -165,7 +165,6 @@ async function main() {
 
   // Step 4: the provider publishes runbook v2 on its own page (operator action).
   const providerPage = await context.newPage();
-  providerPage.on("dialog", (dialog) => dialog.accept()); // the operator confirms the publish (Gate 2)
   await publishVersionTwo(providerPage, PROVIDER, reference);
   await providerPage.screenshot({ path: path.join(EVIDENCE, "04-provider-published-v2.png"), fullPage: true });
   step("step 4: provider publishes runbook v2 on its own origin", true, reference);

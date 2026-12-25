@@ -209,7 +209,7 @@ function renderTask(reference, request) {
   };
   if (!reference) return;
   if (!request) {
-    set(`We have no request ${shownRef(reference)}.`, "Go back to your Handover Desk tab, or use the button, and ask again.",
+    set(`We have no request ${shownRef(reference)}.`, "Go back to your Handover Desk tab, or use the button, and send a new request.",
       // The address tells the desk which request is not here, so it can say so (BUG-051).
       el("a", { class: "btn w", "data-site": "client", href: new URL(`#check/4/${reference}`, document.querySelector('.sitebar a[data-site="client"]').href).href, text: "Back to Handover Desk" }));
   } else if (request.publishedVersion) {
@@ -221,7 +221,7 @@ function renderTask(reference, request) {
       el("p", { class: "plain", text: `Request ${shownRef(reference)}. ${plainNote(request.note)}.` }),
       // The same sentence the client desk shows, only for the request it is true of.
       /transaction-log replay after snapshot restore/i.test(request.note) && el("p", { class: "plain", text: "In plain words: add back the changes made since the backup." }),
-      el("button", { class: "btn w", type: "button", onclick: (event) => publishRequest(reference, event.currentTarget), text: "Publish version two" }));
+      el("button", { class: "btn w", type: "button", onclick: (event) => { if (event.detail < 2) publishRequest(reference, event.currentTarget); }, text: "Publish version two" }));
   }
 }
 
@@ -237,10 +237,21 @@ function renderRequests(requests) {
     ` ${plainNote(request.note)}`)));
 }
 
+/** Ask on the page itself: a browser confirm can be switched off, and then answers "no" unseen. */
+function askToPublish(reference) {
+  const dialog = document.querySelector("#publish-dialog");
+  document.querySelector("#publish-ref").textContent = shownRef(reference);
+  dialog.returnValue = ""; // Escape keeps the last value: an earlier "publish" must never carry over.
+  dialog.showModal();
+  document.querySelector("#publish-yes").focus();
+  return new Promise((resolve) => dialog.addEventListener("close", () => resolve(dialog.returnValue === "publish"), { once: true }));
+}
+
 async function publishRequest(reference, button) {
-  // The operator's own decision: a human confirm on this site before anything is published.
-  if (!globalThis.confirm(`Publish version two of the backup plan for ${shownRef(reference)}? It is signed by Ridgeline and the customer can read it. This cannot be undone.`)) {
-    setPublishStatus(`Not published: ${shownRef(reference)} is still open.`);
+  setPublishStatus("");
+  // The operator's own decision: nothing is published without the press on "Publish it".
+  if (!(await askToPublish(reference))) {
+    setPublishStatus("Not published yet. Press Publish version two when you are ready.");
     return;
   }
   button.disabled = true;
@@ -314,6 +325,11 @@ if (typeof document !== "undefined") {
   const fold = document.querySelector("#our-keys");
   document.addEventListener("click", (event) => { if (event.target.closest('a[href="#our-keys"]')) fold.open = true; });
   if (location.hash === "#our-keys") fold.open = true;
+  // The second press of a double click, or a held Enter, is not an answer to the question.
+  const yes = document.querySelector("#publish-yes");
+  yes.addEventListener("click", (event) => { if (event.detail > 1) event.preventDefault(); });
+  yes.addEventListener("keydown", (event) => { if (event.repeat) event.preventDefault(); });
+
   renderKey().catch((error) => {
     document.querySelector("#keys").replaceChildren(el("p", { class: "error", text: `Could not load the key: ${error.message}` }));
   });

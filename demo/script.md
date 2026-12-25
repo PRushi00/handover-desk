@@ -40,7 +40,7 @@ Total narration: about 190 words, about 1:35 at a calm reading pace, so the cut'
 | The bank's private terms never leave the browser | Gate 1 check 6: private context absent from 65 outbound requests; Gate 2 S3: 200 requests, 0 leaks. Stated in the approved direction as "client data never leaves the client" |
 | Step 3 is recorded, no AI key | Gate 3 part A: 0 model requests, 0 router URLs in keyless mode |
 | Search ranks the hotfix first | Gate 2 step 5: the INC-2026-041 WAL-replay hotfix ranks first |
-| Operator publishes after its own confirm | sites/outgoing-provider/script.js publishRequest: a confirm before publishing |
+| Operator publishes after its own confirm | sites/outgoing-provider/script.js publishRequest: a window on the page before publishing |
 | REC-03 refused, named exception | Keyless UI pass: the exception is stored with status Refused |
 | Fifteen checks | `node tools/verify-receipt.mjs` run on the downloaded receipt: VALID, 15 checks (demo/out/raw/verify-output.txt) |
 

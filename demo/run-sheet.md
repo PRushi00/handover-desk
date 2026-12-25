@@ -48,7 +48,7 @@ Total budget: 107 s, which is inside the 108 s target. The cut itself runs 104.5
 - **A step fails on stage**: do not retry more than once. Switch to the recorded cut at that point and continue the narration on the cut.
 - **Provider site down**: play the recorded cut from the start.
 - **Live key step (later, around 23 Dec)**: the BYOK step is not recorded yet. Present the keyless step 3 and say so. Never present a recorded result as a live model call. Recorded outputs keep their "recorded" label on screen.
-- **Native confirm()**: the provider's publish confirm is a browser dialog. It can be accepted by the presenter with Enter; it is not on the recorded cut.
+- **Publish window**: Ridgeline's page asks "Publish version two?" in its own window. The presenter presses "Publish it"; the recording shows it.
 
 ## Do and do not
 

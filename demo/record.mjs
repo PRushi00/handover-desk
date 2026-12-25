@@ -68,7 +68,6 @@ const watch = (name, page) => {
   videos[name] = page;
   pageStarts[name] = now();
   page.on("pageerror", (e) => pageErrors.push(`${name}: ${e.message}`));
-  page.on("dialog", (d) => d.accept()); // the provider's publish confirm; it is not on camera
   return page;
 };
 const mark = (name, page = "client") => { marks[name] = { page, t: +(now() - pageStarts[page]).toFixed(2) }; console.log(`[${now()}s] ${name}`); };
@@ -240,6 +239,8 @@ await hold(1.2);
 mark("operator", "operator");
 await hold(1.5);
 await press(publish, "publish", "operator");
+// The page asks in its own window, on camera.
+await press(operator.locator("#publish-yes"), "publish.ok", "operator");
 await publish.waitFor({ state: "detached", timeout: 60000 });
 await hold(0.6);
 mark("published", "operator");

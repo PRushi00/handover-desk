@@ -52,7 +52,6 @@ const page = await context.newPage();
 const errors = [];
 const problems = [];
 page.on("pageerror", (e) => errors.push(e.message));
-page.on("dialog", (d) => d.accept());
 
 const shot = async (name, { target = page, full = false } = {}) => {
   await target.waitForTimeout(900);
@@ -130,7 +129,6 @@ if (!/^REQ-[0-9A-F]{6}$/.test(reference ?? "")) throw new Error(`no reference: $
 
 // The leaving provider's own site: its home, an unknown request, the request, the publish.
 const operator = await context.newPage();
-operator.on("dialog", (d) => d.accept());
 operator.on("pageerror", (e) => errors.push(e.message));
 await operator.goto(PROVIDER, { waitUntil: "load" });
 await operator.getByRole("heading", { name: /^We.re leaving/ }).waitFor({ timeout: 60000 });

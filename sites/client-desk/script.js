@@ -236,8 +236,11 @@ function renderMessage() {
   const here = at.view === "check" ? `step-${at.step}` : at.view;
   messageNode.hidden = !text || (!busy && message.at !== here) || (!busy && message.kind === "ok");
   const home = at.view === "check" ? $(`#step-${at.step} .go`) : at.view === "receipt" ? $("#receipt-body") : null;
-  // In the check it sits under the button, so the button does not move while it works.
-  if (home) at.view === "check" ? home.after(messageNode) : home.before(messageNode);
+  // In the check it sits under the button, so the button does not move while it works. Step 4 after sending has a
+  // second row of links: there it goes between the two rows, next to the buttons it speaks about.
+  const second = at.view === "check" && at.step === 4 && home?.querySelector('[data-key="published"]') && home.querySelector(".pair");
+  if (second) second.before(messageNode);
+  else if (home) at.view === "check" ? home.after(messageNode) : home.before(messageNode);
   else $(`#v-${at.view}`)?.prepend(messageNode);
 }
 
@@ -254,6 +257,8 @@ const dialog = $("#confirm-dialog");
  * :return: {ok, reason} where ok is true on confirm.
  */
 function confirmDialog({ title, body, args = "", confirmLabel, reason = false }) {
+  // One question at a time: a second one while this is open is answered "no", never by the same press.
+  if (dialog.open) return Promise.resolve({ ok: false, reason: "" });
   $("#dialog-title").textContent = title;
   $("#dialog-body").textContent = body;
   $("#dialog-args").textContent = args;
@@ -396,7 +401,7 @@ const requestCorrection = () => run(`Your request goes out when you confirm it i
  */
 function askAgain() {
   const old = canonRef($("#reference")?.value ?? shownRef(savedReference()));
-  return run("Asking again", async () => {
+  return run("Sending a new request", async () => {
     if (old) {
       const read = await desk.fetchEvidence({ ids: ["backup-restore"], reference: old });
       if (!read.items) return { ...read, reason: read.field === "consent" ? "You declined contact with the old provider. Nothing was sent." : read.reason };
@@ -498,7 +503,7 @@ async function readPublished({ quiet = false } = {}) {
   if (quiet && fetchedVersion("R-07", 2) && at.view === "check") showStep();
   // The provider answers with its current version when the reference is not published yet.
   if (result?.items && !result.items.some((entry) => entry.version === 2) && !quiet) {
-    setMessage(`${shownRef(reference)} has no version two yet. Publish it on the old provider’s website first. If that website has no such request, ask again here.`, "error", `step-${at.step}`);
+    setMessage(`${shownRef(reference)} has no version two yet. Open ${firstName(desk.state.outgoing.name)}’s website and press Publish version two, then come back. If it has no such request, send a new request.`, "error", `step-${at.step}`);
   }
 }
 
@@ -608,8 +613,9 @@ function setKeyless(on) {
   renderAll();
 }
 
-function startOver() {
-  if (!globalThis.confirm("Start over? This clears the case in this browser, including the private terms and any approval.")) return;
+async function startOver() {
+  const { ok } = await confirmDialog({ title: "Start over?", body: "This clears the case in this browser, including the private terms and any approval.", confirmLabel: "Start over" });
+  if (!ok) return;
   localStorage.removeItem(VIEW_KEY);
   desk.reset();
   delete $("#create-form").dataset.filled;
@@ -683,7 +689,7 @@ function docs(here, extra = {}) {
 }
 
 /** Steps 3 and 4: the middle of the plan, with the place where the missing step belongs. */
-const planTiles = (label, middle, extra = {}) => tiles(label, [tile(4, "Put the backup back"), middle, tile(5, "Count and restart")], extra);
+const planTiles = (label, middle, extra = {}) => tiles(label, [tile(4, "Step 4: Put the backup back"), middle, tile(5, "Step 5: Count and restart")], extra);
 const REPLAY = "Add back the later changes";
 const inPlain = (text) => el("p", { class: "plain" }, el("b", { text: "In plain words: " }), text);
 const WHY_103 = "Account 103 was added after the backup was made. It is only in the list of later changes, and the plan never uses that list.";
@@ -784,7 +790,7 @@ const SCREENS = [
       return {
         ready: Boolean(d1),
         body: [h2(3, d1?.result === "fail" ? "Why is 103 missing?" : "Find out what went wrong."), say(newOne(), "’s AI agent says what it needs. Then we look for it in ", leaving(), "’s own files.")],
-        picture: planTiles("The end of the backup plan", tile("?", "A step is missing here", "o")),
+        picture: planTiles("The end of the backup plan", tile("?", "Missing step", "o")),
         side: lens(false),
         main: keyless.active
           ? button("explain", "Find out why", solveWhy)
@@ -795,17 +801,17 @@ const SCREENS = [
     const came = fresh(passages.length ? "r3" : "reply");
     const reply = d1.incomingRequestMode === "recorded"
       ? el("figure", { class: `bubble new recorded-output ${came.class ?? ""}`, style: came.style },
-          el("figcaption", { text: "Recorded reply from the new provider’s assistant (no AI key, no live AI call)" }),
+          el("figcaption", { text: "Recorded reply from the new provider’s assistant, in its original words (no AI key, no live AI call)" }),
           el("blockquote", { text: `I need: ${RECORDED_INCOMING_REPLY.need}.` }))
       : el("figure", { class: `bubble new ${came.class ?? ""}`, style: came.style },
-          el("figcaption", { text: "From the new provider’s assistant" }),
+          el("figcaption", { text: "From the new provider’s assistant, in its original words" }),
           el("blockquote", { text: `I need: ${need}.` }));
     if (!passages.length) {
       return {
         body: [h2(3, "The plan skips a step."),
           say(/transaction-log replay/i.test(need) ? WHY_103 : "The new provider says what it needs."),
           reply],
-        picture: planTiles("The end of the backup plan", tile("?", "A step is missing here", "o")),
+        picture: planTiles("The end of the backup plan", tile("?", "Missing step", "o")),
         side: lens(false),
         main: button("passage", "Find that step", findPassage),
         extra: proof(3, el("p", { text: d1.failure?.detail ?? "" }), el("p", { text: `What the signed test result asks for (signed evidence): ${need}` }), el("p", { text: "Our code checked the reply against this." })),
@@ -818,9 +824,9 @@ const SCREENS = [
       body: [h2(3, "Found the missing step."),
         say(/transaction-log replay/i.test(need) ? WHY_103 : "The missing step was found."), reply,
         el("div", { class: `passages ${came.class ?? ""}`, style: came.style },
-          el("p", { class: "from" }, leaving(), "’s own files already had it:"),
+          el("p", { class: "from" }, leaving(), "’s own files already had it, in these original words:"),
           quoted(first))],
-      picture: planTiles("The end of the backup plan, with the step found", tile("+", first.docId.startsWith("INC") ? "Add back later changes" : REPLAY), came),
+      picture: planTiles("The end of the backup plan, with the step found", tile("+", `Missing step: ${(first.docId.startsWith("INC") ? "Add back later changes" : REPLAY).toLowerCase()}`), came),
       side: lens(true),
       main: next(4, "Next: get the plan corrected"),
       extra: proof(3,
@@ -870,10 +876,10 @@ const SCREENS = [
     }
     if (reference && viewState().gone === reference) {
       return {
-        body: [h2(4, "Your request is gone."), say(leaving(), `, has no request ${shownRef(reference)} any more. The demo is cleared once a day. Ask again, and a new request takes its place.`)],
+        body: [h2(4, "Your request is gone."), say(leaving(), `, has no request ${shownRef(reference)} any more. The demo is cleared once a day. Send a new request to take its place.`)],
         picture: versions(),
         side: waiting(),
-        main: button("again", "Ask again", askAgain),
+        main: button("again", "Send a new request", askAgain),
       };
     }
     const link = new URL(desk.state.outgoing.origin);
@@ -884,7 +890,7 @@ const SCREENS = [
     return {
       body: [
         h2(4, reference ? `Request sent. Now answer as ${firstName(desk.state.outgoing.name)}.` : `Now answer as ${firstName(desk.state.outgoing.name)}.`),
-        say("In real life its staff would do this. Here you do it: open ", leaving(), "’s website, publish the corrected plan, and come back."),
+        say("1. Open ", leaving(), "’s website and publish the plan. 2. Come back and press Read version two."),
         reference
           ? el("p", { class: "ref" }, "Your request: ", el("b", { text: shownRef(reference) }))
           : el("label", { class: "ref" }, "Request reference", el("input", { id: "reference", "data-key": "reference", autocomplete: "off", maxlength: 10, placeholder: "REQA1B2C3" })),
@@ -894,7 +900,7 @@ const SCREENS = [
       side: waiting(),
       // Always in this order, so the next button is one Tab after the link when the visitor comes back.
       main: open,
-      extra: [read, button("again", "Ask again", askAgain, { secondary: true })],
+      extra: [read, button("again", "Send a new request", askAgain, { secondary: true })],
     };
   },
 
@@ -1043,7 +1049,7 @@ const STEP_COLOURS = ["blue", "green", "red", "blue", "green", "white"];
 /** Who each step deals with. */
 function stepWho(step) {
   if (step === 6) return "You decide. No AI can sign.";
-  if (step === 3) return "The new provider’s AI explains, then we search the old files";
+  if (step === 3) return `${firstName(desk.state.incoming.name)} explains, then we search ${firstName(desk.state.outgoing.name)}’s files`;
   return step === 1 || step === 4
     ? `Asks ${firstName(desk.state.outgoing.name)}, the old provider`
     : `Asks ${firstName(desk.state.incoming.name)}, the new provider`;
@@ -1080,7 +1086,7 @@ function renderSteps() {
   $("#step-list").replaceChildren(el("section", { id: `step-${at.step}`, class: `step stage ${STEP_COLOURS[at.step - 1]} ${done[at.step - 1] ? "done" : "current"}${signed}` },
     el("div", { class: "two" },
       el("div", null,
-        el("p", { class: "who", text: stepWho(at.step) }),
+        el("p", { class: "who", text: `Step ${at.step} of 6. ${stepWho(at.step)}` }),
         title,
         lead,
         standIns() || null,
