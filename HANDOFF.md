@@ -4,22 +4,23 @@ Updated 25 Dec 2026. `README.md` says what the project is, how to run it and the
 
 ## State
 
-- Entry for the Open Agentic Web Challenge (https://cognizant-agenticweb.devpost.com/). Submitted on Devpost, project 1357800 (https://devpost.com/software/1602288). Editable until **11 Jan 2027, 21:30 IST**.
-- New front end ("safety sign": yellow desk, blue old provider, green new provider, three customer accounts with 103 missing; separate views, six steps) is live at commit 48b7bed. `master` on GitHub is at that commit. Later document commits are only on the local branch `restart-ui`.
-- Public repo: https://github.com/PRushi00/handover-desk (MIT).
+- Finished and resubmitted on 25 Dec 2026. Entry for the Open Agentic Web Challenge (https://cognizant-agenticweb.devpost.com/), project 1357800: https://devpost.com/software/handover-desk. Editable until **11 Jan 2027, 21:30 IST**. Results are not known yet.
+- Live: https://handover-client-desk.vercel.app/ (home page links to the two provider sites).
+- Video: https://youtu.be/q5254uoOc_I (public, 111 seconds, owner's voice, subtitles). The first video, uYBiDMuaCl8, is still online but nothing links to it.
+- Public repo: https://github.com/PRushi00/handover-desk (MIT). Work is on the local branch `restart-ui`; push it with `git push origin restart-ui:master`.
+- The exact text on Devpost is in `submission/submission.md`.
 
 ## Left to do
 
-1. Record and render the new video (`demo/README.md`), upload it (`submission/youtube.md`).
-2. Point the home page's "Watch the video" link (`sites/client-desk/index.html`) at the new video and deploy the desk. It still points at the old one.
-3. Retake screenshots and update Devpost (`submission/devpost-steps.md`).
-4. `submission/deck/` was made for the old design and has not been updated.
+Nothing is required. Optional until 11 Jan: fix what friends find when they try it, then edit the Devpost page. On a submitted entry each page goes live when saved; there is no second Submit.
+
+Never tested: a real AI key on the new design, a real phone, Safari, a screen reader. `submission/deck/` shows the old design and is not linked anywhere.
 
 ## Hosting
 
 | Site | Vercel project | Deployment (25 Dec) | Previous |
 |---|---|---|---|
-| Desk | `handover-client-desk` | 3j9vvo4gj | frzdhe4pp |
+| Desk | `handover-client-desk` | 9g8jr79eb | 3j9vvo4gj |
 | Old provider | `handover-outgoing-provider` | yf9aqqds1 | dbb83ry1a |
 | New provider | `handover-incoming-provider` | b2zdrpi8r | m7guduh71 |
 
