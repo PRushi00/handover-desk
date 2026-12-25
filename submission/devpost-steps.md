@@ -1,5 +1,7 @@
 # Update the Devpost entry (project 1357800)
 
+Done on 25 Dec 2026. Each page goes live when it is saved; there is no second submit button.
+
 Deadline: 11 Jan 2027, 21:30 IST. All text is in `submission/submission.md`.
 
 Done for you first (by the agents, before you start)
