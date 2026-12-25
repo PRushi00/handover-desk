@@ -505,6 +505,8 @@ const hash = (page) => page.evaluate(() => location.hash);
     const at = `${Math.round(main.y)}..${Math.round(main.y + main.height)}`;
     if (BUTTON[size] && at !== BUTTON[size]) moved.push(`${size}: ${at}, was ${BUTTON[size]}`);
     const link = page.locator('[data-key="own-docs"]');
+    const covered = () => link.evaluate((node) => { const box = node.getBoundingClientRect(); const x = box.left + box.width / 2; return [box.top + 4, box.bottom - 4].some((y) => y < innerHeight && document.elementFromPoint(x, y) !== node); });
+    if (await covered()) cut.push(`something covers the link at ${size}`);
     const open = page.locator("#demo-dialog[open]");
     const shut = async (how, from) => {
       await open.waitFor({ state: "detached" });

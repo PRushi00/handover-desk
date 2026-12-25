@@ -218,10 +218,11 @@ main .stage .who { margin-bottom: 14px; font-weight: 700; font-size: 18px; }
 /* "Use your own documents" sits beside the main button. Where the row is too narrow for it, and after the documents
    are in, it hangs under the row in the space that is there already, so nothing moves. A message there gets room. */
 .stage .go { container-type: inline-size; }
+.stage .go:has(.own) { position: relative; z-index: 1; } /* over the figure below, so the whole link takes a press */
 .pair { position: relative; }
 .pair:has(.proof) .own { position: absolute; top: 100%; left: 0; }
 .go:has(+ .message:not([hidden])) .pair:has(.proof):has(.own) { margin-bottom: 44px; }
-@container (max-width: 599px) {
+@container (max-width: 615px) {
   .pair .own { position: absolute; top: 100%; left: 0; }
   .go:has(+ .message:not([hidden])) .pair:has(.own) { margin-bottom: 44px; }
 }
