@@ -65,7 +65,7 @@ Try it in 2 minutes, with no AI key and no login
 7. Press Next: try the new plan, then Test again. All three accounts come back.
 8. Press Next: check before you sign, then Check the documents. One document is refused: the list of past problems has nobody in charge.
 9. Press Say why you accept it, write a reason and press Accept exception.
-10. Press Sign the handover, then Sign it. Press See the receipt, then Check this receipt.
+10. Press Sign the handover, then Sign it. Your receipt opens. Press Check this receipt.
 
 The three AI agents
 
